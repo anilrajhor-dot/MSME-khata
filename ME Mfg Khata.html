@@ -7116,7 +7116,7 @@ function pgSal(){
     _slCogs0=drawStockPreview(selItem, Math.min(window._salQty||0,_slAvail0)).cogs;
   }
   h+=card('Record Sale',
-    g2(inp('Date','sl_d','date',window._salDate||td()),inp('Customer','sl_c','text',window._salCustomer||'').replace('<input ','<input data-ac="customers" '))+
+    g2(inp('Date','sl_d','date',window._salDate||td()),inp('Customer (Walk-in if not changed)','sl_c','text',window._salCustomer||WALKIN_CUSTOMER).replace('<input ','<input onfocus="this.select()" data-ac="customers" '))+
     '<div class="fg"><label>Item</label><select id="sl_i" onchange="onSalItemChange()" style="width:100%;padding:9px;border-radius:8px;border:1px solid #BBDEFB;font-size:13px;background:#fff;color:#0D2137">'+
     iOpts.map(function(o){return '<option value="'+esc(o.v)+'"'+(o.v===selId?' selected':'')+'>'+esc(o.l)+'</option>';}).join('')+
     '</select></div>'+
@@ -8489,10 +8489,13 @@ function onSalItemChange(){
     if(_sBlendCost>0) window._salPrice=Math.round(_sBlendCost*(1+_mg/100));
     else window._salPrice=gvn('sl_p')||0;
   } else window._salPrice=gvn('sl_p')||0;window._salExport=document.getElementById('sl_export')?document.getElementById('sl_export').checked:false;renderPage();setTimeout(function(){var q=document.getElementById('sl_q');if(q)q.focus();},50);}
+var WALKIN_CUSTOMER='Walk-in Customer';
+function isWalkinName(n){ return (n||'').toLowerCase().replace(/[\s\-]+/g,'')==='walkincustomer'; }
 function addSal(){
   if(!allowNewEntry()) return;
   var c2=gv('sl_c')||window._salCustomer||'',iid=gv('sl_i'),q=gvn('sl_q'),p=gvn('sl_p');
-  if(!c2){toast('Enter customer name','e');return;}
+  if(!c2) c2=WALKIN_CUSTOMER;
+  if(isWalkinName(c2) && (gv('sl_m')==='credit' || gv('sl_adv'))){toast('Enter the customer name — it is required for a credit sale or when adjusting an advance','e');return;}
   if(!iid){toast('Select an item','e');return;}
   if(!q||!p||q<0||p<0){toast('Enter a valid positive quantity and selling price','e');return;}
   var item=null,i;for(i=0;i<D.inventory.length;i++)if(D.inventory[i].id===iid){item=D.inventory[i];break;}
@@ -14738,7 +14741,8 @@ function validateBulkRows(typeId, rows){
     } else if(typeId==='sale'){
       var itemName2=(r[1]||'').trim(), customer=(r[2]||'').trim(), qty2=+r[3], price=+r[4], mode2=(r[5]||'').trim().toLowerCase();
       if(!itemName2){ errors.push('Row '+rowNum+': Item Name is required'); return; }
-      if(!customer){ errors.push('Row '+rowNum+': Customer Name is required'); return; }
+      if(!customer){ if(mode2==='credit'){ errors.push('Row '+rowNum+': Customer Name is required for a credit sale'); return; } customer=WALKIN_CUSTOMER; }
+      if(isWalkinName(customer) && mode2==='credit'){ errors.push('Row '+rowNum+': a credit sale needs a real customer name, not Walk-in Customer'); return; }
       if(!qty2||qty2<=0||isNaN(qty2)){ errors.push('Row '+rowNum+': Quantity must be a positive number'); return; }
       if(!price||price<=0||isNaN(price)){ errors.push('Row '+rowNum+': Selling Price must be a positive number'); return; }
       if(['cash','bank','upi','credit'].indexOf(mode2)<0){ errors.push('Row '+rowNum+': Payment Mode must be cash, bank, upi, or credit (got "'+(r[5]||'')+'")'); return; }
@@ -16737,12 +16741,12 @@ function pgBillCart(){
   h += '<div class="al ali"><div class="alt">Create Bill (Multi-Item Invoice)</div><p>Add each item the customer is buying, then Generate Bill. This records the sale(s) and creates a printable/shareable invoice.</p></div>';
 
   var knownCustomers = getKnownCustomers();
-  var custSel = window._billCustomerSel || '__new__';
+  var custSel = window._billCustomerSel || WALKIN_CUSTOMER;
   if(!window._billCustomerSel && window._billCustomer && knownCustomers.indexOf(window._billCustomer)>=0){
     custSel = window._billCustomer;
   }
-  var custOpts=[{v:'__new__',l:'+ New / Type Customer Name'}];
-  knownCustomers.forEach(function(n){ custOpts.push({v:n,l:n}); });
+  var custOpts=[{v:WALKIN_CUSTOMER,l:'🚶 Walk-in Customer (no name needed)'},{v:'__new__',l:'+ New / Type Customer Name'}];
+  knownCustomers.forEach(function(n){ if(!isWalkinName(n)) custOpts.push({v:n,l:n}); });
 
   var custFields = '<div class="fg"><label>Customer</label><select id="bc_custsel" onchange="onBillCustomerSelChange()" style="width:100%;padding:9px;border-radius:8px;border:1px solid #BBDEFB;font-size:13px;background:#fff;color:#0D2137">'+
     custOpts.map(function(o){return '<option value="'+esc(o.v)+'"'+(o.v===custSel?' selected':'')+'>'+esc(o.l)+'</option>';}).join('')+
@@ -16851,7 +16855,9 @@ function generateBill(){
   var cart = window._billCart||[];
   if(cart.length===0){toast('Add at least one item','e');return;}
   var cust = window._billCustomer || getBillCustomerName();
-  if(!cust){toast('Enter customer name','e');return;}
+  var _bcm = gv('bc_mode');
+  if(!cust) cust = WALKIN_CUSTOMER;
+  if(isWalkinName(cust) && _bcm==='credit'){toast('Select or enter the customer name — it is required for a credit bill','e');return;}
   var date = window._billDate || gv('bc_date') || td();
   var mode = gv('bc_mode');
 
@@ -23026,17 +23032,17 @@ function tutChapters(){
   if(isSvc){
     add('sales','💼',['sales'],'Sales',
       {en:'Record a Sale',hi:'बिक्री दर्ज करें',pa:'ਵਿਕਰੀ ਦਰਜ ਕਰੋ'},
-      {en:'Now sales. Open Sales and choose Service Charge. Enter the customer, a short description of the service, the amount without GST, and the GST rate. Choose cash, bank, UPI or credit. The preview shows taxable value plus GST equals the total to receive. Tap Record Sale.',
-       hi:'अब बिक्री। Sales खोलकर Service Charge चुनें। ग्राहक, सेवा का छोटा विवरण, बिना GST की रकम और GST दर भरें। नकद, बैंक, UPI या उधार चुनें। प्रीव्यू में करयोग्य मूल्य जमा GST बराबर वसूल होने वाली कुल रकम दिखती है। फिर Record Sale दबाएं।',
-       pa:'ਹੁਣ ਵਿਕਰੀ। Sales ਖੋਲ੍ਹ ਕੇ Service Charge ਚੁਣੋ। ਗਾਹਕ, ਸੇਵਾ ਦਾ ਛੋਟਾ ਵੇਰਵਾ, ਬਿਨਾਂ GST ਦੀ ਰਕਮ ਅਤੇ GST ਦਰ ਭਰੋ। ਨਕਦ, ਬੈਂਕ, UPI ਜਾਂ ਉਧਾਰ ਚੁਣੋ। ਪ੍ਰੀਵਿਊ ਵਿੱਚ ਟੈਕਸਯੋਗ ਮੁੱਲ ਜੋੜ GST ਬਰਾਬਰ ਵਸੂਲ ਹੋਣ ਵਾਲੀ ਕੁੱਲ ਰਕਮ ਦਿਸਦੀ ਹੈ। ਫਿਰ Record Sale ਦਬਾਓ।'},
-      [['Customer',S.customer],['Item','⚙ Service Charge (no item/stock)'],['Service Description','AC Repair Service'],['Amount (₹, excl. GST)',S.price],['GST Rate %','18'],['Total to receive','₹ 1,180'],['Payment Mode','Cash']],'✓ Record Sale');
+      {en:'Now sales. Open Sales and choose Service Charge. The customer is already Walk-in Customer; type a name only for a credit sale. Enter a short description of the service, the amount without GST, and the GST rate. Choose cash, bank, UPI or credit. The preview shows taxable value plus GST equals the total to receive. Tap Record Sale.',
+       hi:'अब बिक्री। Sales खोलकर Service Charge चुनें। ग्राहक पहले से Walk-in Customer है; नाम केवल उधार बिक्री में लिखें। सेवा का छोटा विवरण, बिना GST की रकम और GST दर भरें। नकद, बैंक, UPI या उधार चुनें। प्रीव्यू में करयोग्य मूल्य जमा GST बराबर वसूल होने वाली कुल रकम दिखती है। फिर Record Sale दबाएं।',
+       pa:'ਹੁਣ ਵਿਕਰੀ। Sales ਖੋਲ੍ਹ ਕੇ Service Charge ਚੁਣੋ। ਗਾਹਕ ਪਹਿਲਾਂ ਤੋਂ Walk-in Customer ਹੈ; ਨਾਂ ਸਿਰਫ਼ ਉਧਾਰ ਵਿਕਰੀ ਵਿੱਚ ਲਿਖੋ। ਸੇਵਾ ਦਾ ਛੋਟਾ ਵੇਰਵਾ, ਬਿਨਾਂ GST ਦੀ ਰਕਮ ਅਤੇ GST ਦਰ ਭਰੋ। ਨਕਦ, ਬੈਂਕ, UPI ਜਾਂ ਉਧਾਰ ਚੁਣੋ। ਪ੍ਰੀਵਿਊ ਵਿੱਚ ਟੈਕਸਯੋਗ ਮੁੱਲ ਜੋੜ GST ਬਰਾਬਰ ਵਸੂਲ ਹੋਣ ਵਾਲੀ ਕੁੱਲ ਰਕਮ ਦਿਸਦੀ ਹੈ। ਫਿਰ Record Sale ਦਬਾਓ।'},
+      [['Customer','Walk-in Customer'],['Item','⚙ Service Charge (no item/stock)'],['Service Description','AC Repair Service'],['Amount (₹, excl. GST)',S.price],['GST Rate %','18'],['Total to receive','₹ 1,180'],['Payment Mode','Cash']],'✓ Record Sale');
   } else {
     add('sales','💼',['sales'],'Sales',
       {en:'Record a Sale',hi:'बिक्री दर्ज करें',pa:'ਵਿਕਰੀ ਦਰਜ ਕਰੋ'},
-      {en:'Now sales. Open Sales. Choose the date and customer, pick the item, enter the quantity and the selling price without GST, set the GST rate, and choose cash, bank, UPI or credit. The preview shows taxable value plus GST equals the total. Tap Record Sale.',
-       hi:'अब बिक्री। Sales खोलें। तारीख और ग्राहक चुनें, वस्तु चुनें, मात्रा और बिना GST का बिक्री भाव लिखें, GST दर तय करें, और नकद, बैंक, UPI या उधार चुनें। प्रीव्यू में करयोग्य मूल्य जमा GST बराबर कुल रकम दिखती है। फिर Record Sale दबाएं।',
-       pa:'ਹੁਣ ਵਿਕਰੀ। Sales ਖੋਲ੍ਹੋ। ਤਾਰੀਖ਼ ਅਤੇ ਗਾਹਕ ਚੁਣੋ, ਵਸਤੂ ਚੁਣੋ, ਮਾਤਰਾ ਅਤੇ ਬਿਨਾਂ GST ਦਾ ਵਿਕਰੀ ਭਾਅ ਲਿਖੋ, GST ਦਰ ਤੈਅ ਕਰੋ, ਅਤੇ ਨਕਦ, ਬੈਂਕ, UPI ਜਾਂ ਉਧਾਰ ਚੁਣੋ। ਪ੍ਰੀਵਿਊ ਵਿੱਚ ਟੈਕਸਯੋਗ ਮੁੱਲ ਜੋੜ GST ਬਰਾਬਰ ਕੁੱਲ ਰਕਮ ਦਿਸਦੀ ਹੈ। ਫਿਰ Record Sale ਦਬਾਓ।'},
-      [['Customer',S.customer],['Item',S.sellItem],['Qty','5'],['Selling Price (₹/unit, excl. GST)',S.price],['GST Rate %','18'],['Payment Mode','Cash']],'✓ Record Sale');
+      {en:'Now sales. Open Sales. The customer is already set to Walk-in Customer, so for a cash or UPI sale you do not need to type any name; type a name only for a credit sale. Choose the date, pick the item, enter the quantity and the selling price without GST, set the GST rate, and choose cash, bank, UPI or credit. The preview shows taxable value plus GST equals the total. Tap Record Sale.',
+       hi:'अब बिक्री। Sales खोलें। ग्राहक का नाम पहले से Walk-in Customer भरा होता है, इसलिए नकद या UPI बिक्री में नाम लिखने की ज़रूरत नहीं; नाम केवल उधार बिक्री में लिखें। तारीख और वस्तु चुनें, मात्रा और बिना GST का बिक्री भाव लिखें, GST दर तय करें, और नकद, बैंक, UPI या उधार चुनें। प्रीव्यू में करयोग्य मूल्य जमा GST बराबर कुल रकम दिखती है। फिर Record Sale दबाएं।',
+       pa:'ਹੁਣ ਵਿਕਰੀ। Sales ਖੋਲ੍ਹੋ। ਗਾਹਕ ਦਾ ਨਾਂ ਪਹਿਲਾਂ ਤੋਂ Walk-in Customer ਭਰਿਆ ਹੁੰਦਾ ਹੈ, ਇਸ ਲਈ ਨਕਦ ਜਾਂ UPI ਵਿਕਰੀ ਵਿੱਚ ਨਾਂ ਲਿਖਣ ਦੀ ਲੋੜ ਨਹੀਂ; ਨਾਂ ਸਿਰਫ਼ ਉਧਾਰ ਵਿਕਰੀ ਵਿੱਚ ਲਿਖੋ। ਤਾਰੀਖ਼ ਅਤੇ ਵਸਤੂ ਚੁਣੋ, ਮਾਤਰਾ ਅਤੇ ਬਿਨਾਂ GST ਦਾ ਵਿਕਰੀ ਭਾਅ ਲਿਖੋ, GST ਦਰ ਤੈਅ ਕਰੋ, ਅਤੇ ਨਕਦ, ਬੈਂਕ, UPI ਜਾਂ ਉਧਾਰ ਚੁਣੋ। ਪ੍ਰੀਵਿਊ ਵਿੱਚ ਟੈਕਸਯੋਗ ਮੁੱਲ ਜੋੜ GST ਬਰਾਬਰ ਕੁੱਲ ਰਕਮ ਦਿਸਦੀ ਹੈ। ਫਿਰ Record Sale ਦਬਾਓ।'},
+      [['Customer','Walk-in Customer'],['Item',S.sellItem],['Qty','5'],['Selling Price (₹/unit, excl. GST)',S.price],['GST Rate %','18'],['Payment Mode','Cash']],'✓ Record Sale');
   }
 
   add('bill','🧾',['sales'],'Sales › Create Bill',
