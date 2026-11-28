@@ -23108,7 +23108,7 @@ function tutChapters(){
 var TUT_UI = {
   en:{step:'Step',of:'of',tryNow:'Try this now',chapters:'Chapters',voice:'Voice',noVoice:'No voice for this language on this device — read the captions (they advance automatically).',title:'Video Tutorial',speed:'Speed'},
   hi:{step:'चरण',of:'/',tryNow:'अभी आज़माएं',chapters:'अध्याय',voice:'आवाज़',noVoice:'इस डिवाइस पर इस भाषा की आवाज़ नहीं है — नीचे लिखा पढ़ें (यह अपने आप आगे बढ़ेगा)।',title:'वीडियो ट्यूटोरियल',speed:'गति'},
-  pa:{step:'ਕਦਮ',of:'/',tryNow:'ਹੁਣੇ ਅਜ਼ਮਾਓ',chapters:'ਅਧਿਆਇ',voice:'ਆਵਾਜ਼',noVoice:'ਇਸ ਡਿਵਾਈਸ \'ਤੇ ਇਸ ਭਾਸ਼ਾ ਦੀ ਆਵਾਜ਼ ਨਹੀਂ ਹੈ — ਹੇਠਾਂ ਲਿਖਿਆ ਪੜ੍ਹੋ (ਇਹ ਆਪਣੇ-ਆਪ ਅੱਗੇ ਵਧੇਗਾ)।',title:'ਵੀਡੀਓ ਟਿਊਟੋਰਿਅਲ',speed:'ਰਫ਼ਤਾਰ'}
+  pa:{step:'ਕਦਮ',of:'/',tryNow:'ਹੁਣੇ ਅਜ਼ਮਾਓ',chapters:'ਅਧਿਆਇ',voice:'ਆਵਾਜ਼',noVoice:'ਇਸ ਡਿਵਾਈਸ \'ਤੇ ਇਸ ਭਾਸ਼ਾ ਦੀ ਆਵਾਜ਼ ਨਹੀਂ ਹੈ — ਹੇਠਾਂ ਲਿਖਿਆ ਪੜ੍ਹੋ (ਇਹ ਆਪਣੇ-ਆਪ ਅੱਗੇ ਵਧੇਗਾ)।',title:'ਵੀਡੀਓ ਟਿਊਟੋਰਿਅਲ',speed:'ਰਫ਼ਤਾਰ',viaHindi:'ਇਸ ਡਿਵਾਈਸ \'ਤੇ ਪੰਜਾਬੀ ਆਵਾਜ਼ ਨਹੀਂ ਹੈ, ਇਸ ਲਈ ਹਿੰਦੀ ਆਵਾਜ਼ ਨਾਲ ਪੜ੍ਹਿਆ ਜਾ ਰਿਹਾ ਹੈ (ਉਚਾਰਨ ਲਗਭਗ ਠੀਕ)।'}
 };
 
 function tutClearTimers(){
@@ -23118,8 +23118,22 @@ function tutClearTimers(){
 }
 function tutLater(fn,ms){ var t=setTimeout(fn,ms); TUT.timers.push(t); return t; }
 
+// Punjabi (Gurmukhi) -> Devanagari, so a device with a Hindi voice but no Punjabi voice can still read
+// Punjabi aloud (the two scripts map almost one-to-one; pronunciation is close, not perfect).
+var TUT_PA_MAP={'ਅ':'अ','ਆ':'आ','ਇ':'इ','ਈ':'ई','ਉ':'उ','ਊ':'ऊ','ਏ':'ए','ਐ':'ऐ','ਓ':'ओ','ਔ':'औ','ੲ':'इ','ੳ':'उ',
+'ਸ':'स','ਹ':'ह','ਕ':'क','ਖ':'ख','ਗ':'ग','ਘ':'घ','ਙ':'ङ','ਚ':'च','ਛ':'छ','ਜ':'ज','ਝ':'झ','ਞ':'ञ','ਟ':'ट','ਠ':'ठ','ਡ':'ड','ਢ':'ढ','ਣ':'ण',
+'ਤ':'त','ਥ':'थ','ਦ':'द','ਧ':'ध','ਨ':'न','ਪ':'प','ਫ':'फ','ਬ':'ब','ਭ':'भ','ਮ':'म','ਯ':'य','ਰ':'र','ਲ':'ल','ਵ':'व','ੜ':'ड़',
+'ਸ਼':'श','ਖ਼':'ख़','ਗ਼':'ग़','ਜ਼':'ज़','ਫ਼':'फ़','ਲ਼':'ळ',
+'ਾ':'ा','ਿ':'ि','ੀ':'ी','ੁ':'ु','ੂ':'ू','ੇ':'े','ੈ':'ै','ੋ':'ो','ੌ':'ौ','ਂ':'ं','ੰ':'ं','ਁ':'ँ','੍':'्','਼':'़','ੱ':'',
+'੦':'0','੧':'1','੨':'2','੩':'3','੪':'4','੫':'5','੬':'6','੭':'7','੮':'8','੯':'9','।':'।'};
+function tutPaToHi(t){
+  var out='';
+  for(var i=0;i<t.length;i++){ var c=t.charAt(i); out+=(TUT_PA_MAP.hasOwnProperty(c)?TUT_PA_MAP[c]:c); }
+  return out;
+}
 function tutVoiceFor(lang){
   var code={en:'en-in',hi:'hi-in',pa:'pa-in'}[lang], pre={en:'en',hi:'hi',pa:'pa'}[lang];
+  if(lang==='pa'){ var vs0=[]; try{vs0=window.speechSynthesis.getVoices()||[];}catch(e){} for(var k=0;k<vs0.length;k++){ var nm=((vs0[k].name||'')+' '+(vs0[k].lang||'')).toLowerCase(); if(nm.indexOf('punjabi')>=0||nm.indexOf('ਪੰਜਾਬੀ')>=0||/\bpa[-_]/.test(nm)||nm.indexOf('pan-')>=0) return vs0[k]; } }
   var vs=[]; try{ vs=window.speechSynthesis.getVoices()||[]; }catch(e){}
   var v=null, i;
   for(i=0;i<vs.length;i++) if(vs[i].lang && vs[i].lang.toLowerCase().replace('_','-')===code){ v=vs[i]; break; }
@@ -23133,6 +23147,7 @@ function tutVoiceFor(lang){
 function tutSpeak(text, token, onDone){
   if(!TUT.voice || !window.speechSynthesis) return false;
   var voice=tutVoiceFor(TUT.lang);
+  if(!voice && TUT.lang==='pa'){ voice=tutVoiceFor('hi'); if(voice) text=tutPaToHi(text); }
   if(!voice) return false;
   var parts=text.replace(/([.।!?])\s+/g,'$1|').split('|').filter(function(x){return x.trim();});
   var idx=0;
@@ -23196,7 +23211,8 @@ function tutShowStep(){
   if(tryb){ var canTry=ch.go && !document.getElementById('wiz-overlay'); tryb.style.display=canTry?'inline-block':'none'; tryb.textContent='➜ '+U.tryNow; }
   var note=document.getElementById('tut_note');
   var hasVoice=!!(window.speechSynthesis && tutVoiceFor(L));
-  if(note) note.textContent=(TUT.voice && !hasVoice)?U.noVoice:'';
+  var paViaHi=(L==='pa' && !hasVoice && !!(window.speechSynthesis && tutVoiceFor('hi')));
+  if(note) note.textContent=!TUT.voice?'':(paViaHi?U.viaHindi:(!hasVoice?U.noVoice:''));
   tutRefreshLabels();
   var estMs=Math.max(7000, ch.s[L].length*80/TUT.speed);
   tutTypeRows(token, estMs);
