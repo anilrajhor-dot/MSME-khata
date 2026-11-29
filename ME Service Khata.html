@@ -311,6 +311,7 @@ function migrateData(d){
   (d.sales||[]).forEach(function(s){ if(s.customerName===undefined) s.customerName=s.customer||'Walk-in Customer'; if(s.sellingPrice===undefined) s.sellingPrice=(s.price!==undefined?s.price:(s.qty?s.totalAmount/s.qty:0)); });
   (d.purchases||[]).forEach(function(p){ if(p.supplierName===undefined) p.supplierName=p.supplier||''; });
   (d.cashBook||[]).forEach(function(x){ if(x.description===undefined && x.desc!==undefined) x.description=x.desc; });
+  try{ repairOrphanBillPostings(d); }catch(e){}
   if(!d.capital)d.capital={initialCapital:0,additionalCapital:0};
   if(d.capital.initialCapital===undefined)d.capital.initialCapital=0;
   if(d.capital.additionalCapital===undefined)d.capital.additionalCapital=0;
@@ -1285,7 +1286,52 @@ function tbl(cols,rows){
 }
 function fsr(lbl,amt,bold,ind,tot,col){return '<div class="fsr" style="font-weight:'+(bold||tot?700:400)+';background:'+(tot?'rgba(0,0,0,.04)':'transparent')+';padding-left:'+(ind?22:8)+'px"><span>'+esc(lbl)+'</span>'+(amt!==undefined?'<span'+(col?' style="color:'+col+'"':'')+'>'+fc(amt)+'</span>':'')+'</div>';}
 function bar(data,col,h){h=h||55;if(!data||!data.length)return'';var mx=1,i;for(i=0;i<data.length;i++)if(data[i].v>mx)mx=data[i].v;var s='<div style="display:flex;align-items:flex-end;gap:3px;height:'+h+'px">';for(i=0;i<data.length;i++){var p=Math.max(3,data[i].v/mx*100);s+='<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%"><div style="flex:1;display:flex;align-items:flex-end;width:100%"><div style="width:100%;background:'+col+';border-radius:3px 3px 0 0;height:'+p+'%"></div></div><div style="font-size:8px;color:#546E7A;text-align:center;overflow:hidden;max-width:100%">'+esc(data[i].l)+'</div></div>';}return s+'</div>';}
-function toast(msg,col){var el=document.createElement('div');el.className='toast';el.style.background=col==='e'?'#C62828':col==='w'?'#E65100':'#2E7D32';el.textContent=msg;document.body.appendChild(el);setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},2200);}
+function errPopupFix(txt){
+  try{
+    var t=String(txt||'').toLowerCase();
+    function scrollTo(el){ try{ el.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){} }
+    if(/out of balance|unbalanc|difference/.test(t) && !/trial balance/.test(t)){
+      go('dashboard');
+      setTimeout(function(){ var c=null; var all=document.querySelectorAll('div,section'); for(var i=0;i<all.length;i++){ if(/Day Close/.test(all[i].textContent||'') && all[i].children.length<12 && all[i].textContent.length<2500){ c=all[i]; break; } } if(c){ scrollTo(c); c.style.outline='3px solid #2E7D32'; setTimeout(function(){ c.style.outline=''; },4000);} },200);
+      return;
+    }
+    if(/trial balance/.test(t)){ go('data'); return; }
+    if(/stock|inventory/.test(t) && /insufficient|not enough|negative/.test(t)){ go('purchase'); return; }
+    var words=t.replace(/[^a-z0-9\u0900-\u097f\u0a00-\u0a7f ]/g,' ').split(/\s+/).filter(function(w){return w.length>3;});
+    var fields=document.querySelectorAll('input,select,textarea'); var best=null,bestScore=-1;
+    for(var i=0;i<fields.length;i++){
+      var f=fields[i]; if(f.type==='hidden'||f.type==='checkbox'||f.type==='radio'||f.type==='file'||f.disabled) continue;
+      if(!f.offsetParent && f.type!=='date') continue;
+      var lab=''; try{ var p=f.parentElement; lab=(p&&p.textContent||'').slice(0,80); }catch(e){}
+      var key=((f.id||'')+' '+(f.name||'')+' '+(f.placeholder||'')+' '+lab).toLowerCase();
+      var empty=(f.value===''||f.value==null||f.value==='0');
+      var sc=0; for(var j=0;j<words.length;j++){ if(key.indexOf(words[j])>=0) sc+=2; }
+      if(empty) sc+=1; else sc-=1;
+      if(sc>bestScore){ bestScore=sc; best=f; }
+    }
+    if(best){ scrollTo(best); try{ best.focus(); }catch(e){} var o=best.style.outline, b=best.style.boxShadow; best.style.outline='3px solid #C62828'; best.style.boxShadow='0 0 0 4px rgba(198,40,40,0.25)'; setTimeout(function(){ best.style.outline=o; best.style.boxShadow=b; },4000); }
+  }catch(e){}
+}
+function showErrorPopup(msg){
+  try{
+    var ex=document.getElementById('errpop_ov');
+    var line=document.createElement('div'); line.style.cssText='margin:6px 0;padding:8px 10px;background:#FFEBEE;border-left:4px solid #C62828;border-radius:6px;font-size:13px;color:#0D2137;line-height:1.45'; line.textContent=String(msg);
+    if(ex){ var list=document.getElementById('errpop_list'); var dup=false; for(var i=0;i<list.children.length;i++){ if(list.children[i].textContent===line.textContent) dup=true; } if(!dup) list.appendChild(line); return; }
+    var ov=document.createElement('div'); ov.id='errpop_ov';
+    ov.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:100000;padding:16px';
+    var box=document.createElement('div'); box.style.cssText='background:#fff;border-radius:14px;padding:18px;max-width:380px;width:100%;max-height:80vh;overflow-y:auto;box-shadow:0 6px 28px rgba(0,0,0,0.3)';
+    var ttl=document.createElement('div'); ttl.style.cssText='font-size:16px;font-weight:800;color:#C62828;margin-bottom:6px'; ttl.textContent='⚠️ Please check — entry not saved / कृपया जाँचें';
+    var list2=document.createElement('div'); list2.id='errpop_list'; list2.appendChild(line);
+    var hint=document.createElement('div'); hint.style.cssText='font-size:11px;color:#546E7A;margin:8px 0 12px'; hint.textContent='Correct the detail above and save again. / ऊपर की बात सुधारकर दोबारा सेव करें।';
+    var ok=document.createElement('button'); ok.textContent='OK'; ok.style.cssText='width:100%;padding:12px;border:none;border-radius:10px;background:#C62828;color:#fff;font-size:15px;font-weight:700;cursor:pointer';
+    ok.onclick=function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); };
+    var fx=document.createElement('button'); fx.id='errpop_fix'; fx.textContent='🔧 Fix it / ठीक करें'; fx.style.cssText='width:100%;padding:12px;border:none;border-radius:10px;background:#2E7D32;color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:8px';
+    fx.onclick=function(){ var txt=''; try{ var L=document.getElementById('errpop_list'); txt=L?L.textContent:String(msg); }catch(e){ txt=String(msg); } if(ov.parentNode) ov.parentNode.removeChild(ov); setTimeout(function(){ errPopupFix(txt); },60); };
+    box.appendChild(ttl); box.appendChild(list2); box.appendChild(hint); box.appendChild(fx); box.appendChild(ok); ov.appendChild(box); document.body.appendChild(ov);
+    try{ fx.focus(); }catch(e){}
+  }catch(e){}
+}
+function toast(msg,col){ if(col==='e'){ showErrorPopup(msg); return; } var el=document.createElement('div');el.className='toast';el.style.background=col==='e'?'#C62828':col==='w'?'#E65100':'#2E7D32';el.textContent=msg;document.body.appendChild(el);setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},2200);}
 // Custom autocomplete - built because the native <datalist> element has notoriously weak and
 // inconsistent support on iOS Safari (it often shows no suggestions at all on a text input),
 // even though it works fine in desktop/Android browsers. This works identically everywhere
@@ -3467,6 +3513,17 @@ function analyseStockTurnover(){
 
 function smartAIAnswer(question){
   var q=question.toLowerCase();
+  if(/partner|proprietor|constitution|sole|llp|shg|paartner|saajhedar|malik/.test(q)){
+    return '<b>👥 Proprietor ya Partners kaise chunein</b><br>1) Profile kholen, pehle <b>Business Type</b> phir <b>Constitution</b> chunein.<br>2) Ek malik ho to <b>Individual / Sole Proprietorship</b> chunein — partner list nahi chahiye, paisa nikalne par <b>Drawings</b> banta hai.<br>3) Do ya zyada malik hon to <b>Partnership / LLP / Pvt Ltd / SHG</b> chunein, phir har partner ka naam, role, share % aur PAN jodein.<br>4) Capital mein paisa lagane par <b>Introduced By</b> mein partner chunein; Drawings mein paisa nikalne wale partner ko chunein.<br>Partner-wise total apne aap badalte hain — unhe haath se na badlein.';
+  }
+  if(/\bcc\b|\bod\b|overdraft|cash credit|limit|sanction/.test(q)){
+    return '<b>🏧 CC / OD limit kaise jodein</b><br>Capital/Loans → <b>Add Loan</b> → Loan Type: <b>Cash Credit</b> ya <b>Overdraft</b>. Bank, account number, sanctioned limit aur byaj dar likhein. <b>Outstanding</b> mein sirf aaj ki use ki hui rakam likhein (kuch nahi nikala to 0).<br><br><b>Loan Credited To</b> mein sirf <b>CC Sanctioned</b> dikhega — Cash ya Bank nahi, kyunki limit mein paisa aaya hi nahi. Cash/Bank ke vikalp sirf Term Loan mein aate hain.<br>Supplier ko CC se paisa dene par Payment Mode mein wahi CC/OD khata chunein. Galti se Cash/Bank chuna to bank balance passbook se nahi milega.';
+  }
+  if(/precaution|savdhani|sawdhani|steps|entry kaise|how to make entr|pop.?up|fix it|error/.test(q)){
+    return '<b>⚠ Har entry se pehle ye jaanchein</b><br>1) Tareekh sahi ho. 2) Payment mode asli paise ke hisaab se — Credit tabhi jab bhugtaan baaki ho; sahi bank ya CC khata. 3) Udhaar bikri mein asli grahak ka naam (Walk-in sirf cash/UPI/bank ke liye). 4) Rakam GST ke bina, GST dar alag. 5) Stock se zyada na bechein; discount bill banane se pehle likhein.<br><br>Kuch chhoot gaya ya galat hai to ek <b>pop-up</b> batata hai kya sudharna hai, aur <b>🔧 Fix it</b> button seedha us field par le jata hai (books ka farak ho to Day Close par). Purana business ho to Data → <b>Opening Trial Balance</b> ek hi baar bharein.';
+  }
+  if(q.indexOf('difference')>=0||q.indexOf('off by')>=0||q.indexOf('balance sheet')>=0&&(q.indexOf('not')>=0||q.indexOf('tally')>=0||q.indexOf('mismatch')>=0)||q.indexOf('farak')>=0||q.indexOf('फर्क')>=0)
+    return '<b>⚖ Balance Sheet mein difference</b><br>App har entry, edit, delete, return aur bill ko check karta hai. Agar koi badlav books ko unbalance karta, to wo <b>cancel ho jata hai</b> aur kuch save nahi hota — isliye normal kaam mein difference nahi aana chahiye.<br><br>Agar purane data ki wajah se difference dikh raha hai: <b>Dashboard → Day Close → 🛠 Fix Difference Automatically</b> dabayein. Pehle backup liya jata hai, phir "Unreconciled difference (auto)" naam ki ek saaf line jodi jati hai taaki din band ho sake. Fursat mein purani entries check kar lein. Health Check mein bhi karan dikhaye jate hain.';
   if(q.indexOf('discount')>=0||q.indexOf('chhoot')>=0||q.indexOf('chhut')>=0||q.indexOf('छूट')>=0||q.indexOf('डिस्काउंट')>=0)
     return '<b>🏷 Bill par Discount kaise dein</b><br>1. <b>Sales → Create Bill</b> kholein, items add karein.<br>2. Niche <b>Discount %</b> (ya ₹ amount) likhein — dusra box aur preview apne aap bhar jata hai.<br>3. <b>Generate Bill</b> dabayein.<br><br>Bill par <b>Total Amount</b>, <b>Less: Discount</b> alag line mein, discount ke baad ki raashi par GST, aur akhir mein <b>Net Amount Paid</b> (udhaar mein <b>Payable</b>) dikhta hai. Sale, cash/debtor aur GST sab <b>net amount</b> par darj hote hain, isliye profit aur GST report sahi rehti hai.<br><br>Dhyan rahe: discount sirf naye items par milta hai; purani sale se load kiye items par nahi. Discount 100% se zyada ya bill se zyada nahi ho sakta. Sales return karne par customer ko discount ke baad wali raashi hi wapas hoti hai.';
   if(q.indexOf('walk-in')>=0||q.indexOf('walkin')>=0||q.indexOf('walk in')>=0||q.indexOf('customer name')>=0||q.indexOf('naam')>=0&&q.indexOf('customer')>=0)
@@ -4529,6 +4586,83 @@ function applyAutoFixMissingDebtors(){
   toast('✅ Added '+missing.length+' missing Debtor entr'+(missing.length===1?'y':'ies')+'.');
   renderPage();
 }
+
+// ===== Balance Guard: an add/edit/delete/return can never leave the books unbalanced =====
+// Each guarded action is run, and the Balance Sheet difference is compared before and after.
+// If the action would make the difference bigger, everything is rolled back and the user is told.
+(function(){
+  var NAMES=['addSal','addPur','addExp','saveEditSale','saveEditPurchase','saveEditExpense','deleteSale','deletePurchase','deleteExpense',
+    'addSalesReturn','addPurchaseReturn','generateBill','recordDebtorReceipt','recordCreditorPayment','commitBulkImport','addDailyRegisterEntry','addProduction','deleteProduction'];
+  var depth=0;
+  function diffNow(){ try{ return Math.abs(getBS().diff); }catch(e){ return null; } }
+  function rollback(snap, name){
+    try{ D = JSON.parse(snap); }catch(e){ return; }
+    try{ sv(); }catch(e){}
+    try{ toast('⚠ This '+name+' would have put your books out of balance, so it was cancelled and nothing was changed. Please check the entry and try again.','e'); }catch(e){}
+    try{ renderPage(); }catch(e){}
+  }
+  NAMES.forEach(function(name){
+    var orig=window[name]; if(typeof orig!=='function') return;
+    window[name]=function(){
+      if(depth>0) return orig.apply(this,arguments);
+      depth++;
+      var self=this, args=arguments, usedConfirm=false, snap=null, d0=null, origConfirm=window.confirmDialog;
+      try{ snap=JSON.stringify(D); d0=diffNow(); }catch(e){ snap=null; }
+      if(typeof origConfirm==='function' && snap!==null){
+        window.confirmDialog=function(msg,cb){
+          usedConfirm=true;
+          var rest=Array.prototype.slice.call(arguments,2);
+          return origConfirm.apply(this,[msg,function(){
+            var s2=null,d2=null; try{ s2=JSON.stringify(D); d2=diffNow(); }catch(e){}
+            var d=depth; depth++;
+            try{ cb.apply(this,arguments); }
+            catch(err){ depth=d; if(s2!==null){ try{D=JSON.parse(s2);}catch(e2){} } throw err; }
+            depth=d;
+            if(s2!==null && d2!==null){ var d3=diffNow(); if(d3!==null && d3>d2+0.5) rollback(s2,name.replace(/([A-Z])/g,' $1').toLowerCase()); }
+          }].concat(rest));
+        };
+      }
+      var res;
+      try{ res=orig.apply(self,args); }
+      catch(err){ window.confirmDialog=origConfirm; depth--; if(snap!==null){ try{D=JSON.parse(snap);}catch(e2){} } throw err; }
+      window.confirmDialog=origConfirm; depth--;
+      if(!usedConfirm && snap!==null && d0!==null){
+        var d1=diffNow(); if(d1!==null && d1>d0+0.5) rollback(snap,name.replace(/([A-Z])/g,' $1').toLowerCase());
+      }
+      return res;
+    };
+  });
+})();
+
+// Add a fixed-up difference as a clearly labelled "Unreconciled difference" so books can be closed; review it later.
+function postBalancingDifference(){
+  var bs=getBS(), diff=bs.diff; if(Math.abs(diff)<1){ toast('Books are already balanced.'); return; }
+  var amt=Math.round(Math.abs(diff)*100)/100;
+  var msg='Your Balance Sheet is off by '+fc(amt)+'.\n\nThis will add a clearly named line "Unreconciled difference (auto)" for '+fc(amt)+' so the books balance and you can close the day. A backup is taken first. Please review old entries when you can.\n\nContinue?';
+  confirmDialog(msg,function(){
+    try{ takeSnapshot('Before balancing difference',true,true); }catch(e){}
+    D.otherLiabNotes=D.otherLiabNotes||[]; D.otherLiabItems=D.otherLiabItems||[]; D.otherAssetsNotes=D.otherAssetsNotes||[];
+    if(diff>0){ // assets more than liabilities
+      D.otherLiab=(+D.otherLiab||0)+amt; D.otherLiabNotes.push({label:'Unreconciled difference (auto)',amount:amt});
+      D.otherLiabItems.push({id:uid(),name:'Unreconciled difference (auto)',amount:amt,date:td()});
+    } else {
+      D.debtors.push({id:uid(),name:'Unreconciled difference (auto)',amount:amt,date:td(),ref:'Auto balancing entry - please review'});
+    }
+    sv();
+    var after=Math.abs(getBS().diff);
+    toast(after<1?'✅ Books balanced. Added "Unreconciled difference (auto)" of '+fc(amt)+'.':'Adjusted, but a small difference of '+fc(after)+' remains.', after<1?undefined:'w');
+    renderPage();
+  });
+}
+
+// Old books: remove cash/debtor postings left behind by bills whose sale was deleted before this fix.
+function repairOrphanBillPostings(d){
+  var n=0, billsWithSales={};
+  (d.sales||[]).forEach(function(s){ if(s.billNo) billsWithSales[s.billNo]=true; });
+  d.cashBook=(d.cashBook||[]).filter(function(x){ var ds=x.description||x.desc||''; var m=/^Bill (INV-\d+)$/.exec(ds); if(m && !billsWithSales[m[1]]){ n++; return false; } return true; });
+  d.debtors=(d.debtors||[]).filter(function(x){ var m=/^Bill (INV-\d+)$/.exec(x.ref||''); if(m && !billsWithSales[m[1]]){ n++; return false; } return true; });
+  return n;
+}
 function dayCloseCard(){
   var bs = getBS();
   var diag = diagnoseBSDifference();
@@ -4550,6 +4684,7 @@ function dayCloseCard(){
       h += '<div class="al ali">No specific cause identified automatically. Review recent entries — especially anything edited or deleted today — or check Health Check for other warnings.</div>';
     }
     h += btn('🔄 Recheck','renderPage()','#546E7A');
+    if(Math.abs(bs.diff)>1) h += ' '+btn('🛠 Fix Difference Automatically','postBalancingDifference()','#2E7D32');
   } else if(alreadyClosedToday){
     h += '<div class="al ali"><div class="alt">✅ Today is already closed</div><p>Closed at '+new Date(lastClose.closedAt).toLocaleTimeString()+'. Books are balanced. You can still make entries — closing again will simply update the record.</p></div>';
     h += btn('✅ Close Day Again','closeDay()','#2E7D32');
@@ -11962,13 +12097,29 @@ function reverseCB(mode,type,amount,desc){
     sv();
     return true;
   }
-  return removeCashBookEntry(type,amount,desc);
+  return removeCashBookEntry(type,amount,desc,mode);
 }
-function removeCashBookEntry(type,amount,desc){
+function removeCashBookEntry(type,amount,desc,mode){
   for(var i=D.cashBook.length-1;i>=0;i--){
     var x=D.cashBook[i];
     if(x.type===type && Math.abs(x.amount-amount)<0.005 && x.description===desc){
       D.cashBook.splice(i,1);return true;
+    }
+  }
+  // second pass: same wording after the "Sale:/Expense:/Purchase:" prefix (older or imported entries)
+  var _st=function(t){ return String(t||'').replace(/^[A-Za-z ]+:\s*/,'').trim().toLowerCase(); };
+  for(var j=D.cashBook.length-1;j>=0;j--){
+    var y=D.cashBook[j];
+    if(y.type===type && Math.abs(y.amount-amount)<0.005 && (_st(y.description||y.desc)===_st(desc)||_st(y.description||y.desc).indexOf(_st(desc))===0) && _st(desc)!==''){
+      D.cashBook.splice(j,1);return true;
+    }
+  }
+  // third pass: entries with free-text wording (e.g. imported/sample data) - same type, amount and cash/bank kind
+  if(mode){
+    var _kind=function(m){ m=String(m||''); return m==='cash'?'cash':(m.indexOf('bank')===0||m==='upi'?'bank':m); };
+    for(var k=D.cashBook.length-1;k>=0;k--){
+      var z=D.cashBook[k];
+      if(z.type===type && Math.abs(z.amount-amount)<0.005 && _kind(z.mode)===_kind(mode)){ D.cashBook.splice(k,1); return true; }
     }
   }
   return false;
@@ -11977,11 +12128,19 @@ function removeDebtorByRef(ref,amount){
   for(var i=D.debtors.length-1;i>=0;i--){
     if(D.debtors[i].ref===ref && Math.abs(D.debtors[i].amount-amount)<0.005){D.debtors.splice(i,1);return true;}
   }
+  var _st=function(t){ return String(t||'').replace(/^[A-Za-z ]+:\s*/,'').trim().toLowerCase(); };
+  for(var j=D.debtors.length-1;j>=0;j--){
+    if((_st(D.debtors[j].ref)===_st(ref)||_st(D.debtors[j].ref).indexOf(_st(ref))===0) && _st(ref)!=='' && Math.abs(D.debtors[j].amount-amount)<0.005){D.debtors.splice(j,1);return true;}
+  }
   return false;
 }
 function removeCreditorByRef(ref,amount){
   for(var i=D.creditors.length-1;i>=0;i--){
     if(D.creditors[i].ref===ref && Math.abs(D.creditors[i].amount-amount)<0.005){D.creditors.splice(i,1);return true;}
+  }
+  var _st=function(t){ return String(t||'').replace(/^[A-Za-z ]+:\s*/,'').trim().toLowerCase(); };
+  for(var j=D.creditors.length-1;j>=0;j--){
+    if((_st(D.creditors[j].ref)===_st(ref)||_st(D.creditors[j].ref).indexOf(_st(ref))===0) && _st(ref)!=='' && Math.abs(D.creditors[j].amount-amount)<0.005){D.creditors.splice(j,1);return true;}
   }
   return false;
 }
@@ -14698,6 +14857,10 @@ function pgHelp(){
       '<p><b>Purchase:</b> Menu → Purchase. Select item from inventory, enter quantity, rate, supplier name, and payment mode (Cash / Bank / UPI / Credit / CC-OD).</p>' +
       '<p><b>Sales:</b> Menu → Sales. Two modes: <b>Quick Sale</b> (single item) or <b>Create Bill</b> (multi-item with GST). Select item, enter quantity, selling price, customer name, payment mode.</p>' +
       '<p><b>Walk-in Customer:</b> In Sales, Create Bill, Daily Register and Excel upload the customer is already <b>Walk-in Customer</b>, so for a cash/UPI/bank sale you need not type any name. A name is required only for a <b>credit</b> sale (so the amount goes to the right Debtor).</p>' +
+      '<p><b>Balance Guard:</b> Every entry, edit, delete, return and bill is checked automatically. If a change would put the Balance Sheet out of balance, it is cancelled, nothing is saved, and you are told. If your books already show a difference (for example from old data), open Dashboard → Day Close and tap <b>Fix Difference Automatically</b>: a backup is taken and a clearly named "Unreconciled difference (auto)" line is added so you can close the day; review it later.</p>' +
+      '<p><b>Proprietor or Partners:</b> In Profile choose Business Type and Constitution first. Sole Proprietorship/Individual needs no partner list (money taken out is Drawings). Partnership, LLP, Private Limited or SHG shows the partner section: add every partner with role, share % and PAN. In Capital, pick the partner in <i>Introduced By</i>; in Drawings pick the partner who withdraws. Partner-wise totals update automatically.</p>' +
+      '<p><b>Cash Credit / Overdraft limit:</b> Capital/Loans → Add Loan → Loan Type Cash Credit or Overdraft. Enter bank, account no., sanctioned limit, interest rate, and in Outstanding only the amount used today (0 if nothing drawn). <i>Loan Credited To</i> shows only <b>CC Sanctioned</b> — a limit is not cash received, so Cash/Bank are not offered. Pay suppliers from it by choosing the CC/OD account in Payment Mode. A term loan sanctioned but not yet paid is saved as <i>Not Yet Received</i>.</p>' +
+      '<p><b>Before saving any entry:</b> check the date; payment mode matches real money flow (Credit only if payment is pending; exact bank or CC account); real customer name for credit sales (Walk-in only for cash/UPI/bank); amount without GST with GST rate separate; sell only what is in stock; enter discount before making the bill. If something is missing or wrong a pop-up explains it and shows a <b>🔧 Fix it</b> button that takes you to the exact field (or to Day Close for books-related errors). Existing business? Use Data → Opening Trial Balance once instead of re-entering old transactions.</p>' +
       '<p><b>Discount on a bill:</b> In Create Bill, after adding items, type <b>Discount %</b> (or a ₹ amount) — the other box and a preview fill automatically. The bill shows Total Amount, <b>Less: Discount</b> as a separate line, GST on the discounted amount, and <b>Net Amount Paid</b> (or <b>Payable</b> for credit). The sale, cash/debtor and GST are all booked on the net amount, so profit and GST reports stay correct.</p>' +
       '<p><b>Production / Consumption:</b> Menu → Sales → 🔧 Record Production / Consumption. Use this whenever Spares or Consumables are used up. Two modes: <b>"Produces an item for Resale"</b> — enter the item produced, quantity, and the spares/consumables used; that item\'s stock increases at the cost of materials consumed, and spares/consumables stock decreases. <b>"No output – write-off / usage only"</b> — use this when materials are used directly on a customer\'s job, or for samples, spoilage, or testing, with nothing produced for resale; only spares/consumables stock decreases.</p>' +
       '<p><b>Expenses:</b> Menu → Expenses. Select category (Rent, Electricity, Salary etc.), enter amount and payment mode.</p>' +
@@ -22833,16 +22996,17 @@ function startApp(){ try{localStorage.setItem('mfm_welcome_done','1');}catch(e){
 // ===== VIDEO TUTORIAL (English / हिन्दी / ਪੰਜਾਬੀ) =====
 // An in-app, auto-playing step-by-step guide: animated sample screens that "type" the data,
 // captions in three languages and spoken narration (uses the voices installed on the device).
+var TUT_ALLINONE=false;
 var TUT = {i:0, lang:'en', playing:true, voice:true, speed:1, timers:[], token:0, chapters:[], showList:false};
 
 function tutSample(){
-  if(BIZ_TYPE==='Manufacturing') return {biz:'Sharma Agarbatti Works', item:'Bamboo Sticks', unit:'Kg', supplier:'Gupta Traders', customer:'Ravi Stores', sellItem:'Agarbatti Box', fg:'Agarbatti Box', price:'120', cost:'45'};
+  if(/Manufacturing/.test(BIZ_TYPE)) return {biz:'Sharma Agarbatti Works', item:'Bamboo Sticks', unit:'Kg', supplier:'Gupta Traders', customer:'Ravi Stores', sellItem:'Agarbatti Box', fg:'Agarbatti Box', price:'120', cost:'45'};
   if(BIZ_TYPE==='Trading') return {biz:'Sharma Kirana Store', item:'Basmati Rice 25 kg', unit:'Bag', supplier:'Gupta Traders', customer:'Ravi Kumar', sellItem:'Basmati Rice 25 kg', fg:'', price:'1,450', cost:'1,200'};
   return {biz:'Sharma Repair Services', item:'AC Spare Parts', unit:'No.', supplier:'Gupta Traders', customer:'Ravi Kumar', sellItem:'⚙ Service Charge', fg:'', price:'1,000', cost:'350'};
 }
 
 function tutChapters(){
-  var S=tutSample(), isMfg=(BIZ_TYPE==='Manufacturing'), isSvc=(BIZ_TYPE==='Service');
+  var S=tutSample(), isMfg=/Manufacturing/.test(BIZ_TYPE), isSvc=(BIZ_TYPE==='Service');
   var C=[];
   function add(k,ic,route,page,t,s,rows,btn){ C.push({k:k,ic:ic,go:route,page:page,t:t,s:s,rows:rows||[],btn:btn||''}); }
 
@@ -22991,6 +23155,17 @@ function tutChapters(){
      hi:'बस इतना ही। हर दिन अपनी बिक्री, खरीद और खर्च दर्ज करें, दिन के अंत में बैकअप लें और Dashboard देखें। कहीं अटकें तो Help खोलें या असिस्टेंट से पूछें। यह वीडियो दोबारा देखने के लिए कभी भी फ़िल्म आइकन दबाएं। आपके व्यवसाय के लिए शुभकामनाएं।',
      pa:'ਬੱਸ ਇੰਨਾ ਹੀ। ਹਰ ਰੋਜ਼ ਆਪਣੀ ਵਿਕਰੀ, ਖਰੀਦ ਅਤੇ ਖਰਚੇ ਦਰਜ ਕਰੋ, ਦਿਨ ਦੇ ਅੰਤ ਵਿੱਚ ਬੈਕਅੱਪ ਲਓ ਅਤੇ Dashboard ਵੇਖੋ। ਕਿਤੇ ਅਟਕੋ ਤਾਂ Help ਖੋਲ੍ਹੋ ਜਾਂ ਅਸਿਸਟੈਂਟ ਤੋਂ ਪੁੱਛੋ। ਇਹ ਵੀਡੀਓ ਦੁਬਾਰਾ ਵੇਖਣ ਲਈ ਕਦੇ ਵੀ ਫ਼ਿਲਮ ਆਈਕਨ ਦਬਾਓ। ਤੁਹਾਡੇ ਕਾਰੋਬਾਰ ਲਈ ਸ਼ੁਭਕਾਮਨਾਵਾਂ।'},
     [['Daily','Sales · Purchases · Expenses'],['Day end','Close Day + Backup'],['Need help?','Help / Manual']],'');
+
+
+  // ---- extra chapters (constitution, partners, CC/OD, precautions, Day Close ...) ----
+  var NEWCH={"constitution": {"key": "constitution", "ic": "👥", "route": "profile", "page": "Profile › Business Type & Constitution", "t": {"en": "Proprietor or Partners", "hi": "मालिक या पार्टनर", "pa": "ਮਾਲਕ ਜਾਂ ਪਾਰਟਨਰ"}, "s": {"en": "Before any entry, tell the app who owns the business. In Profile, choose the Business Type and then the Constitution. For one owner, choose Individual or Sole Proprietorship. No partner list is needed, and money you take out is recorded as Drawings. For two or more owners, choose Partnership, LLP, Private Limited, or a group such as SHG. A new section opens: add each partner with name, role, share percent and PAN. Add all partners now, because capital and drawings are kept partner by partner.", "hi": "कोई भी एंट्री करने से पहले ऐप को बताएं कि व्यवसाय का मालिक कौन है। Profile में Business Type और फिर Constitution चुनें। एक मालिक हो तो Individual या Sole Proprietorship चुनें। इसमें पार्टनर सूची की ज़रूरत नहीं है, और आप जो पैसा निकालते हैं वह Drawings में दर्ज होता है। दो या अधिक मालिक हों तो Partnership, LLP, Private Limited या SHG जैसा समूह चुनें। एक नया सेक्शन खुलेगा: हर पार्टनर का नाम, भूमिका, हिस्सा प्रतिशत और PAN जोड़ें। सभी पार्टनर अभी जोड़ दें, क्योंकि पूंजी और ड्रॉइंग्स पार्टनर के हिसाब से रखी जाती हैं।", "pa": "ਕੋਈ ਵੀ ਐਂਟਰੀ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਐਪ ਨੂੰ ਦੱਸੋ ਕਿ ਕਾਰੋਬਾਰ ਦਾ ਮਾਲਕ ਕੌਣ ਹੈ। Profile ਵਿੱਚ Business Type ਅਤੇ ਫਿਰ Constitution ਚੁਣੋ। ਇੱਕ ਮਾਲਕ ਹੋਵੇ ਤਾਂ Individual ਜਾਂ Sole Proprietorship ਚੁਣੋ। ਇਸ ਵਿੱਚ ਪਾਰਟਨਰ ਸੂਚੀ ਦੀ ਲੋੜ ਨਹੀਂ, ਅਤੇ ਤੁਸੀਂ ਜੋ ਪੈਸਾ ਕੱਢਦੇ ਹੋ ਉਹ Drawings ਵਿੱਚ ਦਰਜ ਹੁੰਦਾ ਹੈ। ਦੋ ਜਾਂ ਵੱਧ ਮਾਲਕ ਹੋਣ ਤਾਂ Partnership, LLP, Private Limited ਜਾਂ SHG ਵਰਗਾ ਸਮੂਹ ਚੁਣੋ। ਇੱਕ ਨਵਾਂ ਸੈਕਸ਼ਨ ਖੁੱਲ੍ਹੇਗਾ: ਹਰ ਪਾਰਟਨਰ ਦਾ ਨਾਂ, ਭੂਮਿਕਾ, ਹਿੱਸਾ ਪ੍ਰਤੀਸ਼ਤ ਅਤੇ PAN ਜੋੜੋ। ਸਾਰੇ ਪਾਰਟਨਰ ਹੁਣੇ ਜੋੜ ਦਿਓ, ਕਿਉਂਕਿ ਪੂੰਜੀ ਅਤੇ ਡ੍ਰਾਇੰਗਜ਼ ਪਾਰਟਨਰ ਮੁਤਾਬਕ ਰੱਖੀਆਂ ਜਾਂਦੀਆਂ ਹਨ।"}, "rows": [["Constitution", "Partnership"], ["Partner Name", "Rajesh Kumar"], ["Role", "Managing Partner"], ["Share %", "50"], ["PAN", "ABCDE1234F"]], "btn": "+ Add Partner", "cond": null}, "biztype": {"key": "biztype", "ic": "🧭", "route": "profile", "page": "Profile › Business Type", "t": {"en": "Choose Your Business Type", "hi": "अपना व्यवसाय प्रकार चुनें", "pa": "ਆਪਣੀ ਕਾਰੋਬਾਰ ਕਿਸਮ ਚੁਣੋ"}, "s": {"en": "This All In One app adapts to your business. In Profile, choose the Business Type: Trading, Manufacturing, Trading plus Manufacturing, or Service. The menus change to match. Manufacturing shows Production, and Service lets you sell a Service Charge without stock. You can change the type later without losing data.", "hi": "यह All In One ऐप आपके व्यवसाय के हिसाब से ढल जाता है। Profile में Business Type चुनें: Trading, Manufacturing, Trading plus Manufacturing या Service। मेन्यू उसी के अनुसार बदल जाते हैं। Manufacturing में Production दिखता है, और Service में आप बिना स्टॉक के Service Charge बेच सकते हैं। बाद में प्रकार बदलने पर भी डेटा नहीं जाता।", "pa": "ਇਹ All In One ਐਪ ਤੁਹਾਡੇ ਕਾਰੋਬਾਰ ਮੁਤਾਬਕ ਢਲ ਜਾਂਦੀ ਹੈ। Profile ਵਿੱਚ Business Type ਚੁਣੋ: Trading, Manufacturing, Trading plus Manufacturing ਜਾਂ Service। ਮੀਨੂ ਉਸੇ ਮੁਤਾਬਕ ਬਦਲ ਜਾਂਦੇ ਹਨ। Manufacturing ਵਿੱਚ Production ਦਿਖਦਾ ਹੈ, ਅਤੇ Service ਵਿੱਚ ਤੁਸੀਂ ਬਿਨਾਂ ਸਟਾਕ ਦੇ Service Charge ਵੇਚ ਸਕਦੇ ਹੋ। ਬਾਅਦ ਵਿੱਚ ਕਿਸਮ ਬਦਲਣ ਨਾਲ ਡੇਟਾ ਨਹੀਂ ਜਾਂਦਾ।"}, "rows": [["Business Type", "Trading + Manufacturing"], ["Other choices", "Trading · Manufacturing · Service"], ["Menus", "Change automatically"]], "btn": "Save", "cond": "all"}, "partners": {"key": "partners", "ic": "🤝", "route": ["capital", "overview"], "page": "Capital/Loans › Partner-wise Capital & Drawings", "t": {"en": "Partner Capital and Drawings", "hi": "पार्टनर की पूंजी और ड्रॉइंग्स", "pa": "ਪਾਰਟਨਰ ਦੀ ਪੂੰਜੀ ਅਤੇ ਡ੍ਰਾਇੰਗਜ਼"}, "s": {"en": "In a partnership, every rupee must be recorded against the right partner. In Capital, when a partner puts money in, choose the partner in the Introduced By box, enter the amount, and choose cash or bank. The partner-wise list updates by itself, so never edit those totals. When a partner takes money out, open Drawings, choose the partner, enter the amount and where it is paid from. For a single owner these partner boxes do not appear.", "hi": "पार्टनरशिप में हर रुपया सही पार्टनर के नाम दर्ज होना चाहिए। Capital में जब कोई पार्टनर पैसा लगाए तो Introduced By में उस पार्टनर को चुनें, रकम लिखें और कैश या बैंक चुनें। पार्टनर-वार सूची अपने आप बदलती है, इसलिए उन कुल रकमों को कभी हाथ से न बदलें। जब कोई पार्टनर पैसा निकाले तो Drawings खोलें, पार्टनर चुनें, रकम लिखें और बताएं कि पैसा कहाँ से दिया गया। एक मालिक वाले व्यवसाय में ये पार्टनर वाले बॉक्स नहीं दिखते।", "pa": "ਪਾਰਟਨਰਸ਼ਿਪ ਵਿੱਚ ਹਰ ਰੁਪਿਆ ਸਹੀ ਪਾਰਟਨਰ ਦੇ ਨਾਂ ਦਰਜ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ। Capital ਵਿੱਚ ਜਦੋਂ ਕੋਈ ਪਾਰਟਨਰ ਪੈਸਾ ਲਾਵੇ ਤਾਂ Introduced By ਵਿੱਚ ਉਸ ਪਾਰਟਨਰ ਨੂੰ ਚੁਣੋ, ਰਕਮ ਲਿਖੋ ਅਤੇ ਕੈਸ਼ ਜਾਂ ਬੈਂਕ ਚੁਣੋ। ਪਾਰਟਨਰ-ਵਾਰ ਸੂਚੀ ਆਪਣੇ ਆਪ ਬਦਲਦੀ ਹੈ, ਇਸ ਲਈ ਉਹ ਕੁੱਲ ਰਕਮਾਂ ਕਦੇ ਹੱਥ ਨਾਲ ਨਾ ਬਦਲੋ। ਜਦੋਂ ਕੋਈ ਪਾਰਟਨਰ ਪੈਸਾ ਕੱਢੇ ਤਾਂ Drawings ਖੋਲ੍ਹੋ, ਪਾਰਟਨਰ ਚੁਣੋ, ਰਕਮ ਲਿਖੋ ਅਤੇ ਦੱਸੋ ਕਿ ਪੈਸਾ ਕਿੱਥੋਂ ਦਿੱਤਾ ਗਿਆ। ਇੱਕ ਮਾਲਕ ਵਾਲੇ ਕਾਰੋਬਾਰ ਵਿੱਚ ਇਹ ਪਾਰਟਨਰ ਵਾਲੇ ਬਾਕਸ ਨਹੀਂ ਦਿਖਦੇ।"}, "rows": [["Introduced By", "Rajesh Kumar"], ["Amount (₹)", "3,00,000"], ["Kept in", "Bank"], ["Drawings › Partner", "Sunil Kumar"], ["Withdraw From", "Cash"]], "btn": "Save", "cond": null}, "opening": {"key": "opening", "ic": "🗂️", "route": "data", "page": "Data › Opening Trial Balance", "t": {"en": "Existing Business: Opening Balances", "hi": "पुराना व्यवसाय: शुरुआती शेष", "pa": "ਪੁਰਾਣਾ ਕਾਰੋਬਾਰ: ਸ਼ੁਰੂਆਤੀ ਬਕਾਏ"}, "s": {"en": "If your business is already running, do not re-enter old transactions. Open Data, then Opening Trial Balance. Enter your balances as on the starting date: cash, bank, stock, debtors, fixed assets on the debit side, and capital, loans and creditors on the credit side. Total debit must equal total credit. If there is a difference, adjust Capital. Then tap Post to Books. Do this only once, and do not use the simple Opening Balance page as well, or amounts will be counted twice.", "hi": "अगर आपका व्यवसाय पहले से चल रहा है तो पुराने लेन-देन दोबारा न भरें। Data खोलें, फिर Opening Trial Balance। शुरुआती तारीख के शेष भरें: कैश, बैंक, स्टॉक, देनदार और स्थायी संपत्ति डेबिट की तरफ, और पूंजी, लोन और लेनदार क्रेडिट की तरफ। कुल डेबिट और कुल क्रेडिट बराबर होने चाहिए। फ़र्क़ हो तो Capital ठीक करें। फिर Post to Books दबाएं। यह केवल एक बार करें, और साथ में सादा Opening Balance पेज न भरें, वरना रकम दो बार गिनी जाएगी।", "pa": "ਜੇ ਤੁਹਾਡਾ ਕਾਰੋਬਾਰ ਪਹਿਲਾਂ ਤੋਂ ਚੱਲ ਰਿਹਾ ਹੈ ਤਾਂ ਪੁਰਾਣੇ ਲੈਣ-ਦੇਣ ਦੁਬਾਰਾ ਨਾ ਭਰੋ। Data ਖੋਲ੍ਹੋ, ਫਿਰ Opening Trial Balance। ਸ਼ੁਰੂਆਤੀ ਤਾਰੀਖ਼ ਦੇ ਬਕਾਏ ਭਰੋ: ਕੈਸ਼, ਬੈਂਕ, ਸਟਾਕ, ਦੇਣਦਾਰ ਅਤੇ ਸਥਿਰ ਸੰਪਤੀ ਡੈਬਿਟ ਵਾਲੇ ਪਾਸੇ, ਅਤੇ ਪੂੰਜੀ, ਕਰਜ਼ਾ ਅਤੇ ਲੈਣਦਾਰ ਕ੍ਰੈਡਿਟ ਵਾਲੇ ਪਾਸੇ। ਕੁੱਲ ਡੈਬਿਟ ਅਤੇ ਕੁੱਲ ਕ੍ਰੈਡਿਟ ਬਰਾਬਰ ਹੋਣੇ ਚਾਹੀਦੇ ਹਨ। ਫ਼ਰਕ ਹੋਵੇ ਤਾਂ Capital ਠੀਕ ਕਰੋ। ਫਿਰ Post to Books ਦਬਾਓ। ਇਹ ਸਿਰਫ਼ ਇੱਕ ਵਾਰ ਕਰੋ, ਅਤੇ ਨਾਲ ਸਾਦਾ Opening Balance ਪੰਨਾ ਨਾ ਭਰੋ, ਨਹੀਂ ਤਾਂ ਰਕਮ ਦੋ ਵਾਰ ਗਿਣੀ ਜਾਵੇਗੀ।"}, "rows": [["Cash / Bank / Stock", "Debit side"], ["Capital / Loans / Creditors", "Credit side"], ["Total Debit = Total Credit", "✓ Tallied"], ["Action", "Post to Books (once only)"]], "btn": "Post to Books", "cond": null}, "ccod": {"key": "ccod", "ic": "🏧", "route": ["capital", "addloan"], "page": "Capital/Loans › Cash Credit / Overdraft limit", "t": {"en": "Adding a CC or OD Limit", "hi": "CC या OD लिमिट जोड़ना", "pa": "CC ਜਾਂ OD ਲਿਮਿਟ ਜੋੜਨਾ"}, "s": {"en": "Cash Credit and Overdraft need special care, because the limit is not money you received. In Add Loan, choose Cash Credit or Overdraft as the loan type. Enter the bank, account number, sanctioned limit and interest rate. In Outstanding Balance enter only the amount you are using today, and type zero if nothing is drawn. Look at the box Loan Credited To: for CC and OD the app shows only CC Sanctioned, no cash movement. Do not look for Cash or Bank here, because no money has come in. Those choices appear only for term loans.", "hi": "Cash Credit और Overdraft में खास सावधानी चाहिए, क्योंकि लिमिट वह पैसा नहीं है जो आपको मिला है। Add Loan में लोन का प्रकार Cash Credit या Overdraft चुनें। बैंक, खाता नंबर, स्वीकृत लिमिट और ब्याज दर लिखें। Outstanding Balance में केवल वही रकम लिखें जो आज इस्तेमाल हो रही है, और कुछ निकाला नहीं हो तो शून्य लिखें। Loan Credited To बॉक्स देखें: CC और OD के लिए ऐप केवल CC Sanctioned, कोई नकद लेन-देन नहीं दिखाता है। यहाँ Cash या Bank ढूंढें नहीं, क्योंकि कोई पैसा आया ही नहीं है। ये विकल्प केवल टर्म लोन में आते हैं।", "pa": "Cash Credit ਅਤੇ Overdraft ਵਿੱਚ ਖ਼ਾਸ ਸਾਵਧਾਨੀ ਚਾਹੀਦੀ ਹੈ, ਕਿਉਂਕਿ ਲਿਮਿਟ ਉਹ ਪੈਸਾ ਨਹੀਂ ਜੋ ਤੁਹਾਨੂੰ ਮਿਲਿਆ ਹੈ। Add Loan ਵਿੱਚ ਕਰਜ਼ੇ ਦੀ ਕਿਸਮ Cash Credit ਜਾਂ Overdraft ਚੁਣੋ। ਬੈਂਕ, ਖਾਤਾ ਨੰਬਰ, ਮਨਜ਼ੂਰ ਲਿਮਿਟ ਅਤੇ ਵਿਆਜ ਦਰ ਲਿਖੋ। Outstanding Balance ਵਿੱਚ ਸਿਰਫ਼ ਉਹੀ ਰਕਮ ਲਿਖੋ ਜੋ ਅੱਜ ਵਰਤੀ ਜਾ ਰਹੀ ਹੈ, ਅਤੇ ਕੁਝ ਕੱਢਿਆ ਨਾ ਹੋਵੇ ਤਾਂ ਜ਼ੀਰੋ ਲਿਖੋ। Loan Credited To ਬਾਕਸ ਦੇਖੋ: CC ਅਤੇ OD ਲਈ ਐਪ ਸਿਰਫ਼ CC Sanctioned, ਕੋਈ ਨਕਦ ਲੈਣ-ਦੇਣ ਨਹੀਂ ਦਿਖਾਉਂਦੀ। ਇੱਥੇ Cash ਜਾਂ Bank ਨਾ ਲੱਭੋ, ਕਿਉਂਕਿ ਕੋਈ ਪੈਸਾ ਆਇਆ ਹੀ ਨਹੀਂ। ਇਹ ਵਿਕਲਪ ਸਿਰਫ਼ ਟਰਮ ਲੋਨ ਵਿੱਚ ਆਉਂਦੇ ਹਨ।"}, "rows": [["Loan Type", "Cash Credit (CC)"], ["Bank / Lender Name", "State Bank"], ["Account Number", "CC-100234"], ["Sanctioned Limit (₹)", "5,00,000"], ["Outstanding (used today) (₹)", "0"], ["Interest Rate % p.a.", "10.5"], ["Loan Credited To", "CC Sanctioned — no cash movement"]], "btn": "+ Add Loan", "cond": null}, "ccuse": {"key": "ccuse", "ic": "💳", "route": "purchase", "page": "Purchase / Expense › Payment Mode", "t": {"en": "Using CC / OD in Entries", "hi": "एंट्री में CC / OD का उपयोग", "pa": "ਐਂਟਰੀ ਵਿੱਚ CC / OD ਦੀ ਵਰਤੋਂ"}, "s": {"en": "Once a CC or OD account is added, it appears in the Payment Mode list of purchases, expenses and other payments, for example Cash Credit with the bank name. When you pay a supplier from the CC account, choose that option instead of Cash or Bank. Your used balance rises. When money comes into the account, choose the same CC option and the balance falls. If you pick Cash or Bank by mistake, your bank balance will not match the bank statement. For a term loan that is sanctioned but not yet paid out, choose Not Yet Received in Loan Credited To.", "hi": "CC या OD खाता जोड़ने के बाद वह खरीद, खर्च और दूसरे भुगतानों की Payment Mode सूची में दिखता है, जैसे बैंक के नाम के साथ Cash Credit। जब आप सप्लायर को CC खाते से भुगतान करें तो Cash या Bank की जगह वही विकल्प चुनें। इस्तेमाल की गई रकम बढ़ती है। जब खाते में पैसा आए तो वही CC विकल्प चुनें और रकम घटती है। गलती से Cash या Bank चुन लिया तो आपका बैंक बैलेंस बैंक स्टेटमेंट से नहीं मिलेगा। जो टर्म लोन स्वीकृत है पर अभी मिला नहीं, उसके लिए Loan Credited To में Not Yet Received चुनें।", "pa": "CC ਜਾਂ OD ਖਾਤਾ ਜੋੜਨ ਮਗਰੋਂ ਉਹ ਖਰੀਦ, ਖਰਚ ਅਤੇ ਹੋਰ ਭੁਗਤਾਨਾਂ ਦੀ Payment Mode ਸੂਚੀ ਵਿੱਚ ਦਿਖਦਾ ਹੈ, ਜਿਵੇਂ ਬੈਂਕ ਦੇ ਨਾਂ ਨਾਲ Cash Credit। ਜਦੋਂ ਤੁਸੀਂ ਸਪਲਾਇਰ ਨੂੰ CC ਖਾਤੇ ਤੋਂ ਭੁਗਤਾਨ ਕਰੋ ਤਾਂ Cash ਜਾਂ Bank ਦੀ ਥਾਂ ਉਹੀ ਵਿਕਲਪ ਚੁਣੋ। ਵਰਤੀ ਗਈ ਰਕਮ ਵਧਦੀ ਹੈ। ਜਦੋਂ ਖਾਤੇ ਵਿੱਚ ਪੈਸਾ ਆਵੇ ਤਾਂ ਉਹੀ CC ਵਿਕਲਪ ਚੁਣੋ ਅਤੇ ਰਕਮ ਘਟਦੀ ਹੈ। ਗ਼ਲਤੀ ਨਾਲ Cash ਜਾਂ Bank ਚੁਣ ਲਿਆ ਤਾਂ ਤੁਹਾਡਾ ਬੈਂਕ ਬੈਲੇਂਸ ਬੈਂਕ ਸਟੇਟਮੈਂਟ ਨਾਲ ਨਹੀਂ ਮਿਲੇਗਾ। ਜਿਹੜਾ ਟਰਮ ਲੋਨ ਮਨਜ਼ੂਰ ਹੈ ਪਰ ਅਜੇ ਮਿਲਿਆ ਨਹੀਂ, ਉਸ ਲਈ Loan Credited To ਵਿੱਚ Not Yet Received ਚੁਣੋ।"}, "rows": [["Payment Mode", "Cash Credit (CC) · State Bank"], ["Do not choose", "Cash or Bank"], ["CC balance", "Rises on payment, falls on receipt"]], "btn": "Add Purchase", "cond": null}, "units": {"key": "units", "ic": "⚖️", "route": "purchase", "page": "Purchase / Sales › Units, Imports, Exports, Banks", "t": {"en": "Units, Imports, Exports and Banks", "hi": "इकाई, आयात, निर्यात और बैंक", "pa": "ਇਕਾਈ, ਦਰਾਮਦ, ਬਰਾਮਦ ਅਤੇ ਬੈਂਕ"}, "s": {"en": "Some entries need extra choices. If you count in a different unit than the stock unit, such as grams for an item kept in kilograms, tap the convert link under Quantity and the app converts for you. For goods bought from abroad, tick Imported on the purchase, and for sales abroad tick Export. If you have more than one bank account, pick the exact bank in the Payment Mode list, so each bank balance matches its passbook. UPI follows the default bank you mark in Capital and Loans.", "hi": "कुछ एंट्री में अतिरिक्त चुनाव करने पड़ते हैं। अगर आप स्टॉक की इकाई से अलग इकाई में गिनते हैं, जैसे किलो में रखी वस्तु को ग्राम में, तो Quantity के नीचे कन्वर्ट लिंक दबाएं, ऐप अपने आप बदल देगा। विदेश से खरीदे माल पर खरीद में Imported टिक करें, और विदेश में बिक्री पर Export टिक करें। एक से ज़्यादा बैंक खाते हों तो Payment Mode सूची में सही बैंक चुनें, ताकि हर बैंक का बैलेंस उसकी पासबुक से मिले। UPI उस डिफ़ॉल्ट बैंक का अनुसरण करता है जिसे आपने Capital और Loans में चिह्नित किया है।", "pa": "ਕੁਝ ਐਂਟਰੀਆਂ ਵਿੱਚ ਵਾਧੂ ਚੋਣਾਂ ਕਰਨੀਆਂ ਪੈਂਦੀਆਂ ਹਨ। ਜੇ ਤੁਸੀਂ ਸਟਾਕ ਦੀ ਇਕਾਈ ਤੋਂ ਵੱਖਰੀ ਇਕਾਈ ਵਿੱਚ ਗਿਣਦੇ ਹੋ, ਜਿਵੇਂ ਕਿਲੋ ਵਿੱਚ ਰੱਖੀ ਵਸਤੂ ਨੂੰ ਗ੍ਰਾਮ ਵਿੱਚ, ਤਾਂ Quantity ਹੇਠਲਾ ਕਨਵਰਟ ਲਿੰਕ ਦਬਾਓ, ਐਪ ਆਪਣੇ ਆਪ ਬਦਲ ਦੇਵੇਗੀ। ਵਿਦੇਸ਼ ਤੋਂ ਖਰੀਦੇ ਮਾਲ 'ਤੇ ਖਰੀਦ ਵਿੱਚ Imported ਟਿੱਕ ਕਰੋ, ਅਤੇ ਵਿਦੇਸ਼ ਵਿੱਚ ਵਿਕਰੀ 'ਤੇ Export ਟਿੱਕ ਕਰੋ। ਇੱਕ ਤੋਂ ਵੱਧ ਬੈਂਕ ਖਾਤੇ ਹੋਣ ਤਾਂ Payment Mode ਸੂਚੀ ਵਿੱਚ ਸਹੀ ਬੈਂਕ ਚੁਣੋ, ਤਾਂ ਜੋ ਹਰ ਬੈਂਕ ਦਾ ਬੈਲੇਂਸ ਉਸ ਦੀ ਪਾਸਬੁੱਕ ਨਾਲ ਮਿਲੇ। UPI ਉਸ ਡਿਫ਼ਾਲਟ ਬੈਂਕ ਦੀ ਪਾਲਣਾ ਕਰਦਾ ਹੈ ਜੋ ਤੁਸੀਂ Capital ਅਤੇ Loans ਵਿੱਚ ਚਿੰਨ੍ਹਿਤ ਕੀਤਾ ਹੈ।"}, "rows": [["Quantity", "Tap: convert unit (g ↔ Kg)"], ["Purchase", "☑ Imported"], ["Sale", "☑ Export"], ["Payment Mode", "Pick the exact bank"]], "btn": "", "cond": null}, "cashbank": {"key": "cashbank", "ic": "🏦", "route": "cashbank", "page": "Cash/Bank", "t": {"en": "Cash and Bank Book", "hi": "कैश और बैंक बही", "pa": "ਕੈਸ਼ ਅਤੇ ਬੈਂਕ ਬਹੀ"}, "s": {"en": "Open Cash or Bank to see every receipt and payment. Add all your bank accounts first, with account number, IFSC and branch. For an entry that has no menu of its own, such as interest received or a personal deposit, use Add Entry: choose the date, receipt or payment, amount, party and description. To move money between cash and bank, or between two banks, use Transfer and choose From and To. Never record a transfer as an expense.", "hi": "हर प्राप्ति और भुगतान देखने के लिए Cash/Bank खोलें। पहले अपने सभी बैंक खाते जोड़ें, खाता नंबर, IFSC और शाखा के साथ। जिस एंट्री का अपना मेन्यू नहीं है, जैसे मिला हुआ ब्याज या निजी जमा, उसके लिए Add Entry इस्तेमाल करें: तारीख, प्राप्ति या भुगतान, रकम, पार्टी और विवरण चुनें। कैश और बैंक के बीच, या दो बैंकों के बीच पैसा भेजने के लिए Transfer इस्तेमाल करें और From व To चुनें। ट्रांसफर को कभी खर्च की तरह दर्ज न करें।", "pa": "ਹਰ ਪ੍ਰਾਪਤੀ ਅਤੇ ਭੁਗਤਾਨ ਦੇਖਣ ਲਈ Cash/Bank ਖੋਲ੍ਹੋ। ਪਹਿਲਾਂ ਆਪਣੇ ਸਾਰੇ ਬੈਂਕ ਖਾਤੇ ਜੋੜੋ, ਖਾਤਾ ਨੰਬਰ, IFSC ਅਤੇ ਸ਼ਾਖਾ ਸਮੇਤ। ਜਿਸ ਐਂਟਰੀ ਦਾ ਆਪਣਾ ਮੀਨੂ ਨਹੀਂ, ਜਿਵੇਂ ਮਿਲਿਆ ਵਿਆਜ ਜਾਂ ਨਿੱਜੀ ਜਮ੍ਹਾਂ, ਉਸ ਲਈ Add Entry ਵਰਤੋ: ਤਾਰੀਖ਼, ਪ੍ਰਾਪਤੀ ਜਾਂ ਭੁਗਤਾਨ, ਰਕਮ, ਪਾਰਟੀ ਅਤੇ ਵੇਰਵਾ ਚੁਣੋ। ਕੈਸ਼ ਅਤੇ ਬੈਂਕ ਵਿਚਕਾਰ, ਜਾਂ ਦੋ ਬੈਂਕਾਂ ਵਿਚਕਾਰ ਪੈਸਾ ਭੇਜਣ ਲਈ Transfer ਵਰਤੋ ਅਤੇ From ਤੇ To ਚੁਣੋ। ਟ੍ਰਾਂਸਫਰ ਨੂੰ ਕਦੇ ਖਰਚ ਵਜੋਂ ਦਰਜ ਨਾ ਕਰੋ।"}, "rows": [["Add Entry › Type", "Receipt"], ["Amount (₹)", "5,000"], ["Party", "Interest - SBI"], ["Transfer › From", "Cash"], ["Transfer › To", "Bank"]], "btn": "+ Add Entry", "cond": null}, "returns": {"key": "returns", "ic": "↩️", "route": "returns", "page": "Sales / Purchase Returns", "t": {"en": "Returns", "hi": "वापसी (Returns)", "pa": "ਵਾਪਸੀ (Returns)"}, "s": {"en": "When a customer returns goods, or you return goods to a supplier, do not delete the old entry. Open Returns and choose Sales Return or Purchase Return. Select the original sale or purchase, enter the quantity returned and the date, and add a reason. Stock, cash or credit balance and GST are reversed automatically. For a discounted bill, only the discounted amount is refunded. You cannot return more than was sold or bought.", "hi": "जब ग्राहक माल लौटाए, या आप सप्लायर को माल लौटाएं, तो पुरानी एंट्री डिलीट न करें। Returns खोलें और Sales Return या Purchase Return चुनें। मूल बिक्री या खरीद चुनें, लौटाई गई मात्रा और तारीख लिखें और कारण जोड़ें। स्टॉक, नकद या उधार बैलेंस और GST अपने आप उलट जाते हैं। छूट वाले बिल में केवल छूट के बाद की रकम वापस होती है। जितना बिका या खरीदा गया उससे ज़्यादा वापस नहीं किया जा सकता।", "pa": "ਜਦੋਂ ਗਾਹਕ ਮਾਲ ਮੋੜੇ, ਜਾਂ ਤੁਸੀਂ ਸਪਲਾਇਰ ਨੂੰ ਮਾਲ ਮੋੜੋ, ਤਾਂ ਪੁਰਾਣੀ ਐਂਟਰੀ ਡਿਲੀਟ ਨਾ ਕਰੋ। Returns ਖੋਲ੍ਹੋ ਅਤੇ Sales Return ਜਾਂ Purchase Return ਚੁਣੋ। ਅਸਲ ਵਿਕਰੀ ਜਾਂ ਖਰੀਦ ਚੁਣੋ, ਮੋੜੀ ਗਈ ਮਾਤਰਾ ਅਤੇ ਤਾਰੀਖ਼ ਲਿਖੋ ਅਤੇ ਕਾਰਨ ਜੋੜੋ। ਸਟਾਕ, ਨਕਦ ਜਾਂ ਉਧਾਰ ਬੈਲੇਂਸ ਅਤੇ GST ਆਪਣੇ ਆਪ ਉਲਟ ਜਾਂਦੇ ਹਨ। ਛੋਟ ਵਾਲੇ ਬਿੱਲ ਵਿੱਚ ਸਿਰਫ਼ ਛੋਟ ਮਗਰੋਂ ਦੀ ਰਕਮ ਵਾਪਸ ਹੁੰਦੀ ਹੈ। ਜਿੰਨਾ ਵਿਕਿਆ ਜਾਂ ਖਰੀਦਿਆ ਗਿਆ ਉਸ ਤੋਂ ਵੱਧ ਵਾਪਸ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ।"}, "rows": [["Original Sale", "Ravi Kumar · Rice · 10 Bag"], ["Return Quantity", "2"], ["Return Date", "Today"], ["Reason / Notes", "Damaged packing"]], "btn": "↩ Record Sales Return", "cond": null}, "editdelete": {"key": "editdelete", "ic": "✏️", "route": "sales", "page": "Sales / Purchase / Expenses › Edit or Delete", "t": {"en": "Correcting a Mistake", "hi": "गलती सुधारना", "pa": "ਗ਼ਲਤੀ ਸੁਧਾਰਨਾ"}, "s": {"en": "If you made a mistake, open the entry in its own menu and use the Edit or Delete button, and confirm. The app reverses stock, cash, credit balances and GST for you, and then saves the corrected entry. After Day Close, old dates are locked, so correct them with a Journal entry instead. The Balance Guard checks every change, and if a change would put your books out of balance, a pop-up explains it, and nothing is saved.", "hi": "अगर गलती हो गई हो तो उस एंट्री के अपने मेन्यू में जाकर Edit या Delete दबाएं और पुष्टि करें। ऐप स्टॉक, नकद, उधार बैलेंस और GST अपने आप उलट देता है, और फिर सुधारी हुई एंट्री सेव करता है। Day Close के बाद पुरानी तारीखें लॉक हो जाती हैं, उन्हें Journal एंट्री से सुधारें। Balance Guard हर बदलाव को जाँचता है, और अगर कोई बदलाव आपके हिसाब को असंतुलित करे तो एक पॉप-अप कारण बताता है और कुछ सेव नहीं होता।", "pa": "ਜੇ ਗ਼ਲਤੀ ਹੋ ਗਈ ਹੋਵੇ ਤਾਂ ਉਸ ਐਂਟਰੀ ਦੇ ਆਪਣੇ ਮੀਨੂ ਵਿੱਚ ਜਾ ਕੇ Edit ਜਾਂ Delete ਦਬਾਓ ਅਤੇ ਪੁਸ਼ਟੀ ਕਰੋ। ਐਪ ਸਟਾਕ, ਨਕਦ, ਉਧਾਰ ਬੈਲੇਂਸ ਅਤੇ GST ਆਪਣੇ ਆਪ ਉਲਟ ਦਿੰਦੀ ਹੈ, ਅਤੇ ਫਿਰ ਸੁਧਾਰੀ ਹੋਈ ਐਂਟਰੀ ਸੇਵ ਕਰਦੀ ਹੈ। Day Close ਮਗਰੋਂ ਪੁਰਾਣੀਆਂ ਤਾਰੀਖ਼ਾਂ ਲਾਕ ਹੋ ਜਾਂਦੀਆਂ ਹਨ, ਉਨ੍ਹਾਂ ਨੂੰ Journal ਐਂਟਰੀ ਨਾਲ ਸੁਧਾਰੋ। Balance Guard ਹਰ ਬਦਲਾਅ ਨੂੰ ਜਾਂਚਦਾ ਹੈ, ਅਤੇ ਜੇ ਕੋਈ ਬਦਲਾਅ ਤੁਹਾਡੇ ਹਿਸਾਬ ਨੂੰ ਅਸੰਤੁਲਿਤ ਕਰੇ ਤਾਂ ਇੱਕ ਪੌਪ-ਅੱਪ ਕਾਰਨ ਦੱਸਦਾ ਹੈ ਅਤੇ ਕੁਝ ਸੇਵ ਨਹੀਂ ਹੁੰਦਾ।"}, "rows": [["Edit / Delete", "Inside each entry's own menu"], ["After Day Close", "Old dates locked → use Journal"], ["Wrong change", "Pop-up shows the reason; nothing saved"]], "btn": "", "cond": null}, "journal": {"key": "journal", "ic": "📒", "route": "journal", "page": "Journal Voucher", "t": {"en": "Journal: Provisions and Corrections", "hi": "जर्नल: प्रावधान और सुधार", "pa": "ਜਰਨਲ: ਪ੍ਰਬੰਧ ਅਤੇ ਸੁਧਾਰ"}, "s": {"en": "Use Journal Voucher for entries that involve no cash. Record Provision is for an expense that belongs to this period but is not yet paid, such as electricity or salary due. Post Rectification is for correcting a wrong account: choose the Debit account, the Credit account, the amount and a narration that explains why. Use it sparingly, and never to hide a difference in the books.", "hi": "जिन एंट्री में नकद नहीं लगता उनके लिए Journal Voucher इस्तेमाल करें। Record Provision उस खर्च के लिए है जो इसी अवधि का है पर अभी चुकाया नहीं गया, जैसे बिजली या वेतन देय। Post Rectification गलत खाते को सुधारने के लिए है: Debit खाता, Credit खाता, रकम और कारण बताने वाला विवरण चुनें। इसका उपयोग कम से कम करें, और हिसाब का फ़र्क़ छिपाने के लिए कभी नहीं।", "pa": "ਜਿਨ੍ਹਾਂ ਐਂਟਰੀਆਂ ਵਿੱਚ ਨਕਦ ਨਹੀਂ ਲੱਗਦਾ ਉਨ੍ਹਾਂ ਲਈ Journal Voucher ਵਰਤੋ। Record Provision ਉਸ ਖਰਚ ਲਈ ਹੈ ਜੋ ਇਸੇ ਮਿਆਦ ਦਾ ਹੈ ਪਰ ਅਜੇ ਚੁਕਾਇਆ ਨਹੀਂ ਗਿਆ, ਜਿਵੇਂ ਬਿਜਲੀ ਜਾਂ ਤਨਖ਼ਾਹ ਬਕਾਇਆ। Post Rectification ਗ਼ਲਤ ਖਾਤੇ ਨੂੰ ਸੁਧਾਰਨ ਲਈ ਹੈ: Debit ਖਾਤਾ, Credit ਖਾਤਾ, ਰਕਮ ਅਤੇ ਕਾਰਨ ਦੱਸਣ ਵਾਲਾ ਵੇਰਵਾ ਚੁਣੋ। ਇਸ ਦੀ ਵਰਤੋਂ ਘੱਟ ਤੋਂ ਘੱਟ ਕਰੋ, ਅਤੇ ਹਿਸਾਬ ਦਾ ਫ਼ਰਕ ਲੁਕਾਉਣ ਲਈ ਕਦੇ ਨਹੀਂ।"}, "rows": [["Record Provision", "Electricity due · ₹ 2,500"], ["Post Rectification", "Debit A/c · Credit A/c"], ["Narration", "Why it is being corrected"]], "btn": "📝 Record Provision", "cond": null}, "settings": {"key": "settings", "ic": "⚙️", "route": "margin", "page": "Profit Margin · Payment Reminders", "t": {"en": "Margin and Reminders", "hi": "मार्जिन और रिमाइंडर", "pa": "ਮਾਰਜਿਨ ਅਤੇ ਰਿਮਾਈਂਡਰ"}, "s": {"en": "Two small settings save time. In Profit Margin Settings, save a default margin so the app suggests a selling price from your cost. In Payment Reminders, set the credit period in days, and the app flags customers who have not paid on time, so you can follow up. Also keep the Party Codes and HSN Master updated if you use GST.", "hi": "दो छोटी सेटिंग समय बचाती हैं। Profit Margin Settings में डिफ़ॉल्ट मार्जिन सेव करें, ताकि ऐप आपकी लागत से बिक्री मूल्य सुझाए। Payment Reminders में उधार की अवधि दिनों में तय करें, और ऐप समय पर भुगतान न करने वाले ग्राहकों को चिह्नित करता है, ताकि आप वसूली कर सकें। GST इस्तेमाल करते हों तो Party Codes और HSN Master भी अपडेट रखें।", "pa": "ਦੋ ਛੋਟੀਆਂ ਸੈਟਿੰਗਾਂ ਸਮਾਂ ਬਚਾਉਂਦੀਆਂ ਹਨ। Profit Margin Settings ਵਿੱਚ ਡਿਫ਼ਾਲਟ ਮਾਰਜਿਨ ਸੇਵ ਕਰੋ, ਤਾਂ ਜੋ ਐਪ ਤੁਹਾਡੀ ਲਾਗਤ ਤੋਂ ਵਿਕਰੀ ਮੁੱਲ ਸੁਝਾਵੇ। Payment Reminders ਵਿੱਚ ਉਧਾਰ ਦੀ ਮਿਆਦ ਦਿਨਾਂ ਵਿੱਚ ਤੈਅ ਕਰੋ, ਅਤੇ ਐਪ ਸਮੇਂ 'ਤੇ ਭੁਗਤਾਨ ਨਾ ਕਰਨ ਵਾਲੇ ਗਾਹਕਾਂ ਨੂੰ ਚਿੰਨ੍ਹਿਤ ਕਰਦੀ ਹੈ, ਤਾਂ ਜੋ ਤੁਸੀਂ ਉਗਰਾਹੀ ਕਰ ਸਕੋ। GST ਵਰਤਦੇ ਹੋ ਤਾਂ Party Codes ਅਤੇ HSN Master ਵੀ ਅੱਪਡੇਟ ਰੱਖੋ।"}, "rows": [["Default Margin %", "25"], ["Credit Period (days)", "30"], ["Reminders", "Overdue customers flagged"]], "btn": "💾 Save", "cond": null}, "health": {"key": "health", "ic": "🏥", "route": "healthcheck", "page": "Health Check · AI Advisor · Help", "t": {"en": "Health Check, AI Advisor and Help", "hi": "हेल्थ चेक, AI सलाहकार और सहायता", "pa": "ਹੈਲਥ ਚੈੱਕ, AI ਸਲਾਹਕਾਰ ਅਤੇ ਮਦਦ"}, "s": {"en": "Run Health Check any time to verify your books: balance sheet, negative stock, debtors, creditors and loans, with a score and the way to fix each problem. The AI Advisor answers questions in plain words, such as how to give a discount or why the balance sheet is off. Help and Manual explains every menu. Also open Reports and Financials for profit and loss, balance sheet and cash flow.", "hi": "अपने हिसाब की जाँच के लिए कभी भी Health Check चलाएं: बैलेंस शीट, ऋणात्मक स्टॉक, देनदार, लेनदार और लोन, स्कोर और हर समस्या के हल के साथ। AI सलाहकार सरल शब्दों में सवालों के जवाब देता है, जैसे छूट कैसे दें या बैलेंस शीट क्यों नहीं मिल रही। Help और Manual हर मेन्यू समझाता है। लाभ-हानि, बैलेंस शीट और कैश फ़्लो के लिए Reports और Financials भी खोलें।", "pa": "ਆਪਣੇ ਹਿਸਾਬ ਦੀ ਜਾਂਚ ਲਈ ਕਦੇ ਵੀ Health Check ਚਲਾਓ: ਬੈਲੇਂਸ ਸ਼ੀਟ, ਨੈਗੇਟਿਵ ਸਟਾਕ, ਦੇਣਦਾਰ, ਲੈਣਦਾਰ ਅਤੇ ਕਰਜ਼ੇ, ਸਕੋਰ ਅਤੇ ਹਰ ਸਮੱਸਿਆ ਦੇ ਹੱਲ ਸਮੇਤ। AI ਸਲਾਹਕਾਰ ਸੌਖੇ ਸ਼ਬਦਾਂ ਵਿੱਚ ਸਵਾਲਾਂ ਦੇ ਜਵਾਬ ਦਿੰਦਾ ਹੈ, ਜਿਵੇਂ ਛੋਟ ਕਿਵੇਂ ਦੇਣੀ ਹੈ ਜਾਂ ਬੈਲੇਂਸ ਸ਼ੀਟ ਕਿਉਂ ਨਹੀਂ ਮਿਲ ਰਹੀ। Help ਅਤੇ Manual ਹਰ ਮੀਨੂ ਸਮਝਾਉਂਦਾ ਹੈ। ਲਾਭ-ਹਾਨੀ, ਬੈਲੇਂਸ ਸ਼ੀਟ ਅਤੇ ਕੈਸ਼ ਫ਼ਲੋ ਲਈ Reports ਅਤੇ Financials ਵੀ ਖੋਲ੍ਹੋ।"}, "rows": [["Health Check", "Score + how to fix"], ["AI Advisor", "Ask in plain words"], ["Help / Manual", "Every menu explained"]], "btn": "🔍 Run Health Check", "cond": null}, "loanassess": {"key": "loanassess", "ic": "🏛️", "route": "loanassess", "page": "Bank Loan Assessment · CMA Data", "t": {"en": "Bank Loan Assessment", "hi": "बैंक ऋण आकलन", "pa": "ਬੈਂਕ ਕਰਜ਼ਾ ਮੁਲਾਂਕਣ"}, "s": {"en": "When you need a bank loan, open Bank Loan Assessment. The app uses your own books to work out ratios such as current ratio, DSCR and debt to equity, and prepares CMA data and a draft covering letter. Keep entries complete and balanced for a month or more before you use it, because the result is only as good as your data.", "hi": "जब आपको बैंक लोन चाहिए, तो Bank Loan Assessment खोलें। ऐप आपकी अपनी बही से करंट रेशियो, DSCR और डेट-टू-इक्विटी जैसे अनुपात निकालता है, और CMA डेटा तथा कवरिंग लेटर का मसौदा तैयार करता है। इसे इस्तेमाल करने से पहले एक महीने या अधिक की एंट्री पूरी और संतुलित रखें, क्योंकि नतीजा आपके डेटा जितना ही अच्छा होता है।", "pa": "ਜਦੋਂ ਤੁਹਾਨੂੰ ਬੈਂਕ ਕਰਜ਼ਾ ਚਾਹੀਦਾ ਹੋਵੇ ਤਾਂ Bank Loan Assessment ਖੋਲ੍ਹੋ। ਐਪ ਤੁਹਾਡੀ ਆਪਣੀ ਬਹੀ ਤੋਂ ਕਰੰਟ ਰੇਸ਼ੋ, DSCR ਅਤੇ ਡੈਬਟ-ਟੂ-ਇਕੁਇਟੀ ਵਰਗੇ ਅਨੁਪਾਤ ਕੱਢਦੀ ਹੈ, ਅਤੇ CMA ਡੇਟਾ ਤੇ ਕਵਰਿੰਗ ਲੈਟਰ ਦਾ ਖਰੜਾ ਤਿਆਰ ਕਰਦੀ ਹੈ। ਇਸ ਨੂੰ ਵਰਤਣ ਤੋਂ ਪਹਿਲਾਂ ਇੱਕ ਮਹੀਨੇ ਜਾਂ ਵੱਧ ਦੀਆਂ ਐਂਟਰੀਆਂ ਪੂਰੀਆਂ ਅਤੇ ਸੰਤੁਲਿਤ ਰੱਖੋ, ਕਿਉਂਕਿ ਨਤੀਜਾ ਤੁਹਾਡੇ ਡੇਟਾ ਜਿੰਨਾ ਹੀ ਚੰਗਾ ਹੁੰਦਾ ਹੈ।"}, "rows": [["Ratios", "Current · DSCR · Debt/Equity"], ["CMA Data", "Prepared from your books"], ["Covering letter", "Draft ready"]], "btn": "", "cond": null}, "precautions": {"key": "precautions", "ic": "⚠️", "route": ["dashboard"], "page": "Before You Save Any Entry", "t": {"en": "Precautions Before Every Entry", "hi": "हर एंट्री से पहले सावधानियां", "pa": "ਹਰ ਐਂਟਰੀ ਤੋਂ ਪਹਿਲਾਂ ਸਾਵਧਾਨੀਆਂ"}, "s": {"en": "Check these before you save. One: the date is right. Two: the payment mode matches how money really moved. Use Credit only when payment is still pending, and choose the exact bank or CC account. Three: a credit sale needs the real customer name, while Walk-in is for cash, UPI and bank sales. Four: type amounts without GST and set the GST rate separately. Five: sell only what is in stock, and for a discount, enter it before generating the bill. If anything is missing or wrong, a pop-up tells you exactly what to correct. Press OK, fix it, and save again.", "hi": "सेव करने से पहले ये जाँचें। एक: तारीख सही है। दो: भुगतान का तरीका वैसा ही है जैसे पैसा असल में गया। Credit तभी चुनें जब भुगतान बाकी हो, और सही बैंक या CC खाता चुनें। तीन: उधार बिक्री में असली ग्राहक का नाम चाहिए, जबकि Walk-in कैश, UPI और बैंक बिक्री के लिए है। चार: रकम GST के बिना लिखें और GST दर अलग से तय करें। पाँच: केवल वही बेचें जो स्टॉक में है, और छूट देनी हो तो बिल बनाने से पहले लिखें। अगर कुछ छूटा या गलत है तो पॉप-अप ठीक-ठीक बताता है कि क्या सुधारना है। OK दबाएं, सुधारें और दोबारा सेव करें।", "pa": "ਸੇਵ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਇਹ ਜਾਂਚੋ। ਇੱਕ: ਤਾਰੀਖ਼ ਸਹੀ ਹੈ। ਦੋ: ਭੁਗਤਾਨ ਦਾ ਤਰੀਕਾ ਉਹੀ ਹੈ ਜਿਵੇਂ ਪੈਸਾ ਅਸਲ ਵਿੱਚ ਗਿਆ। Credit ਤਾਂ ਹੀ ਚੁਣੋ ਜਦੋਂ ਭੁਗਤਾਨ ਬਾਕੀ ਹੋਵੇ, ਅਤੇ ਸਹੀ ਬੈਂਕ ਜਾਂ CC ਖਾਤਾ ਚੁਣੋ। ਤਿੰਨ: ਉਧਾਰ ਵਿਕਰੀ ਵਿੱਚ ਅਸਲ ਗਾਹਕ ਦਾ ਨਾਂ ਚਾਹੀਦਾ ਹੈ, ਜਦਕਿ Walk-in ਕੈਸ਼, UPI ਅਤੇ ਬੈਂਕ ਵਿਕਰੀ ਲਈ ਹੈ। ਚਾਰ: ਰਕਮ GST ਤੋਂ ਬਿਨਾਂ ਲਿਖੋ ਅਤੇ GST ਦਰ ਵੱਖਰੀ ਤੈਅ ਕਰੋ। ਪੰਜ: ਸਿਰਫ਼ ਉਹੀ ਵੇਚੋ ਜੋ ਸਟਾਕ ਵਿੱਚ ਹੈ, ਅਤੇ ਛੋਟ ਦੇਣੀ ਹੋਵੇ ਤਾਂ ਬਿੱਲ ਬਣਾਉਣ ਤੋਂ ਪਹਿਲਾਂ ਲਿਖੋ। ਜੇ ਕੁਝ ਰਹਿ ਗਿਆ ਜਾਂ ਗ਼ਲਤ ਹੈ ਤਾਂ ਪੌਪ-ਅੱਪ ਠੀਕ-ਠੀਕ ਦੱਸਦਾ ਹੈ ਕਿ ਕੀ ਸੁਧਾਰਨਾ ਹੈ। OK ਦਬਾਓ, ਸੁਧਾਰੋ ਅਤੇ ਦੁਬਾਰਾ ਸੇਵ ਕਰੋ।"}, "rows": [["Date", "Correct day"], ["Payment Mode", "Matches real money flow"], ["Credit sale", "Real customer name"], ["Amount", "Without GST"], ["Error pop-up", "Read → OK → fix → save"]], "btn": "", "cond": null}, "dayclose": {"key": "dayclose", "ic": "⚖️", "route": ["dashboard"], "page": "Dashboard › Day Close · Balance Guard", "t": {"en": "Day Close and Balance Guard", "hi": "डे क्लोज़ और बैलेंस गार्ड", "pa": "ਡੇ ਕਲੋਜ਼ ਅਤੇ ਬੈਲੇਂਸ ਗਾਰਡ"}, "s": {"en": "Every day, look at the Day Close card on the Dashboard. The Balance Guard checks every entry, edit, delete, return and bill, and cancels any change that would unbalance your books, with a pop-up. So normally your books always tally. If the card still shows a difference, perhaps from old data, it lists the likely cause and the fix. As a last step, tap Fix Difference Automatically: a backup is taken first, and one clearly named line, Unreconciled difference, is added so you can close the day. Review that line later.", "hi": "हर दिन Dashboard पर Day Close कार्ड देखें। Balance Guard हर एंट्री, एडिट, डिलीट, रिटर्न और बिल को जाँचता है, और जो बदलाव आपका हिसाब असंतुलित करे उसे पॉप-अप के साथ रद्द कर देता है। इसलिए सामान्य तौर पर आपका हिसाब हमेशा मिलता रहता है। अगर कार्ड फिर भी कोई फ़र्क़ दिखाए, शायद पुराने डेटा की वजह से, तो वह संभावित कारण और हल बताता है। आख़िरी कदम के तौर पर Fix Difference Automatically दबाएं: पहले बैकअप लिया जाता है, और Unreconciled difference नाम की एक साफ़ लाइन जोड़ी जाती है ताकि आप दिन बंद कर सकें। उस लाइन की बाद में समीक्षा करें।", "pa": "ਹਰ ਰੋਜ਼ Dashboard 'ਤੇ Day Close ਕਾਰਡ ਦੇਖੋ। Balance Guard ਹਰ ਐਂਟਰੀ, ਐਡਿਟ, ਡਿਲੀਟ, ਰਿਟਰਨ ਅਤੇ ਬਿੱਲ ਨੂੰ ਜਾਂਚਦਾ ਹੈ, ਅਤੇ ਜੋ ਬਦਲਾਅ ਤੁਹਾਡਾ ਹਿਸਾਬ ਅਸੰਤੁਲਿਤ ਕਰੇ ਉਸ ਨੂੰ ਪੌਪ-ਅੱਪ ਨਾਲ ਰੱਦ ਕਰ ਦਿੰਦਾ ਹੈ। ਇਸ ਲਈ ਆਮ ਤੌਰ 'ਤੇ ਤੁਹਾਡਾ ਹਿਸਾਬ ਹਮੇਸ਼ਾ ਮਿਲਦਾ ਰਹਿੰਦਾ ਹੈ। ਜੇ ਕਾਰਡ ਫਿਰ ਵੀ ਕੋਈ ਫ਼ਰਕ ਦਿਖਾਵੇ, ਸ਼ਾਇਦ ਪੁਰਾਣੇ ਡੇਟਾ ਕਰਕੇ, ਤਾਂ ਉਹ ਸੰਭਾਵਿਤ ਕਾਰਨ ਅਤੇ ਹੱਲ ਦੱਸਦਾ ਹੈ। ਆਖ਼ਰੀ ਕਦਮ ਵਜੋਂ Fix Difference Automatically ਦਬਾਓ: ਪਹਿਲਾਂ ਬੈਕਅੱਪ ਲਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ Unreconciled difference ਨਾਂ ਦੀ ਇੱਕ ਸਾਫ਼ ਲਾਈਨ ਜੋੜੀ ਜਾਂਦੀ ਹੈ ਤਾਂ ਜੋ ਤੁਸੀਂ ਦਿਨ ਬੰਦ ਕਰ ਸਕੋ। ਉਸ ਲਾਈਨ ਦੀ ਬਾਅਦ ਵਿੱਚ ਸਮੀਖਿਆ ਕਰੋ।"}, "rows": [["Balance Sheet", "✅ Balanced"], ["Wrong entry", "Cancelled with a pop-up"], ["If a difference remains", "🛠 Fix Difference Automatically"], ["Then", "✅ Close Day"]], "btn": "✅ Close Day", "cond": null}};
+  function pull(k){ var n=NEWCH[k]; if(!n) return null; return {k:n.key,ic:n.ic,go:n.route,page:n.page,t:n.t,s:n.s,rows:n.rows||[],btn:n.btn||''}; }
+  function insAfter(key,keys){ var at=-1; for(var i=0;i<C.length;i++){ if(C[i].k===key) at=i; } if(at<0) at=C.length-1; var arr=[]; keys.forEach(function(k){ if(k==='biztype' && !TUT_ALLINONE) return; var c=pull(k); if(c) arr.push(c); }); Array.prototype.splice.apply(C,[at+1,0].concat(arr)); }
+  insAfter('profile',['biztype','constitution']);
+  insAfter('repay',['partners','ccod','ccuse','opening']);
+  insAfter('purchase',['units']);
+  var doneAt=C.length-1; var tail=['cashbank','returns','editdelete','journal','settings','precautions','dayclose','health','loanassess'].map(pull).filter(Boolean);
+  Array.prototype.splice.apply(C,[doneAt,0].concat(tail));
 
   return C;
 }
@@ -23243,6 +23418,7 @@ function tutorialPromoCard(){
     '<button '+b+' onclick="showTutorialVideo(\'pa\')">▶ ਪੰਜਾਬੀ</button>'+
     '<button style="border:1px solid #90A4AE;background:#fff;color:#546E7A;border-radius:8px;padding:8px 12px;font-size:12px;cursor:pointer;margin-top:3px" onclick="try{localStorage.setItem(\'mek_tut_hide\',\'1\');}catch(e){}renderPage()">✕ Hide this card</button></div>';
 }
+
 
 // ===== NAVIGATION & RENDER =====
 var PAGES_HI = {dashboard:'डैशबोर्ड',profile:'प्रोफाइल',capital:'पूंजी/ऋण',inventory:'स्टॉक',production:'उत्पादन/खपत',purchase:'खरीद',sales:'बिक्री',expenses:'खर्च',cashbank:'नकद/बैंक',emi:'EMI',recon:'रिकॉन्सिलिएशन',financials:'वित्त',projections:'प्रोजेक्शन',analytics:'विश्लेषण',reports:'रिपोर्ट',data:'डेटा',help:'सहायता',loanassess:'बैंक ऋण आकलन',reminders:'भुगतान रिमाइंडर',margin:'मार्जिन सेटिंग',gstmodule:'GST मॉड्यूल',partycodes:'पार्टी कोड',hsnmaster:'HSN/SAC मास्टर',incometax:'आयकर',template:'डेटा टेम्पलेट',aiadvisor:'AI सलाहकार',healthcheck:'स्वास्थ्य जाँच',training:'प्रशिक्षण',ledgerstmt:'खाता विवरण',monthlystmt:'मासिक विवरण',dailyregister:'दैनिक रजिस्टर'};
