@@ -603,6 +603,7 @@ window.addEventListener('beforeunload', function(){
 });
 function fmt(n,d){d=d||0;if(isNaN(n))return'0';return Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function fc(n){return'₹'+fmt(n,2);}
+function fmtq(n){ if(isNaN(n)) return '0'; n=Math.round((+n)*10000)/10000; return Number(n).toLocaleString('en-IN',{maximumFractionDigits:4}); }
 function td(){return new Date().toISOString().split('T')[0];}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -1316,9 +1317,10 @@ function errPopupFix(txt){
 // ===== Easy Home: big, icon-led buttons in plain Hindi + English for less-experienced users =====
 function easyHomeCard(){
   try{
-    var items=[['sales','💰','बिक्री करें','Sell / Bill'],['purchase','🛒','माल खरीदा','Buy goods'],['expenses','💸','खर्चा लिखें','Expense'],['cashbank','🏦','नकद / बैंक','Cash & Bank'],['debtcred','📒','उधार लेन-देन','Who owes whom'],['reports','📊','आज का हिसाब','Reports'],['aiadvisor','🤖','पूछिए (AI)','Ask me'],['help','❓','मदद','Help']];
-    var h='<div style="margin:0 0 12px;padding:10px;background:#fff;border:1px solid #BBDEFB;border-radius:14px"><div style="font-size:14px;font-weight:800;color:#0D47A1;margin-bottom:2px">👆 क्या करना है? / What do you want to do?</div><div style="font-size:11px;color:#546E7A;margin-bottom:8px">बटन दबाएं — ऐप खुद पूछता जाएगा। / Tap a button — the app will guide you.</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">';
-    items.forEach(function(it){ if(typeof PAGES_EN!=='undefined' && !PAGES_EN[it[0]]) return;
+    var items=[['sales','💰','बिक्री करें','Sell / Bill'],['production','🏭','माल की खपत / उत्पादन','Production / Material used'],['purchase','🛒','माल खरीदा','Buy goods'],['expenses','💸','खर्चा लिखें','Expense'],['cashbank','🏦','नकद / बैंक','Cash & Bank'],['debtcred','📒','उधार लेन-देन','Who owes whom'],['reports','📊','आज का हिसाब','Reports'],['aiadvisor','🤖','पूछिए (AI)','Ask me'],['help','❓','मदद','Help']];
+    var vis=items.filter(function(it){ return !(typeof PAGES_EN!=='undefined' && !PAGES_EN[it[0]]); });
+    var h='<div style="margin:0 0 12px;padding:10px;background:#fff;border:1px solid #BBDEFB;border-radius:14px"><div style="font-size:14px;font-weight:800;color:#0D47A1;margin-bottom:2px">👆 क्या करना है? / What do you want to do?</div><div style="font-size:11px;color:#546E7A;margin-bottom:8px">बटन दबाएं — ऐप खुद पूछता जाएगा। / Tap a button — the app will guide you.</div><div style="display:grid;grid-template-columns:repeat('+(vis.length%3===0?3:4)+',1fr);gap:6px">';
+    vis.forEach(function(it){
       h+='<button onclick="go(\''+it[0]+'\')" style="border:none;border-radius:12px;padding:10px 2px;background:#E3F2FD;cursor:pointer;color:#0D2137"><div style="font-size:26px;line-height:1.1">'+it[1]+'</div><div style="font-size:12px;font-weight:700;margin-top:3px">'+it[2]+'</div><div style="font-size:9px;color:#546E7A">'+it[3]+'</div></button>'; });
     h+='</div><div style="margin-top:8px;font-size:11px;color:#37474F;line-height:1.5">① पहले <b>बिक्री / खरीद / खर्चा</b> दर्ज करें &nbsp; ② शाम को <b>Day Close</b> दबाएं &nbsp; ③ <b>Backup</b> ज़रूर लें। गलती हो तो लाल बॉक्स में <b>🔧 Fix it</b> दबाएं।</div></div>';
     return h;
@@ -5807,7 +5809,7 @@ function updateDRHint(){
       var priceField = document.getElementById('dr_f4');
       if(priceField && !priceField.value){ priceField.value = suggested; }
       var stockAvail = (item.currentStock||0)+(item.importedStock||0);
-      hint = '<div class="al ali" style="margin-top:6px;font-size:11px">Purchase Price: <b>'+fc(item.avgCost)+'</b>/'+esc(item.unit)+' | Suggested Selling Price ('+margin+'% margin'+(hasItemMargin?' — item-specific':'')+'): <b>'+fc(suggested)+'</b> | Stock available: <b>'+fmt(stockAvail)+'</b> '+esc(item.unit)+'</div>';
+      hint = '<div class="al ali" style="margin-top:6px;font-size:11px">Purchase Price: <b>'+fc(item.avgCost)+'</b>/'+esc(item.unit)+' | Suggested Selling Price ('+margin+'% margin'+(hasItemMargin?' — item-specific':'')+'): <b>'+fc(suggested)+'</b> | Stock available: <b>'+fmtq(stockAvail)+'</b> '+esc(item.unit)+'</div>';
       if(qtyLabelEl) qtyLabelEl.textContent = 'Quantity ('+item.unit+')';
       qtyConvSetUnit('dr_f3', item.unit);
     }
@@ -6995,7 +6997,7 @@ function pgInv(){
     return '<select onchange="setItemUnit(\''+r.id+'\',this.value)" style="padding:5px;border-radius:6px;border:1px solid #CFD8DC;font-size:11px">'+
       units.map(function(u){return '<option value="'+u+'"'+(u===r.unit?' selected':'')+'>'+u+'</option>';}).join('')+
       '</select>';
-  }},{l:'Stock',r:1,fn:function(r){return fmt(r.currentStock);}},{l:'Cost',r:1,fn:function(r){return fc(r.avgCost);}}];
+  }},{l:'Stock',r:1,fn:function(r){return fmtq(r.currentStock);}},{l:'Cost',r:1,fn:function(r){return fc(r.avgCost);}}];
   if(hasImported) invCols.push({l:'Imp. Stock',r:1,fn:function(r){return fmt(r.importedStock||0);}},{l:'Imp. Cost',r:1,fn:function(r){return fc(r.importedAvgCost||0);}});
   invCols.push({l:'Value',r:1,fn:function(r){return fc(r.currentStock*r.avgCost+(r.importedStock||0)*(r.importedAvgCost||0));}});
   var _globalMargin=+(D.settings&&D.settings.defaultMargin)||20;
@@ -7164,10 +7166,10 @@ function itemwiseSummary(records, amtKey, qtyKey){
   h+='<thead><tr><th style="text-align:left;padding:4px 6px;background:#F5F5F5;border-bottom:1px solid #E0E0E0">Item</th><th style="text-align:right;padding:4px 6px;background:#F5F5F5;border-bottom:1px solid #E0E0E0">Total Qty</th><th style="text-align:right;padding:4px 6px;background:#F5F5F5;border-bottom:1px solid #E0E0E0">Total ₹</th></tr></thead><tbody>';
   var totQty=0,totAmt=0;
   rows.forEach(function(k){
-    h+='<tr><td style="padding:4px 6px;border-bottom:1px solid #F0F0F0">'+esc(k)+'</td><td style="text-align:right;padding:4px 6px;border-bottom:1px solid #F0F0F0">'+fmt(map[k].qty)+'</td><td style="text-align:right;padding:4px 6px;border-bottom:1px solid #F0F0F0">'+fc(map[k].amt)+'</td></tr>';
+    h+='<tr><td style="padding:4px 6px;border-bottom:1px solid #F0F0F0">'+esc(k)+'</td><td style="text-align:right;padding:4px 6px;border-bottom:1px solid #F0F0F0">'+fmtq(map[k].qty)+'</td><td style="text-align:right;padding:4px 6px;border-bottom:1px solid #F0F0F0">'+fc(map[k].amt)+'</td></tr>';
     totQty+=map[k].qty; totAmt+=map[k].amt;
   });
-  h+='<tr style="font-weight:700;background:#F5F5F5"><td style="padding:4px 6px">Total</td><td style="text-align:right;padding:4px 6px">'+fmt(totQty)+'</td><td style="text-align:right;padding:4px 6px">'+fc(totAmt)+'</td></tr>';
+  h+='<tr style="font-weight:700;background:#F5F5F5"><td style="padding:4px 6px">Total</td><td style="text-align:right;padding:4px 6px">'+fmtq(totQty)+'</td><td style="text-align:right;padding:4px 6px">'+fc(totAmt)+'</td></tr>';
   h+='</tbody></table>';
   return h;
 }
@@ -7182,7 +7184,7 @@ function pgPur(){
     var _it=D.inventory[i];
     var _cat=_it.category||'';
     var _catLabel=_cat?(' ['+(_cat==='Raw Material'?'RM':_cat)+']'):''; 
-    iOpts.push({v:_it.id,l:_it.itemName+_catLabel+' ('+_it.unit+', Stock:'+fmt(_it.currentStock)+')'});
+    iOpts.push({v:_it.id,l:_it.itemName+_catLabel+' ('+_it.unit+', Stock:'+fmtq(_it.currentStock)+')'});
   }
   var sel=window._purItem||'__new__';
   var h='<div class="card"><div class="ch">Total Purchases: '+fc(tot)+'</div></div>';
@@ -7198,7 +7200,7 @@ function pgPur(){
       '<div style="font-size:11px;color:#546E7A;margin-bottom:8px">Give this item\'s price here and we\'ll work out and save its profit margin automatically — no need to visit Inventory separately. Leave blank to use the global default margin (Settings → Margin).</div>';
   } else {
     var _selItem=null;for(var ki2=0;ki2<D.inventory.length;ki2++)if(D.inventory[ki2].id===sel){_selItem=D.inventory[ki2];break;}
-    if(_selItem){var _cat=_selItem.category||'Resale';var _cat=_cat==='RM'?'Raw Material':_cat;var _cc={'Raw Material':'#E65100','FG':'#2E7D32','Consumable':'#6A1B9A','Resale':'#1565C0'};var _ccv=_cc[_cat]||'#546E7A';newItemFields='<div style="margin-bottom:8px"><span style="font-size:12px;font-weight:700;color:'+_ccv+';background:'+_ccv+'18;padding:4px 10px;border-radius:6px">'+esc(_cat)+'</span> <span style="font-size:11px;color:#546E7A">Avg Cost: '+fc(_selItem.avgCost)+' / '+esc(_selItem.unit)+' &nbsp;|&nbsp; Stock: '+fmt(_selItem.currentStock)+' '+esc(_selItem.unit)+'</span></div>';}
+    if(_selItem){var _cat=_selItem.category||'Resale';var _cat=_cat==='RM'?'Raw Material':_cat;var _cc={'Raw Material':'#E65100','FG':'#2E7D32','Consumable':'#6A1B9A','Resale':'#1565C0'};var _ccv=_cc[_cat]||'#546E7A';newItemFields='<div style="margin-bottom:8px"><span style="font-size:12px;font-weight:700;color:'+_ccv+';background:'+_ccv+'18;padding:4px 10px;border-radius:6px">'+esc(_cat)+'</span> <span style="font-size:11px;color:#546E7A">Avg Cost: '+fc(_selItem.avgCost)+' / '+esc(_selItem.unit)+' &nbsp;|&nbsp; Stock: '+fmtq(_selItem.currentStock)+' '+esc(_selItem.unit)+'</span></div>';}
   }
   window._acData = window._acData || {};
   window._acData.suppliers = Array.from(new Set(D.purchases.map(function(p){return p.supplierName;}).concat(D.creditors.map(function(c){return c.name;})).filter(Boolean)));
@@ -7219,7 +7221,7 @@ function pgPur(){
     '<label style="font-size:12px;color:#546E7A;display:flex;align-items:center;gap:6px;margin-bottom:8px"><input type="checkbox" id="pu_import" '+(window._purImport?'checked':'')+' style="width:auto"> This is an Imported purchase (sourced from outside India)</label>'+
     btn('✓ Record Purchase','addPur()')
   );
-  h+=card('Purchase Register',tbl([{l:'✎🗑',fn:function(r){return actBtns('purchase',r.id);}},{l:'Date',k:'date'},{l:'Supplier',fn:function(r){return esc(r.supplierName||'')+(r.partyCode?partyCodeBadge(r.partyCode):'');}},{l:'Item',fn:function(r){var it=null;for(var ki=0;ki<D.inventory.length;ki++)if(D.inventory[ki].id===r.itemId){it=D.inventory[ki];break;}var cat=it?(it.category||''):'';var catColor={'Raw Material':'#E65100','RM':'#E65100','FG':'#2E7D32','Consumable':'#6A1B9A','Resale':'#1565C0'};var cc=catColor[cat]||'#546E7A';var cl=cat==='RM'?'Raw Material':(cat||'');return esc(r.itemName)+(cl&&cl!=='Resale'?'<br><span style="font-size:9px;font-weight:700;color:'+cc+';background:'+cc+'18;padding:1px 4px;border-radius:3px">'+esc(cl)+'</span>':'');}},{l:'Qty',r:1,fn:function(r){return fmt(r.qty);}},{l:'₹',r:1,fn:function(r){return fc(r.amount);}},{l:'Mode',fn:function(r){return pmChip(r.paymentMode||'cash');}}],[].concat(D.purchases).reverse()));
+  h+=card('Purchase Register',tbl([{l:'✎🗑',fn:function(r){return actBtns('purchase',r.id);}},{l:'Date',k:'date'},{l:'Supplier',fn:function(r){return esc(r.supplierName||'')+(r.partyCode?partyCodeBadge(r.partyCode):'');}},{l:'Item',fn:function(r){var it=null;for(var ki=0;ki<D.inventory.length;ki++)if(D.inventory[ki].id===r.itemId){it=D.inventory[ki];break;}var cat=it?(it.category||''):'';var catColor={'Raw Material':'#E65100','RM':'#E65100','FG':'#2E7D32','Consumable':'#6A1B9A','Resale':'#1565C0'};var cc=catColor[cat]||'#546E7A';var cl=cat==='RM'?'Raw Material':(cat||'');return esc(r.itemName)+(cl&&cl!=='Resale'?'<br><span style="font-size:9px;font-weight:700;color:'+cc+';background:'+cc+'18;padding:1px 4px;border-radius:3px">'+esc(cl)+'</span>':'');}},{l:'Qty',r:1,fn:function(r){return fmtq(r.qty);}},{l:'₹',r:1,fn:function(r){return fc(r.amount);}},{l:'Mode',fn:function(r){return pmChip(r.paymentMode||'cash');}}],[].concat(D.purchases).reverse()));
   if(D.purchases.length>1) h+=card('Item-wise Purchase Summary',itemwiseSummary(D.purchases,'amount','qty'));
   return h;
 }
@@ -7310,7 +7312,7 @@ function pgSal(){
     // Actually selling more than available is still blocked separately, in addSal() below.
     var _sc=_it.category||'';
     var _sl=_sc&&_sc!=='Resale'?(' ['+(_sc==='Raw Material'?'RM':_sc)+']'):'';
-    iOpts.push({v:_it.id,l:_it.itemName+_sl+(_totStock>0?' (Stock:'+fmt(_totStock)+' '+_it.unit+')':' (Out of stock)')});
+    iOpts.push({v:_it.id,l:_it.itemName+_sl+(_totStock>0?' (Stock:'+fmtq(_totStock)+' '+_it.unit+')':' (Out of stock)')});
   }
   var selId=window._salItem||'';
   var selItem=null;for(i=0;i<D.inventory.length;i++)if(D.inventory[i].id===selId)selItem=D.inventory[i];
@@ -7375,8 +7377,8 @@ function pgSal(){
       '</div>'+
       '<div style="font-size:10px;color:#546E7A;margin-top:2px">'+
         'Stock: '+((_totStk>0&&(selItem.importedStock||0)>0&&(selItem.currentStock||0)>0)?
-          'Dom:'+fmt(selItem.currentStock)+' + Imp:'+fmt(selItem.importedStock||0):
-          (selItem.importedStock||0)>0?'Imp:'+fmt(selItem.importedStock||0):fmt(selItem.currentStock))+
+          'Dom:'+fmtq(selItem.currentStock)+' + Imp:'+fmt(selItem.importedStock||0):
+          (selItem.importedStock||0)>0?'Imp:'+fmt(selItem.importedStock||0):fmtq(selItem.currentStock))+
         ' '+esc(selItem.unit)+
         (selItem.itemMargin!=null&&selItem.itemMargin>=0 ?
           ' | <span style="color:#2E7D32;font-weight:700">📊 Item margin: '+selItem.itemMargin+'%</span> (change below for this sale)' :
@@ -7411,7 +7413,7 @@ function pgSal(){
     '<label style="font-size:12px;color:#546E7A;display:flex;align-items:center;gap:6px;margin-bottom:8px"><input type="checkbox" id="sl_export" '+(window._salExport?'checked':'')+' style="width:auto"> This is an Export Sale (sold to a buyer outside India)</label>'+
     btn('✓ Record Sale','addSal()','#2E7D32')
   );
-  h+=card('Sales Register',tbl([{l:'✎🗑',fn:function(r){return actBtns('sale',r.id);}},{l:'Date',k:'date'},{l:'Customer',fn:function(r){return esc(r.customerName||'')+(r.partyCode?partyCodeBadge(r.partyCode):'');}},{l:'Item',k:'itemName'},{l:'Qty',r:1,fn:function(r){return fmt(r.qty);}},{l:'₹',r:1,fn:function(r){return fc(r.totalAmount);}},{l:'GP',r:1,fn:function(r){return fc(r.grossProfit);},c:function(){return'#2E7D32';}}],[].concat(D.sales).reverse()));
+  h+=card('Sales Register',tbl([{l:'✎🗑',fn:function(r){return actBtns('sale',r.id);}},{l:'Date',k:'date'},{l:'Customer',fn:function(r){return esc(r.customerName||'')+(r.partyCode?partyCodeBadge(r.partyCode):'');}},{l:'Item',k:'itemName'},{l:'Qty',r:1,fn:function(r){return fmtq(r.qty);}},{l:'₹',r:1,fn:function(r){return fc(r.totalAmount);}},{l:'GP',r:1,fn:function(r){return fc(r.grossProfit);},c:function(){return'#2E7D32';}}],[].concat(D.sales).reverse()));
   if(D.sales.length>1) h+=card('Item-wise Sales Summary',itemwiseSummary(D.sales,'totalAmount','qty'));
   return h;
 }
@@ -7495,11 +7497,11 @@ function pgStockStatement(){
 
     var cols = [
       {l:'Item',k:'itemName'},{l:'HSN',fn:function(r){return r.hsnCode||'—';}},{l:'Unit',k:'unit'},
-      {l:'Opening Qty',r:1,fn:function(r){return fmt(r.openingQty);}},
-      {l:'Purchases',r:1,fn:function(r){return fmt(r.purchaseQty);}},
+      {l:'Opening Qty',r:1,fn:function(r){return fmtq(r.openingQty);}},
+      {l:'Purchases',r:1,fn:function(r){return fmtq(r.purchaseQty);}},
       {l:'Production',r:1,fn:function(r){return fmt(r.productionQty||0);}},
-      {l:'Sales/Consumption',r:1,fn:function(r){return fmt(r.salesQty);}},
-      {l:'Closing Qty',r:1,fn:function(r){return fmt(r.closingQty);}},
+      {l:'Sales/Consumption',r:1,fn:function(r){return fmtq(r.salesQty);}},
+      {l:'Closing Qty',r:1,fn:function(r){return fmtq(r.closingQty);}},
       {l:'Reco.',fn:function(r){
         var expected = r.openingQty + r.purchaseQty + (r.productionQty||0) - r.salesQty;
         var ok = Math.abs(expected - r.closingQty) < 0.01;
@@ -7509,7 +7511,7 @@ function pgStockStatement(){
       {l:'Closing Value',r:1,fn:function(r){return fc(r.closingValue);}},
       {l:'Origin',fn:function(r){
         if(!r.isImportedItem) return 'Domestic';
-        return 'Dom: '+fmt(r.indigenousQty)+' / Imp: '+fmt(r.importedQty);
+        return 'Dom: '+fmtq(r.indigenousQty)+' / Imp: '+fmtq(r.importedQty);
       }}
     ];
     var anyMismatch = rows.some(function(r){
@@ -7787,8 +7789,8 @@ function computeLedgerStatement(headType, subValue, fromDate, toDate){
     var item = D.inventory.find(function(it){ return it.id===subValue; });
     if(!item) return {label:'', rows:[], openingBalance:0, closingBalance:0};
     label = 'Stock Item Statement — '+item.itemName;
-    var itemPurchases = D.purchases.filter(function(p){ return p.itemId===item.id; }).map(function(p){ return {date:p.date, desc:'Purchase — Qty '+fmt(p.qty), dr:(+p.amount||0), cr:0}; });
-    var itemSales = D.sales.filter(function(s){ return s.itemId===item.id; }).map(function(s){ return {date:s.date, desc:'Sale — Qty '+fmt(s.qty), dr:0, cr:(+s.cogs||0)}; });
+    var itemPurchases = D.purchases.filter(function(p){ return p.itemId===item.id; }).map(function(p){ return {date:p.date, desc:'Purchase — Qty '+fmtq(p.qty), dr:(+p.amount||0), cr:0}; });
+    var itemSales = D.sales.filter(function(s){ return s.itemId===item.id; }).map(function(s){ return {date:s.date, desc:'Sale — Qty '+fmtq(s.qty), dr:0, cr:(+s.cogs||0)}; });
     var itemAll = itemPurchases.concat(itemSales).sort(function(a,b){ return (a.date||'').localeCompare(b.date||''); });
     // Reconcile against the live stock value: any gap between what purchases-minus-sales implies
     // and the item's actual current value represents stock that predates tracked transactions
@@ -8398,7 +8400,7 @@ function pgReturns(){
       '<div class="al ali" style="margin-bottom:10px">Select the original sale, enter the quantity being returned. Stock is restored, and the customer is refunded (cash/bank) or their outstanding balance reduced (credit sales) automatically.</div>'+
       sl('Original Sale','ret_sale_id', candidates.map(function(s){
         var rem = (s.qty||0)-alreadyReturnedQtyForSale(s.id);
-        return {v:s.id, l:s.date+' — '+s.customerName+' — '+s.itemName+' (qty '+fmt(s.qty)+', returnable '+fmt(rem)+', '+fc(s.sellingPrice)+'/unit)'};
+        return {v:s.id, l:s.date+' — '+s.customerName+' — '+s.itemName+' (qty '+fmtq(s.qty)+', returnable '+fmt(rem)+', '+fc(s.sellingPrice)+'/unit)'};
       }), '')+
       inpMic('Return Quantity','ret_sale_qty','number','')+
       qtyConvHtml('ret_sale_qty',"the item's unit")+
@@ -8414,7 +8416,7 @@ function pgReturns(){
       '<div class="al ali" style="margin-bottom:10px">Select the original purchase, enter the quantity being returned to the supplier. Stock is reduced (must still be in hand — can\'t return what\'s already sold), and you\'re refunded (cash/bank) or the supplier balance you owe is reduced (credit purchases) automatically.</div>'+
       sl('Original Purchase','ret_purch_id', pcandidates.map(function(p){
         var rem = (p.qty||0)-alreadyReturnedQtyForPurchase(p.id);
-        return {v:p.id, l:p.date+' — '+p.supplierName+' — '+p.itemName+' (qty '+fmt(p.qty)+', returnable '+fmt(rem)+', '+fc(p.rate)+'/unit)'};
+        return {v:p.id, l:p.date+' — '+p.supplierName+' — '+p.itemName+' (qty '+fmtq(p.qty)+', returnable '+fmt(rem)+', '+fc(p.rate)+'/unit)'};
       }), '')+
       inpMic('Return Quantity','ret_purch_qty','number','')+
       qtyConvHtml('ret_purch_qty',"the item's unit")+
@@ -8428,13 +8430,13 @@ function pgReturns(){
     var prRows = D.purchaseReturns.slice().reverse().map(function(r){ prTotal+=r.amount; return r; });
     h += card('Sales Returns',
       (srRows.length ? tbl([{l:'Date',k:'date'},{l:'Customer',k:'customerName'},{l:'Item',k:'itemName'},
-        {l:'Qty',r:1,k:'qty',fn:function(r){return fmt(r.qty);}},{l:'Amount',r:1,fn:function(r){return fc(r.amount);}},
+        {l:'Qty',r:1,k:'qty',fn:function(r){return fmtq(r.qty);}},{l:'Amount',r:1,fn:function(r){return fc(r.amount);}},
         {l:'Notes',k:'notes'}], srRows)+'<div style="text-align:right;font-weight:700;padding:7px">Total: '+fc(srTotal)+'</div>'
         : '<div class="al ali">No sales returns recorded yet.</div>')
     );
     h += card('Purchase Returns',
       (prRows.length ? tbl([{l:'Date',k:'date'},{l:'Supplier',k:'supplierName'},{l:'Item',k:'itemName'},
-        {l:'Qty',r:1,k:'qty',fn:function(r){return fmt(r.qty);}},{l:'Amount',r:1,fn:function(r){return fc(r.amount);}},
+        {l:'Qty',r:1,k:'qty',fn:function(r){return fmtq(r.qty);}},{l:'Amount',r:1,fn:function(r){return fc(r.amount);}},
         {l:'Notes',k:'notes'}], prRows)+'<div style="text-align:right;font-weight:700;padding:7px">Total: '+fc(prTotal)+'</div>'
         : '<div class="al ali">No purchase returns recorded yet.</div>')
     );
@@ -8625,7 +8627,7 @@ function addPurchaseReturn(purchaseId, returnQty, date, notes){
   if(!(returnQty>0) || returnQty>remaining+0.0001){ toast('Return quantity must be between 0 and '+fmt(remaining)+' (already returned: '+fmt(alreadyReturned)+')','e'); return false; }
   var item=null; for(var j=0;j<D.inventory.length;j++) if(D.inventory[j].id===p.itemId){ item=D.inventory[j]; break; }
   var availableStock = item ? (p.isImported ? (item.importedStock||0) : item.currentStock) : 0;
-  if(item && returnQty>availableStock+0.0001){ toast('Cannot return more than current stock of this item ('+fmt(availableStock)+' available) — some may already be sold.','e'); return false; }
+  if(item && returnQty>availableStock+0.0001){ toast('Cannot return more than current stock of this item ('+fmtq(availableStock)+' available) — some may already be sold.','e'); return false; }
   var returnAmount = Math.round(returnQty*(p.rate||0)*100)/100;
   var returnGstAmount = (p.gstRate>0) ? Math.round(returnAmount*p.gstRate/100*100)/100 : 0;
   var returnAmountWithGst = returnAmount + returnGstAmount;
@@ -8831,7 +8833,7 @@ function addSal(){
   var item=null,i;for(i=0;i<D.inventory.length;i++)if(D.inventory[i].id===iid){item=D.inventory[i];break;}
   if(!item)return;
   var totalAvail = item.currentStock + (item.importedStock||0);
-  if(q>totalAvail){toast('Insufficient stock! Available: '+fmt(totalAvail),'e');return;}
+  if(q>totalAvail){toast('Insufficient stock! Available: '+fmtq(totalAvail),'e');return;}
   var mode=gv('sl_m'),date=gv('sl_d')||td();
   if(dupGuard('addSal',c2+'|'+iid+'|'+q+'|'+p+'|'+mode+'|'+date)){toast('Duplicate entry ignored — already added','e');return;}
   var advId = gv('sl_adv')||'';
@@ -10373,7 +10375,7 @@ function pgAna(){
       var npColor=it.np>=0?'#2E7D32':'#C62828';
       var gmColor=it.gmPct>=20?'#2E7D32':'#E65100';
       rows+='<tr style="background:'+bg+'">';
-      rows+='<td style="padding:5px 4px;font-weight:600;color:#1565C0">'+esc(it.name)+'<br><span style="font-size:9px;color:#90A4AE">'+it.txns+' txn'+(it.txns>1?'s':'')+' · '+fmt(it.qty)+' units</span></td>';
+      rows+='<td style="padding:5px 4px;font-weight:600;color:#1565C0">'+esc(it.name)+'<br><span style="font-size:9px;color:#90A4AE">'+it.txns+' txn'+(it.txns>1?'s':'')+' · '+fmtq(it.qty)+' units</span></td>';
       rows+='<td style="padding:5px 4px;text-align:right">'+fc(it.sales)+'</td>';
       rows+='<td style="padding:5px 4px;text-align:right">'+fc(it.cogs)+'</td>';
       rows+='<td style="padding:5px 4px;text-align:right;color:'+gmColor+';font-weight:700">'+fc(it.gm)+'</td>';
@@ -10499,12 +10501,12 @@ function pgRep(){
       {l:'Unit',k:'unit'},
       {l:'Opening',r:1,fn:function(r){return fmt(r.openingStock||0);}},
       {l:'Purchased',r:1,fn:function(r){
-        var qty=0;D.purchases.forEach(function(p){if(p.itemId===r.id)qty+=p.qty||0;});return fmt(qty);
+        var qty=0;D.purchases.forEach(function(p){if(p.itemId===r.id)qty+=p.qty||0;});return fmtq(qty);
       }},
       {l:'Sold',r:1,fn:function(r){
-        var qty=0;D.sales.forEach(function(s){if(s.itemId===r.id)qty+=s.qty||0;});return fmt(qty);
+        var qty=0;D.sales.forEach(function(s){if(s.itemId===r.id)qty+=s.qty||0;});return fmtq(qty);
       }},
-      {l:'In Hand',r:1,fn:function(r){return fmt(r.currentStock);},c:function(r){return r.reorderLevel&&r.currentStock<=r.reorderLevel?'#C62828':'#1565C0';}},
+      {l:'In Hand',r:1,fn:function(r){return fmtq(r.currentStock);},c:function(r){return r.reorderLevel&&r.currentStock<=r.reorderLevel?'#C62828':'#1565C0';}},
       {l:'Avg Cost',r:1,fn:function(r){return fc(r.avgCost);}},
       {l:'Value',r:1,fn:function(r){return fc(r.currentStock*r.avgCost+(r.importedStock||0)*(r.importedAvgCost||0));}}
     ];
@@ -12884,7 +12886,7 @@ function editSaleForm(s){
   for(var i=0;i<D.inventory.length;i++){
     var it=D.inventory[i];
     var stockShown = it.currentStock + (it.importedStock||0) + (it.id===s.itemId?s.qty:0);
-    if(stockShown>0)iOpts.push({v:it.id,l:it.itemName+' (Stock if saved: '+fmt(stockShown)+' '+it.unit+')'});
+    if(stockShown>0)iOpts.push({v:it.id,l:it.itemName+' (Stock if saved: '+fmtq(stockShown)+' '+it.unit+')'});
   }
   var h='';
   h+=card('Edit Sale',
@@ -15058,7 +15060,7 @@ function validateBulkRows(typeId, rows){
       var item = D.inventory.filter(function(it){return it.itemName.toLowerCase()===itemName2.toLowerCase();})[0];
       if(!item){ errors.push('Row '+rowNum+': Item "'+itemName2+'" not found in Inventory - add it there first (Sales cannot create new items)'); return; }
       var totalAvail = (item.currentStock||0)+(item.importedStock||0);
-      if(qty2>totalAvail){ errors.push('Row '+rowNum+': Insufficient stock for "'+itemName2+'" - only '+fmt(totalAvail)+' available'); return; }
+      if(qty2>totalAvail){ errors.push('Row '+rowNum+': Insufficient stock for "'+itemName2+'" - only '+fmtq(totalAvail)+' available'); return; }
       valid.push({date:date, itemId:item.id, itemName:item.itemName, unit:item.unit, customer:customer, qty:qty2, price:price, mode:mode2});
     } else if(typeId==='expense'){
       var cat=(r[1]||'').trim(), amt=+r[2], mode3=(r[3]||'').trim().toLowerCase(), ben=(r[4]||'').trim();
@@ -15100,7 +15102,7 @@ function validateBulkRows(typeId, rows){
       var consItem = D.inventory.filter(function(it){return it.itemName.toLowerCase()===consName.toLowerCase();})[0];
       if(!consItem){ errors.push('Row '+rowNum+': Item "'+consName+'" not found in Inventory'); return; }
       var availQty = (consItem.currentStock||0)+(consItem.importedStock||0);
-      if(consQty>availQty+0.005){ errors.push('Row '+rowNum+': Insufficient stock for "'+consName+'" - available '+fmt(availQty)+', need '+fmt(consQty)); return; }
+      if(consQty>availQty+0.005){ errors.push('Row '+rowNum+': Insufficient stock for "'+consName+'" - available '+fmtq(availQty)+', need '+fmtq(consQty)); return; }
       if(outName && (!outQty||outQty<=0||isNaN(outQty))){ errors.push('Row '+rowNum+': Qty Produced must be a positive number when an Output Item is given'); return; }
       valid.push({date:date, consItemId:consItem.id, consItemName:consItem.itemName, consQty:consQty, outName:outName||'', outQty:outName?outQty:0, outUnit:outName?outUnit:''});
     }
@@ -17057,7 +17059,7 @@ function pgBillCart(){
     var inCart=0; (window._billCart||[]).forEach(function(c){if(c.itemId===it.id)inCart+=c.qty;});
     var avail = (it.currentStock+(it.importedStock||0)) - inCart;
     if(avail<=0 && inCart===0) continue;
-    iOpts.push({v:it.id,l:it.itemName+' ('+(avail>0?('Stock:'+fmt(avail)+' '+it.unit):'Out of stock')+') - '+((it.category||'Resale')==='Consumable'?'Spares/Consumable':'For Resale')});
+    iOpts.push({v:it.id,l:it.itemName+' ('+(avail>0?('Stock:'+fmtq(avail)+' '+it.unit):'Out of stock')+') - '+((it.category||'Resale')==='Consumable'?'Spares/Consumable':'For Resale')});
   }
 
   var h = '<div style="margin-bottom:8px">'+btn('← Back to Sales','window._salMode=null;renderPage()','#546E7A')+'</div>';
@@ -17103,7 +17105,7 @@ function pgBillCart(){
       total += c.amount;
       if(c.fromSaleId) hasLoadedItems=true; else hasNewItems=true;
       var tag = c.fromSaleId ? ' <span style="font-size:10px;color:#2E7D32">(from existing sale)</span>' : '';
-      return '<tr><td style="padding:6px 4px">'+esc(c.itemName)+tag+'</td><td style="padding:6px 4px;text-align:right">'+fmt(c.qty)+' '+esc(c.unit)+'</td><td style="padding:6px 4px;text-align:right">'+fc(c.price)+'</td><td style="padding:6px 4px;text-align:right">'+fc(c.amount)+'</td><td style="padding:6px 4px;text-align:center"><button onclick="removeFromBillCart('+idx+')" style="background:none;border:none;color:#C62828;font-weight:700;cursor:pointer">✕</button></td></tr>';
+      return '<tr><td style="padding:6px 4px">'+esc(c.itemName)+tag+'</td><td style="padding:6px 4px;text-align:right">'+fmtq(c.qty)+' '+esc(c.unit)+'</td><td style="padding:6px 4px;text-align:right">'+fc(c.price)+'</td><td style="padding:6px 4px;text-align:right">'+fc(c.amount)+'</td><td style="padding:6px 4px;text-align:center"><button onclick="removeFromBillCart('+idx+')" style="background:none;border:none;color:#C62828;font-weight:700;cursor:pointer">✕</button></td></tr>';
     }).join('');
     h += card('Bill Items',
       '<table style="width:100%;font-size:12px;border-collapse:collapse">'+
@@ -17155,12 +17157,12 @@ function addToBillCart(){
   if(!qty||!price){toast('Enter quantity and price','e');return;}
   var item=null; for(var i=0;i<D.inventory.length;i++) if(D.inventory[i].id===iid){item=D.inventory[i];break;}
   if(!item) return;
-  if(qty>item.currentStock){toast('Insufficient stock! Available: '+fmt(item.currentStock),'e');return;}
+  if(qty>item.currentStock){toast('Insufficient stock! Available: '+fmtq(item.currentStock),'e');return;}
   window._billCart = window._billCart || [];
   // check available stock considering items already in cart for same item
   var alreadyInCart=0;
   window._billCart.forEach(function(c){ if(c.itemId===iid) alreadyInCart += c.qty; });
-  if(qty+alreadyInCart>item.currentStock){toast('Insufficient stock for total quantity! Available: '+fmt(item.currentStock),'e');return;}
+  if(qty+alreadyInCart>item.currentStock){toast('Insufficient stock for total quantity! Available: '+fmtq(item.currentStock),'e');return;}
   window._billCart.push({itemId:iid, itemName:item.itemName, unit:item.unit, qty:qty, price:price, amount:qty*price, avgCost:item.avgCost});
   window._billItem=''; window._billQty=''; window._billPrice='';
   renderPage();
@@ -17381,7 +17383,7 @@ function buildInvoiceBodyHtml(bill){
   var rows = bill.items.map(function(it,idx){
     return '<tr><td style="padding:6px;border:1px solid #ddd;text-align:center">'+(idx+1)+'</td>'+
       '<td style="padding:6px;border:1px solid #ddd">'+esc(it.itemName)+'</td>'+
-      '<td style="padding:6px;border:1px solid #ddd;text-align:right">'+fmt(it.qty)+' '+esc(it.unit)+'</td>'+
+      '<td style="padding:6px;border:1px solid #ddd;text-align:right">'+fmtq(it.qty)+' '+esc(it.unit)+'</td>'+
       '<td style="padding:6px;border:1px solid #ddd;text-align:right">'+fc(it.price)+'</td>'+
       '<td style="padding:6px;border:1px solid #ddd;text-align:right">'+fc(it.amount)+'</td></tr>';
   }).join('');
@@ -17422,7 +17424,7 @@ function buildInvoiceBodyHtml(bill){
 function billShareText(bill){
   var p = D.profile;
   var lines=['Invoice '+bill.billNo+' - '+(p.businessName||''),'Date: '+bill.date,'Bill To: '+bill.customerName,''];
-  bill.items.forEach(function(it){ lines.push(it.itemName+' x '+fmt(it.qty)+' '+it.unit+' @ '+fc(it.price)+' = '+fc(it.amount)); });
+  bill.items.forEach(function(it){ lines.push(it.itemName+' x '+fmtq(it.qty)+' '+it.unit+' @ '+fc(it.price)+' = '+fc(it.amount)); });
   if(bill.discountAmt>0){ lines.push('Total Amount: '+fc(bill.subtotal)); lines.push('Less Discount ('+bill.discountPct+'%): - '+fc(bill.discountAmt)); lines.push('Net after Discount: '+fc(bill.totalAmount)); }
   if(gstEnabled()&&bill.gstRate&&bill.gstRate>0){
     var gstAmt=Math.round(bill.totalAmount*bill.gstRate/100);
@@ -20784,7 +20786,7 @@ function pgProduction(){
   // FG items to produce: existing FG items, plus option to create a new one
   var fgOpts=[{v:'__new__',l:'+ New Finished Good (type name below)'}];
   for(var i=0;i<D.inventory.length;i++){
-    if((D.inventory[i].category||'FG')==='FG') fgOpts.push({v:D.inventory[i].id,l:D.inventory[i].itemName+' ('+D.inventory[i].unit+', current stock: '+fmt(D.inventory[i].currentStock)+')'});
+    if((D.inventory[i].category||'FG')==='FG') fgOpts.push({v:D.inventory[i].id,l:D.inventory[i].itemName+' ('+D.inventory[i].unit+', current stock: '+fmtq(D.inventory[i].currentStock)+')'});
   }
   var fgSel = window._prodFG || '__new__';
   var newFgFields='';
@@ -20801,7 +20803,7 @@ function pgProduction(){
       var inCart=0; cart.forEach(function(c){if(c.itemId===it.id)inCart+=c.qty;});
       var avail=(it.currentStock+(it.importedStock||0))-inCart;
       var catLabel=it.category||'Item';
-      consOpts.push({v:it.id,l:it.itemName+' ['+catLabel+'] '+(avail>0?('Stock:'+fmt(avail)+' '+it.unit):'⚠ Out of stock')});
+      consOpts.push({v:it.id,l:it.itemName+' ['+catLabel+'] '+(avail>0?('Stock:'+fmtq(avail)+' '+it.unit):'⚠ Out of stock')});
     }
   }
 
@@ -20838,12 +20840,13 @@ function pgProduction(){
     var totQty=selItem.currentStock+(selItem.importedStock||0);
     var totVal=selItem.currentStock*selItem.avgCost+(selItem.importedStock||0)*(selItem.importedAvgCost||0);
     var blended = totQty>0?totVal/totQty:0;
-    costInfo='<div class="al ali">Average Cost: '+fc(blended)+' per '+esc(selItem.unit)+'. Available: '+fmt(totQty)+' '+esc(selItem.unit)+'</div>';
+    costInfo='<div class="al ali">Average Cost: '+fc(blended)+' per '+esc(selItem.unit)+'. Available: '+fmtq(totQty)+' '+esc(selItem.unit)+'</div>';
   }
   h += card('Add Material Consumed',
-    sl('Item','prod_item',consOpts,selId)+
+    sl('Item','prod_item',consOpts,selId).replace('<select ','<select onchange="onProdItemChange()" ')+
     costInfo+
-    inp('Quantity','prod_mq','number',window._prodMQty||'')+
+    inp('Quantity'+(selItem?' ('+selItem.unit+')':''),'prod_mq','number',window._prodMQty||'')+
+    (selItem?qtyConvHtml('prod_mq',selItem.unit):'')+
     btn('+ Add Material','addToProductionCart()','#6A1B9A')
   );
 
@@ -20852,7 +20855,7 @@ function pgProduction(){
     var total=0;
     var rows = cart.map(function(c,idx){
       total += c.cost;
-      return '<tr><td style="padding:6px 4px">'+esc(c.itemName)+'</td><td style="padding:6px;text-align:right">'+fmt(c.qty)+' '+esc(c.unit)+'</td><td style="padding:6px;text-align:right">'+fc(c.cost)+'</td><td style="padding:6px;text-align:right">'+btn('✕','removeFromProductionCart('+idx+')','#C62828')+'</td></tr>';
+      return '<tr><td style="padding:6px 4px">'+esc(c.itemName)+'</td><td style="padding:6px;text-align:right">'+fmtq(c.qty)+' '+esc(c.unit)+'</td><td style="padding:6px;text-align:right">'+fc(c.cost)+'</td><td style="padding:6px;text-align:right">'+btn('✕','removeFromProductionCart('+idx+')','#C62828')+'</td></tr>';
     }).join('');
     var qtyProd = gvn('prod_qty')||window._prodQty||0;
     h += card('Materials to be Consumed',
@@ -20868,7 +20871,7 @@ function pgProduction(){
     h += card('Production Register', tbl([
       {l:'Date',k:'date'},
       {l:'Finished Good',k:'fgItemName'},
-      {l:'Qty Produced',r:1,fn:function(r){return fmt(r.qtyProduced);}},
+      {l:'Qty Produced',r:1,fn:function(r){return fmtq(r.qtyProduced);}},
       {l:'Material Cost',r:1,fn:function(r){return fc(r.totalCost);}},
       {l:'Cost/Unit',r:1,fn:function(r){return fc(r.qtyProduced>0?r.totalCost/r.qtyProduced:0);}},
       {l:'Notes',k:'notes'},
@@ -20881,7 +20884,7 @@ function pgProduction(){
       {l:'Date',k:'date'},
       {l:'Item',k:'itemName'},
       {l:'Category',fn:function(r){return r.category==='Consumable'?'Consumable':'Raw Material';}},
-      {l:'Qty',r:1,fn:function(r){return fmt(r.qty);}},
+      {l:'Qty',r:1,fn:function(r){return fmtq(r.qty);}},
       {l:'Value',r:1,fn:function(r){return fc(r.amount);}},
       {l:'Notes',k:'notes'},
       {l:'',fn:function(r){return btn('Delete','deleteConsumption('+Q+r.id+Q+')','#C62828');}}
@@ -20908,7 +20911,7 @@ function addProduction(){
       var item=null; for(var j=0;j<D.inventory.length;j++) if(D.inventory[j].id===c.itemId) item=D.inventory[j];
       if(!item) continue;
       var totAvail=item.currentStock+(item.importedStock||0);
-      if(c.qty>totAvail+0.005){toast('Insufficient stock for '+item.itemName+'! Available: '+fmt(totAvail),'e');return;}
+      if(c.qty>totAvail+0.005){toast('Insufficient stock for '+item.itemName+'! Available: '+fmtq(totAvail),'e');return;}
     }
     for(i=0;i<cart.length;i++){
       var c2=cart[i];
@@ -20950,7 +20953,7 @@ function addProduction(){
     var item3=null; for(k=0;k<D.inventory.length;k++) if(D.inventory[k].id===c3.itemId) item3=D.inventory[k];
     if(!item3) continue;
     var totAvail3=item3.currentStock+(item3.importedStock||0);
-    if(c3.qty>totAvail3+0.005){toast('Insufficient stock for '+item3.itemName+'! Available: '+fmt(totAvail3),'e');return;}
+    if(c3.qty>totAvail3+0.005){toast('Insufficient stock for '+item3.itemName+'! Available: '+fmtq(totAvail3),'e');return;}
     var draw3 = drawStock(item3, c3.qty);
     totalCost += draw3.cogs;
     consumedRecords.push({itemId:item3.id,itemName:item3.itemName,unit:item3.unit,qty:c3.qty,cost:draw3.cogs,fromIndig:draw3.fromIndig,fromImp:draw3.fromImp,indigCostEach:item3.avgCost,impCostEach:item3.importedAvgCost||0});
@@ -20965,7 +20968,12 @@ function addProduction(){
   sv();
   window._prodCart=[];window._prodFG=null;window._prodNewName=null;window._prodQty=null;window._prodNotes=null;window._prodItem='';window._prodMQty='';
   renderPage();
-  toast('Production recorded! '+fmt(qtyProd)+' '+fgItem.unit+' of '+fgItem.itemName+' added to stock.'+(reclassified?' (Item was reclassified to "Finished Goods" so it appears in Sales.)':''));
+  toast('Production recorded! '+fmtq(qtyProd)+' '+fgItem.unit+' of '+fgItem.itemName+' added to stock.'+(reclassified?' (Item was reclassified to "Finished Goods" so it appears in Sales.)':''));
+}
+function onProdItemChange(){
+  var iid=gv('prod_item');
+  window._prodFG=gv('prod_fg');window._prodNewName=gv('prod_newname');window._prodDate=gv('prod_d');window._prodQty=gv('prod_qty');window._prodNotes=gv('prod_notes');
+  window._prodMQty=gv('prod_mq'); window._prodItem=iid; renderPage();
 }
 function addToProductionCart(){
   var iid=gv('prod_item'), q=gvn('prod_mq');
@@ -20978,7 +20986,7 @@ function addToProductionCart(){
   var alreadyInCart=0;
   window._prodCart.forEach(function(c){ if(c.itemId===iid) alreadyInCart += c.qty; });
   var totAvail = item.currentStock+(item.importedStock||0);
-  if(q+alreadyInCart>totAvail){toast('Insufficient stock! Available: '+fmt(totAvail-alreadyInCart),'e');return;}
+  if(q+alreadyInCart>totAvail){toast('Insufficient stock! Available: '+fmtq(totAvail-alreadyInCart),'e');return;}
   var draw = drawStockPreview(item, q);
   // preview accounts only for current pools; if multiple cart entries for same item, approximate using blended cost
   var totQty=item.currentStock+(item.importedStock||0);
@@ -21056,7 +21064,7 @@ function pgConsumption(){
   // Items for resale: existing Resale-category items, plus option to create a new one
   var fgOpts=[{v:'__new__',l:'+ New Item for Resale (type name below)'}];
   for(var i=0;i<D.inventory.length;i++){
-    if((D.inventory[i].category||'Resale')==='Resale') fgOpts.push({v:D.inventory[i].id,l:D.inventory[i].itemName+' ('+D.inventory[i].unit+', current stock: '+fmt(D.inventory[i].currentStock)+')'});
+    if((D.inventory[i].category||'Resale')==='Resale') fgOpts.push({v:D.inventory[i].id,l:D.inventory[i].itemName+' ('+D.inventory[i].unit+', current stock: '+fmtq(D.inventory[i].currentStock)+')'});
   }
   var fgSel = window._prodFG || '__new__';
   var newFgFields='';
@@ -21072,7 +21080,7 @@ function pgConsumption(){
       var inCart=0; cart.forEach(function(c){if(c.itemId===it.id)inCart+=c.qty;});
       var avail=(it.currentStock+(it.importedStock||0))-inCart;
       var _cLbl=it.category||'Item';
-      consOpts.push({v:it.id,l:it.itemName+' ['+_cLbl+'] ('+(avail>0?('Stock:'+fmt(avail)+' '+it.unit):'Out of stock')+')'});
+      consOpts.push({v:it.id,l:it.itemName+' ['+_cLbl+'] ('+(avail>0?('Stock:'+fmtq(avail)+' '+it.unit):'Out of stock')+')'});
     }
   }
 
@@ -21109,12 +21117,13 @@ function pgConsumption(){
     var totQty=selItem.currentStock+(selItem.importedStock||0);
     var totVal=selItem.currentStock*selItem.avgCost+(selItem.importedStock||0)*(selItem.importedAvgCost||0);
     var blended = totQty>0?totVal/totQty:0;
-    costInfo='<div class="al ali">Average Cost: '+fc(blended)+' per '+esc(selItem.unit)+'. Available: '+fmt(totQty)+' '+esc(selItem.unit)+'</div>';
+    costInfo='<div class="al ali">Average Cost: '+fc(blended)+' per '+esc(selItem.unit)+'. Available: '+fmtq(totQty)+' '+esc(selItem.unit)+'</div>';
   }
   h += card('Add Spares/Consumable Used',
-    sl('Item','prod_item',consOpts,selId)+
+    sl('Item','prod_item',consOpts,selId).replace('<select ','<select onchange="onProdItemChange()" ')+
     costInfo+
-    inp('Quantity','prod_mq','number',window._prodMQty||'')+
+    inp('Quantity'+(selItem?' ('+selItem.unit+')':''),'prod_mq','number',window._prodMQty||'')+
+    (selItem?qtyConvHtml('prod_mq',selItem.unit):'')+
     btn('+ Add Item','addToProductionCart()','#6A1B9A')
   );
 
@@ -21123,7 +21132,7 @@ function pgConsumption(){
     var total=0;
     var rows = cart.map(function(c,idx){
       total += c.cost;
-      return '<tr><td style="padding:6px 4px">'+esc(c.itemName)+'</td><td style="padding:6px;text-align:right">'+fmt(c.qty)+' '+esc(c.unit)+'</td><td style="padding:6px;text-align:right">'+fc(c.cost)+'</td><td style="padding:6px;text-align:right">'+btn('✕','removeFromProductionCart('+idx+')','#C62828')+'</td></tr>';
+      return '<tr><td style="padding:6px 4px">'+esc(c.itemName)+'</td><td style="padding:6px;text-align:right">'+fmtq(c.qty)+' '+esc(c.unit)+'</td><td style="padding:6px;text-align:right">'+fc(c.cost)+'</td><td style="padding:6px;text-align:right">'+btn('✕','removeFromProductionCart('+idx+')','#C62828')+'</td></tr>';
     }).join('');
     var qtyProd = gvn('prod_qty')||window._prodQty||0;
     h += card('Items to be Consumed',
@@ -21139,7 +21148,7 @@ function pgConsumption(){
     h += card('Production Register', tbl([
       {l:'Date',k:'date'},
       {l:'Item Produced',k:'fgItemName'},
-      {l:'Qty Produced',r:1,fn:function(r){return fmt(r.qtyProduced);}},
+      {l:'Qty Produced',r:1,fn:function(r){return fmtq(r.qtyProduced);}},
       {l:'Material Cost',r:1,fn:function(r){return fc(r.totalCost);}},
       {l:'Cost/Unit',r:1,fn:function(r){return fc(r.qtyProduced>0?r.totalCost/r.qtyProduced:0);}},
       {l:'Notes',k:'notes'},
@@ -21151,7 +21160,7 @@ function pgConsumption(){
     h += card('Write-off / Usage Register', tbl([
       {l:'Date',k:'date'},
       {l:'Item',k:'itemName'},
-      {l:'Qty',r:1,fn:function(r){return fmt(r.qty);}},
+      {l:'Qty',r:1,fn:function(r){return fmtq(r.qty);}},
       {l:'Value',r:1,fn:function(r){return fc(r.amount);}},
       {l:'Notes',k:'notes'},
       {l:'',fn:function(r){return btn('Delete','deleteConsumption('+Q+r.id+Q+')','#C62828');}}
