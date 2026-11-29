@@ -1231,6 +1231,18 @@ function errPopupFix(txt){
     if(best){ scrollTo(best); try{ best.focus(); }catch(e){} var o=best.style.outline, b=best.style.boxShadow; best.style.outline='3px solid #C62828'; best.style.boxShadow='0 0 0 4px rgba(198,40,40,0.25)'; setTimeout(function(){ best.style.outline=o; best.style.boxShadow=b; },4000); }
   }catch(e){}
 }
+
+// ===== Easy Home: big, icon-led buttons in plain Hindi + English for less-experienced users =====
+function easyHomeCard(){
+  try{
+    var items=[['sales','💰','बिक्री करें','Sell / Bill'],['purchase','🛒','माल खरीदा','Buy goods'],['expenses','💸','खर्चा लिखें','Expense'],['cashbank','🏦','नकद / बैंक','Cash & Bank'],['debtcred','📒','उधार लेन-देन','Who owes whom'],['reports','📊','आज का हिसाब','Reports'],['aiadvisor','🤖','पूछिए (AI)','Ask me'],['help','❓','मदद','Help']];
+    var h='<div style="margin:0 0 12px;padding:10px;background:#fff;border:1px solid #BBDEFB;border-radius:14px"><div style="font-size:14px;font-weight:800;color:#0D47A1;margin-bottom:2px">👆 क्या करना है? / What do you want to do?</div><div style="font-size:11px;color:#546E7A;margin-bottom:8px">बटन दबाएं — ऐप खुद पूछता जाएगा। / Tap a button — the app will guide you.</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">';
+    items.forEach(function(it){ if(typeof PAGES_EN!=='undefined' && !PAGES_EN[it[0]]) return;
+      h+='<button onclick="go(\''+it[0]+'\')" style="border:none;border-radius:12px;padding:10px 2px;background:#E3F2FD;cursor:pointer;color:#0D2137"><div style="font-size:26px;line-height:1.1">'+it[1]+'</div><div style="font-size:12px;font-weight:700;margin-top:3px">'+it[2]+'</div><div style="font-size:9px;color:#546E7A">'+it[3]+'</div></button>'; });
+    h+='</div><div style="margin-top:8px;font-size:11px;color:#37474F;line-height:1.5">① पहले <b>बिक्री / खरीद / खर्चा</b> दर्ज करें &nbsp; ② शाम को <b>Day Close</b> दबाएं &nbsp; ③ <b>Backup</b> ज़रूर लें। गलती हो तो लाल बॉक्स में <b>🔧 Fix it</b> दबाएं।</div></div>';
+    return h;
+  }catch(e){ return ''; }
+}
 function showErrorPopup(msg){
   try{
     var ex=document.getElementById('errpop_ov');
@@ -4831,6 +4843,7 @@ function pgDash(){
   var h='';
   h += dayCloseCard();
   h += monthlyStatementBanner();
+  h += easyHomeCard();
   h += tutorialPromoCard();
   h += backupReminderBanner();
 
