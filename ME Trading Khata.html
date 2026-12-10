@@ -2263,6 +2263,433 @@ function todayCard3(){
   var extra='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px;padding:0 10px">'+btn('⏳ '+exL('एक्सपायरी','ਮਿਆਦ','Expiry')+(ec?' ('+ec+')':''),'exExpiry()',ec?'#C62828':'#6D4C41')+btn('🕘 '+exL('इतिहास','ਇਤਿਹਾਸ','History'),'exHistory()','#37474F')+btn('🔐 '+exL('सुरक्षित बैकअप','ਸੁਰੱਖਿਅਤ ਬੈਕਅੱਪ','Secure backup'),'exBackupModal()','#00695C')+btn('👥 '+exL('स्टाफ मोड','ਸਟਾਫ ਮੋਡ','Staff mode'),'exStaffOn()','#EF6C00')+'</div>';
   return h+extra;
 }
+
+
+
+// ===== FIELD GUIDE: "what to write here" line + speak what to fill / what is filled =====
+var FG_RULES=[
+// [regex on "label | id", name en, name hi, name pa, hint en, hint hi, hint pa, example]
+[/quantity produced|qty produced|actual \/ proposed production|output qty/,'Quantity produced','बनाया गया माल','ਬਣਾਇਆ ਮਾਲ','How many finished units were made. Write only the number.','कितना तैयार माल बना। सिर्फ़ अंक लिखें।','ਕਿੰਨਾ ਤਿਆਰ ਮਾਲ ਬਣਿਆ। ਸਿਰਫ਼ ਅੰਕ ਲਿਖੋ।','100'],
+[/installed|capacity|utilis/,'Capacity','क्षमता','ਸਮਰੱਥਾ','Machine or shop capacity in units, or the % used.','मशीन/दुकान की क्षमता, या कितने % उपयोग होती है।','ਮਸ਼ੀਨ/ਦੁਕਾਨ ਦੀ ਸਮਰੱਥਾ, ਜਾਂ ਕਿੰਨੇ % ਵਰਤੋਂ।','1000'],
+[/return quantity|\bqty\b|quantity|pu_q\b|sa_q\b/,'Quantity','मात्रा','ਮਾਤਰਾ','How many units. Write the number; half = 0.5, quarter = 0.25. For grams use the blue converter below.','कितनी मात्रा। अंक लिखें; आधा = 0.5, चौथाई = 0.25। ग्राम के लिए नीचे का नीला कनवर्टर दबाएं।','ਕਿੰਨੀ ਮਾਤਰਾ। ਅੰਕ ਲਿਖੋ; ਅੱਧਾ = 0.5, ਚੌਥਾਈ = 0.25। ਗ੍ਰਾਮ ਲਈ ਹੇਠਾਂ ਨੀਲਾ ਕਨਵਰਟਰ ਦਬਾਓ।','10'],
+[/expiry/,'Expiry date','एक्सपायरी तारीख','ਮਿਆਦ ਖ਼ਤਮ ਤਾਰੀਖ','Only for medicine, food or dairy: date printed on the pack. Leave empty otherwise.','सिर्फ़ दवा/खाने का सामान/डेयरी के लिए: पैकेट पर छपी तारीख। नहीं हो तो खाली छोड़ें।','ਸਿਰਫ਼ ਦਵਾਈ/ਖਾਣ ਦੇ ਸਮਾਨ/ਡੇਅਰੀ ਲਈ: ਪੈਕਟ ਉੱਤੇ ਛਪੀ ਤਾਰੀਖ। ਨਾ ਹੋਵੇ ਤਾਂ ਖਾਲੀ ਛੱਡੋ।',''],
+[/batch/,'Batch number','बैच नंबर','ਬੈਚ ਨੰਬਰ','Batch / lot number printed on the pack (optional).','पैकेट पर छपा बैच/लॉट नंबर (ज़रूरी नहीं)।','ਪੈਕਟ ਉੱਤੇ ਛਪਿਆ ਬੈਚ/ਲਾਟ ਨੰਬਰ (ਜ਼ਰੂਰੀ ਨਹੀਂ)।','B-102'],
+[/\bmrp\b|maximum retail/,'MRP','एमआरपी','ਐਮਆਰਪੀ','Maximum Retail Price printed on the pack, in rupees.','पैकेट पर छपा अधिकतम खुदरा मूल्य, रुपये में।','ਪੈਕਟ ਉੱਤੇ ਛਪਿਆ ਵੱਧ ਤੋਂ ਵੱਧ ਪ੍ਰਚੂਨ ਮੁੱਲ, ਰੁਪਏ ਵਿੱਚ।','120'],
+[/selling price|retail price|wholesale price|bulk price|sales per unit|sale rate|sell rate/,'Selling price','बिक्री भाव','ਵਿਕਰੀ ਭਾਅ','Price at which you sell ONE unit, in rupees.','जिस भाव पर आप एक इकाई बेचते हैं, रुपये में।','ਜਿਸ ਭਾਅ ਤੇ ਤੁਸੀਂ ਇੱਕ ਇਕਾਈ ਵੇਚਦੇ ਹੋ, ਰੁਪਏ ਵਿੱਚ।','55'],
+[/cost per unit|avg cost|purchase rate|buy rate|\brate \(|^rate\b|rate \(₹|pu_r\b/,'Rate','भाव','ਭਾਅ','Price of ONE unit in rupees (without GST).','एक इकाई का भाव, रुपये में (GST के बिना)।','ਇੱਕ ਇਕਾਈ ਦਾ ਭਾਅ, ਰੁਪਏ ਵਿੱਚ (GST ਤੋਂ ਬਿਨਾਂ)।','48'],
+[/gst rate|default gst|gst %/,'GST rate','जीएसटी दर','ਜੀਐਸਟੀ ਦਰ','GST percent for this item: 5, 12, 18 or 28. Write 0 if no GST.','इस माल पर GST प्रतिशत: 5, 12, 18 या 28। GST नहीं हो तो 0 लिखें।','ਇਸ ਮਾਲ ਤੇ GST ਪ੍ਰਤੀਸ਼ਤ: 5, 12, 18 ਜਾਂ 28। GST ਨਹੀਂ ਤਾਂ 0 ਲਿਖੋ।','18'],
+[/state code/,'State code','राज्य कोड','ਰਾਜ ਕੋਡ','Two-digit GST state code. Haryana 06, Punjab 03, Delhi 07.','GST का दो अंकों का राज्य कोड। हरियाणा 06, पंजाब 03, दिल्ली 07।','GST ਦਾ ਦੋ ਅੰਕਾਂ ਦਾ ਰਾਜ ਕੋਡ। ਹਰਿਆਣਾ 06, ਪੰਜਾਬ 03, ਦਿੱਲੀ 07।','06'],
+[/gstin|gst no/,'GST number','जीएसटी नंबर','ਜੀਐਸਟੀ ਨੰਬਰ','15-character GST number from your GST certificate. Leave empty if not registered.','GST प्रमाणपत्र का 15 अक्षर का नंबर। रजिस्टर्ड नहीं हों तो खाली छोड़ें।','GST ਸਰਟੀਫਿਕੇਟ ਦਾ 15 ਅੱਖਰਾਂ ਦਾ ਨੰਬਰ। ਰਜਿਸਟਰਡ ਨਾ ਹੋਵੋ ਤਾਂ ਖਾਲੀ ਛੱਡੋ।','06ABCDE1234F1Z5'],
+[/\bpan\b/,'PAN','पैन','ਪੈਨ','10-character PAN: 5 letters, 4 digits, 1 letter.','10 अक्षर का पैन: 5 अक्षर, 4 अंक, 1 अक्षर।','10 ਅੱਖਰਾਂ ਦਾ ਪੈਨ: 5 ਅੱਖਰ, 4 ਅੰਕ, 1 ਅੱਖਰ।','ABCDE1234F'],
+[/\btan\b/,'TAN','टैन','ਟੈਨ','10-character TAN, only if you deduct TDS. Otherwise leave empty.','10 अक्षर का टैन, सिर्फ़ TDS काटते हों तो। नहीं तो खाली छोड़ें।','10 ਅੱਖਰਾਂ ਦਾ ਟੈਨ, ਸਿਰਫ਼ TDS ਕੱਟਦੇ ਹੋ ਤਾਂ। ਨਹੀਂ ਤਾਂ ਖਾਲੀ ਛੱਡੋ।',''],
+[/udyam/,'Udyam number','उद्यम नंबर','ਉਦਯਮ ਨੰਬਰ','Udyam registration number, like UDYAM-HR-01-0001234.','उद्यम पंजीकरण नंबर, जैसे UDYAM-HR-01-0001234।','ਉਦਯਮ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਨੰਬਰ, ਜਿਵੇਂ UDYAM-HR-01-0001234।','UDYAM-HR-01-0001234'],
+[/fssai/,'FSSAI number','एफएसएसएआई नंबर','ਐਫਐਸਐਸਏਆਈ ਨੰਬਰ','14-digit food licence number, only for food business.','14 अंकों का खाद्य लाइसेंस नंबर, सिर्फ़ खाने के कारोबार के लिए।','14 ਅੰਕਾਂ ਦਾ ਖਾਣ ਲਾਇਸੈਂਸ ਨੰਬਰ, ਸਿਰਫ਼ ਖਾਣ ਦੇ ਕਾਰੋਬਾਰ ਲਈ।',''],
+[/shop licen/,'Shop licence','दुकान लाइसेंस','ਦੁਕਾਨ ਲਾਇਸੈਂਸ','Shop and establishment licence number, if you have one.','दुकान/प्रतिष्ठान लाइसेंस नंबर, हो तो।','ਦੁਕਾਨ/ਅਦਾਰਾ ਲਾਇਸੈਂਸ ਨੰਬਰ, ਹੋਵੇ ਤਾਂ।',''],
+[/hsn|sac/,'HSN / SAC code','एचएसएन कोड','ਐਚਐਸਐਨ ਕੋਡ','4 to 8 digit tax code of the item. Optional if you are not in GST.','माल का 4 से 8 अंकों का टैक्स कोड। GST में नहीं हों तो ज़रूरी नहीं।','ਮਾਲ ਦਾ 4 ਤੋਂ 8 ਅੰਕਾਂ ਦਾ ਟੈਕਸ ਕੋਡ। GST ਵਿੱਚ ਨਾ ਹੋਵੋ ਤਾਂ ਜ਼ਰੂਰੀ ਨਹੀਂ।','1006'],
+[/ifsc/,'IFSC code','आईएफएससी कोड','ਆਈਐਫਐਸਸੀ ਕੋਡ','11-character bank branch code from your cheque book.','चेक बुक पर छपा बैंक शाखा का 11 अक्षर का कोड।','ਚੈੱਕ ਬੁੱਕ ਉੱਤੇ ਛਪਿਆ ਬੈਂਕ ਸ਼ਾਖਾ ਦਾ 11 ਅੱਖਰਾਂ ਦਾ ਕੋਡ।','SBIN0001234'],
+[/account number|account no|acc no/,'Account number','खाता नंबर','ਖਾਤਾ ਨੰਬਰ','Your bank account number, digits only.','आपका बैंक खाता नंबर, सिर्फ़ अंक।','ਤੁਹਾਡਾ ਬੈਂਕ ਖਾਤਾ ਨੰਬਰ, ਸਿਰਫ਼ ਅੰਕ।','123456789012'],
+[/branch/,'Branch name','शाखा का नाम','ਸ਼ਾਖਾ ਦਾ ਨਾਮ','Name of the bank branch, printed on your bills.','बैंक शाखा का नाम, जो बिल पर छपेगा।','ਬੈਂਕ ਸ਼ਾਖਾ ਦਾ ਨਾਮ, ਜੋ ਬਿੱਲ ਉੱਤੇ ਛਪੇਗਾ।','Sector 14, Gurugram'],
+[/upi/,'UPI ID','यूपीआई आईडी','ਯੂਪੀਆਈ ਆਈਡੀ','UPI address linked to this account, like name@bank. A QR will print on bills.','इस खाते से जुड़ा UPI पता, जैसे name@bank। बिल पर QR छपेगा।','ਇਸ ਖਾਤੇ ਨਾਲ ਜੁੜਿਆ UPI ਪਤਾ, ਜਿਵੇਂ name@bank। ਬਿੱਲ ਉੱਤੇ QR ਛਪੇਗਾ।','sunita@oksbi'],
+[/ba_name|account name|bank name|name of bank/,'Bank','बैंक का नाम','ਬੈਂਕ ਦਾ ਨਾਮ','Choose your bank from the list, or choose Other and type its name.','सूची से अपना बैंक चुनें, या Other चुनकर नाम लिखें।','ਸੂਚੀ ਵਿੱਚੋਂ ਆਪਣਾ ਬੈਂਕ ਚੁਣੋ, ਜਾਂ Other ਚੁਣ ਕੇ ਨਾਮ ਲਿਖੋ।',''],
+[/mobile|phone/,'Mobile number','मोबाइल नंबर','ਮੋਬਾਈਲ ਨੰਬਰ','10-digit mobile number, without +91.','10 अंकों का मोबाइल नंबर, +91 के बिना।','10 ਅੰਕਾਂ ਦਾ ਮੋਬਾਈਲ ਨੰਬਰ, +91 ਤੋਂ ਬਿਨਾਂ।','9876543210'],
+[/e-?mail/,'Email','ईमेल','ਈਮੇਲ','Email address, like name@gmail.com. Optional.','ईमेल पता, जैसे name@gmail.com। ज़रूरी नहीं।','ਈਮੇਲ ਪਤਾ, ਜਿਵੇਂ name@gmail.com। ਜ਼ਰੂਰੀ ਨਹੀਂ।','name@gmail.com'],
+[/address/,'Address','पता','ਪਤਾ','Full address: shop or house number, area, city, PIN code.','पूरा पता: दुकान/मकान नंबर, इलाका, शहर, पिन कोड।','ਪੂਰਾ ਪਤਾ: ਦੁਕਾਨ/ਮਕਾਨ ਨੰਬਰ, ਇਲਾਕਾ, ਸ਼ਹਿਰ, ਪਿੰਨ ਕੋਡ।','Shop 12, Main Market, Gurugram 122001'],
+[/business name|firm name|shop name/,'Business name','कारोबार का नाम','ਕਾਰੋਬਾਰ ਦਾ ਨਾਮ','Name of your shop or firm, as you want it on bills.','आपकी दुकान/फर्म का नाम, जैसा बिल पर चाहिए।','ਤੁਹਾਡੀ ਦੁਕਾਨ/ਫਰਮ ਦਾ ਨਾਮ, ਜਿਵੇਂ ਬਿੱਲ ਉੱਤੇ ਚਾਹੀਦਾ ਹੈ।','Sunita Kirana Store'],
+[/owner name|proprietor/,'Owner name','मालिक का नाम','ਮਾਲਕ ਦਾ ਨਾਮ','Full name of the owner.','मालिक का पूरा नाम।','ਮਾਲਕ ਦਾ ਪੂਰਾ ਨਾਮ।','Sunita Devi'],
+[/customer|walk-?in/,'Customer','ग्राहक','ਗਾਹਕ','Name of the customer who buys. Leave as Walk-in for cash customers you do not know.','जो ग्राहक खरीद रहा है उसका नाम। अनजान नकद ग्राहक के लिए Walk-in रहने दें।','ਖਰੀਦਣ ਵਾਲੇ ਗਾਹਕ ਦਾ ਨਾਮ। ਅਣਜਾਣ ਨਕਦ ਗਾਹਕ ਲਈ Walk-in ਰਹਿਣ ਦਿਓ।','Ramesh Kumar'],
+[/supplier|vendor|party name|^party|\bparty\b/,'Party / Supplier','पार्टी / सप्लायर','ਪਾਰਟੀ / ਸਪਲਾਇਰ','Name of the person or firm you buy from or deal with.','जिससे आप माल खरीदते हैं या लेन-देन करते हैं उसका नाम।','ਜਿਸ ਤੋਂ ਤੁਸੀਂ ਮਾਲ ਖਰੀਦਦੇ ਹੋ ਜਾਂ ਲੈਣ-ਦੇਣ ਕਰਦੇ ਹੋ ਉਸਦਾ ਨਾਮ।','Gupta Traders'],
+[/new item name|new finished good name|new .*name/,'New item name','नए माल का नाम','ਨਵੇਂ ਮਾਲ ਦਾ ਨਾਮ','Only for a new item: type its name as you want it in stock.','सिर्फ़ नए माल के लिए: उसका नाम लिखें, जैसा स्टॉक में चाहिए।','ਸਿਰਫ਼ ਨਵੇਂ ਮਾਲ ਲਈ: ਉਸਦਾ ਨਾਮ ਲਿਖੋ, ਜਿਵੇਂ ਸਟਾਕ ਵਿੱਚ ਚਾਹੀਦਾ ਹੈ।','Basmati Rice'],
+[/item name|finished good|^item\b|original sale|^item/,'Item','माल','ਮਾਲ','Choose the item from the list. For a new item, type its name.','सूची से माल चुनें। नया माल हो तो उसका नाम लिखें।','ਸੂਚੀ ਵਿੱਚੋਂ ਮਾਲ ਚੁਣੋ। ਨਵਾਂ ਮਾਲ ਹੋਵੇ ਤਾਂ ਉਸਦਾ ਨਾਮ ਲਿਖੋ।','Basmati Rice'],
+[/payment mode|default payment|^mode\b|\bmode\b|pay_mode|paid by/,'Payment mode','भुगतान का तरीका','ਭੁਗਤਾਨ ਦਾ ਤਰੀਕਾ','How the money was paid: Cash, Bank, UPI, or Credit (udhaar).','पैसा कैसे दिया/मिला: नकद, बैंक, UPI या उधार।','ਪੈਸਾ ਕਿਵੇਂ ਦਿੱਤਾ/ਮਿਲਿਆ: ਨਕਦ, ਬੈਂਕ, UPI ਜਾਂ ਉਧਾਰ।',''],
+[/default bank|bank account/,'Bank account','बैंक खाता','ਬੈਂਕ ਖਾਤਾ','Choose the bank account to use.','जो बैंक खाता इस्तेमाल करना है उसे चुनें।','ਜੋ ਬੈਂਕ ਖਾਤਾ ਵਰਤਣਾ ਹੈ ਉਸਨੂੰ ਚੁਣੋ।',''],
+[/from date|to date|start date|return date|^date|date of|\bdate\b|_d\b/,'Date','तारीख','ਤਾਰੀਖ','Pick the date of the transaction. Today is already filled.','लेन-देन की तारीख चुनें। आज की तारीख पहले से भरी है।','ਲੈਣ-ਦੇਣ ਦੀ ਤਾਰੀਖ ਚੁਣੋ। ਅੱਜ ਦੀ ਤਾਰੀਖ ਪਹਿਲਾਂ ਤੋਂ ਭਰੀ ਹੈ।',''],
+[/depreciation/,'Depreciation rate','मूल्यह्रास दर','ਘਸਾਈ ਦਰ','Yearly % by which an asset loses value. Machinery 15, furniture 10, computer 40.','संपत्ति का सालाना घटता मूल्य %. मशीन 15, फर्नीचर 10, कंप्यूटर 40।','ਜਾਇਦਾਦ ਦੀ ਸਾਲਾਨਾ ਘਸਾਈ %. ਮਸ਼ੀਨ 15, ਫਰਨੀਚਰ 10, ਕੰਪਿਊਟਰ 40।','15'],
+[/growth/,'Growth %','वृद्धि %','ਵਾਧਾ %','Expected yearly increase in percent.','सालाना अपेक्षित बढ़त, प्रतिशत में।','ਸਾਲਾਨਾ ਉਮੀਦ ਵਾਧਾ, ਪ੍ਰਤੀਸ਼ਤ ਵਿੱਚ।','10'],
+[/margin/,'Profit margin %','मुनाफ़ा %','ਮੁਨਾਫ਼ਾ %','Profit you want over cost, in percent. 20 means sell at cost + 20%.','लागत के ऊपर कितना मुनाफ़ा चाहिए, प्रतिशत में। 20 यानी लागत + 20%।','ਲਾਗਤ ਉੱਤੇ ਕਿੰਨਾ ਮੁਨਾਫ਼ਾ ਚਾਹੀਦਾ, ਪ੍ਰਤੀਸ਼ਤ ਵਿੱਚ। 20 ਮਤਲਬ ਲਾਗਤ + 20%।','20'],
+[/interest|rate % p\.a|rate %|cc interest|tl interest/,'Interest rate','ब्याज दर','ਵਿਆਜ ਦਰ','Interest in percent per year, as in your loan papers.','सालाना ब्याज प्रतिशत में, जैसा लोन के कागज़ पर है।','ਸਾਲਾਨਾ ਵਿਆਜ ਪ੍ਰਤੀਸ਼ਤ ਵਿੱਚ, ਜਿਵੇਂ ਲੋਨ ਦੇ ਕਾਗਜ਼ ਤੇ ਹੈ।','10.5'],
+[/moratorium|grace|holiday/,'Moratorium','मोरेटोरियम','ਮੋਰੇਟੋਰੀਅਮ','Months at the start when only interest is paid. Write 0 if none.','शुरू के वे महीने जिनमें सिर्फ़ ब्याज देना है। नहीं हो तो 0 लिखें।','ਸ਼ੁਰੂ ਦੇ ਉਹ ਮਹੀਨੇ ਜਿਨ੍ਹਾਂ ਵਿੱਚ ਸਿਰਫ਼ ਵਿਆਜ ਦੇਣਾ ਹੈ। ਨਾ ਹੋਵੇ ਤਾਂ 0 ਲਿਖੋ।','6'],
+[/tenure|months|prepay month/,'Months','महीने','ਮਹੀਨੇ','Number of months.','महीनों की संख्या।','ਮਹੀਨਿਆਂ ਦੀ ਗਿਣਤੀ।','36'],
+[/period \(days\)|credit period|holding period|\bdays\b/,'Days','दिन','ਦਿਨ','Number of days.','दिनों की संख्या।','ਦਿਨਾਂ ਦੀ ਗਿਣਤੀ।','30'],
+[/reorder/,'Low-stock alert level','कम स्टॉक चेतावनी','ਘੱਟ ਸਟਾਕ ਚੇਤਾਵਨੀ','When stock falls to this number, the app warns you to reorder.','स्टॉक इतना रह जाए तो ऐप दोबारा मंगाने की चेतावनी देगा।','ਸਟਾਕ ਇੰਨਾ ਰਹਿ ਜਾਵੇ ਤਾਂ ਐਪ ਦੁਬਾਰਾ ਮੰਗਵਾਉਣ ਦੀ ਚੇਤਾਵਨੀ ਦੇਵੇਗਾ।','10'],
+[/current stock|stock on hand|opening stock/,'Stock on hand','हाथ में स्टॉक','ਹੱਥ ਵਿੱਚ ਸਟਾਕ','How much of this item you have right now. Count it and write the number.','इस माल का अभी कितना स्टॉक है। गिनकर अंक लिखें।','ਇਸ ਮਾਲ ਦਾ ਹੁਣ ਕਿੰਨਾ ਸਟਾਕ ਹੈ। ਗਿਣ ਕੇ ਅੰਕ ਲਿਖੋ।','50'],
+[/\bunit\b|unit name|^unit/,'Unit','इकाई','ਇਕਾਈ','How you count this item: Kg, Ltr, Piece, Box, Metre.','इस माल को कैसे गिनते हैं: किलो, लीटर, नग, डिब्बा, मीटर।','ਇਸ ਮਾਲ ਨੂੰ ਕਿਵੇਂ ਗਿਣਦੇ ਹੋ: ਕਿੱਲੋ, ਲੀਟਰ, ਨਗ, ਡੱਬਾ, ਮੀਟਰ।','Kg'],
+[/wip|work in progress|opening finished|closing finished/,'WIP / finished stock value','अधूरा / तैयार माल की कीमत','ਅਧੂਰੇ / ਤਿਆਰ ਮਾਲ ਦੀ ਕੀਮਤ','Value in rupees of unfinished or finished goods lying at that date.','उस तारीख पर पड़े अधूरे/तैयार माल की कीमत, रुपये में।','ਉਸ ਤਾਰੀਖ ਤੇ ਪਏ ਅਧੂਰੇ/ਤਿਆਰ ਮਾਲ ਦੀ ਕੀਮਤ, ਰੁਪਏ ਵਿੱਚ।','25000'],
+[/capital|introduced by/,'Capital','पूंजी','ਪੂੰਜੀ','Money you put into the business, in rupees.','आपने कारोबार में जो पैसा लगाया, रुपये में।','ਤੁਸੀਂ ਕਾਰੋਬਾਰ ਵਿੱਚ ਜੋ ਪੈਸਾ ਲਾਇਆ, ਰੁਪਏ ਵਿੱਚ।','100000'],
+[/limit|loan amount|loan required|collateral|contingent|subsidy|deposit amount|land cost|building cost|machinery|furniture|vehicles|electrification|misc assets|power requirement|\bcost\b/,'Amount','रकम','ਰਕਮ','Amount in rupees. Digits only, no commas.','रकम रुपये में। सिर्फ़ अंक, कॉमा नहीं।','ਰਕਮ ਰੁਪਏ ਵਿੱਚ। ਸਿਰਫ਼ ਅੰਕ, ਕੌਮਾ ਨਹੀਂ।','500000'],
+[/amount|income|min.*balance|salary|gains|\brs\b|₹/,'Amount','रकम','ਰਕਮ','Amount in rupees. Digits only, no commas.','रकम रुपये में। सिर्फ़ अंक, कॉमा नहीं।','ਰਕਮ ਰੁਪਏ ਵਿੱਚ। ਸਿਰਫ਼ ਅੰਕ, ਕੌਮਾ ਨਹੀਂ।','1500'],
+[/category|head type|expense category|credit sector|industries|activity|nature of business|business type|constitution|legal form|business stage|msme category|taxpayer|supply type|tax section|gender|compounding|cgtmse|greenfield|export unit|third party|shift/,'Choice','विकल्प','ਵਿਕਲਪ','Choose one option from the list.','सूची से एक विकल्प चुनें।','ਸੂਚੀ ਵਿੱਚੋਂ ਇੱਕ ਵਿਕਲਪ ਚੁਣੋ।',''],
+[/^type\b|transaction type|^output/,'Type','प्रकार','ਕਿਸਮ','Choose the type from the list.','सूची से प्रकार चुनें।','ਸੂਚੀ ਵਿੱਚੋਂ ਕਿਸਮ ਚੁਣੋ।',''],
+[/description|remarks|notes|reason|narration|problem/,'Note','टिप्पणी','ਨੋਟ','A short note in your own words. Optional.','अपने शब्दों में छोटी टिप्पणी। ज़रूरी नहीं।','ਆਪਣੇ ਸ਼ਬਦਾਂ ਵਿੱਚ ਛੋਟੀ ਟਿੱਪਣੀ। ਜ਼ਰੂਰੀ ਨਹੀਂ।','Paid for transport'],
+[/full name|pt_name|name/,'Name','नाम','ਨਾਮ','Write the full name.','पूरा नाम लिखें।','ਪੂਰਾ ਨਾਮ ਲਿਖੋ।','Ramesh Kumar'],
+[/role/,'Role','भूमिका','ਭੂਮਿਕਾ','Choose: Proprietor, Partner or Director.','चुनें: मालिक, भागीदार या निदेशक।','ਚੁਣੋ: ਮਾਲਕ, ਭਾਈਵਾਲ ਜਾਂ ਡਾਇਰੈਕਟਰ।',''],
+[/share/,'Share %','हिस्सा %','ਹਿੱਸਾ %','Partner\'s profit share in percent. All partners should add up to 100.','भागीदार का मुनाफ़े में हिस्सा %. सबका जोड़ 100 होना चाहिए।','ਭਾਈਵਾਲ ਦਾ ਮੁਨਾਫ਼ੇ ਵਿੱਚ ਹਿੱਸਾ %. ਸਭ ਦਾ ਜੋੜ 100 ਹੋਣਾ ਚਾਹੀਦਾ।','50'],
+[/din|aadhar|aadhaar/,'DIN / Aadhaar','डीआईएन / आधार','ਡੀਆਈਐਨ / ਆਧਾਰ','DIN for a company director, or Aadhaar for others.','कंपनी निदेशक का DIN, बाकी का आधार नंबर।','ਕੰਪਨੀ ਡਾਇਰੈਕਟਰ ਦਾ DIN, ਬਾਕੀਆਂ ਦਾ ਆਧਾਰ ਨੰਬਰ।',''],
+[/proxy/,'Proxy URL','प्रॉक्सी','ਪ੍ਰੌਕਸੀ','Leave empty. Only a technician needs this.','खाली छोड़ें। इसकी ज़रूरत सिर्फ़ तकनीशियन को है।','ਖਾਲੀ ਛੱਡੋ। ਇਹ ਸਿਰਫ਼ ਤਕਨੀਸ਼ੀਅਨ ਨੂੰ ਚਾਹੀਦਾ।',''],
+[/assessment year|\byear\b|fy 20/,'Year','वर्ष','ਸਾਲ','Choose or write the financial year.','वित्तीय वर्ष चुनें या लिखें।','ਵਿੱਤੀ ਸਾਲ ਚੁਣੋ ਜਾਂ ਲਿਖੋ।',''],
+[/%/,'Percent','प्रतिशत','ਪ੍ਰਤੀਸ਼ਤ','Percent. Write only the number, for example 10 for 10%.','प्रतिशत। सिर्फ़ अंक लिखें, जैसे 10% के लिए 10।','ਪ੍ਰਤੀਸ਼ਤ। ਸਿਰਫ਼ ਅੰਕ ਲਿਖੋ, ਜਿਵੇਂ 10% ਲਈ 10।','10']
+];
+function fgLang(){ var l='hi'; try{ l=(micLang()||'hi-IN').slice(0,2); }catch(e){} return l==='pa'?'pa':l==='en'?'en':'hi'; }
+function fgClean(t){ return String(t||'').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu,'').replace(/\*/g,'').replace(/\s+/g,' ').trim(); }
+function fgLabelOf(el){
+  var n=el, i, lab=null;
+  for(i=0;i<4&&n&&n.parentElement;i++){ n=n.parentElement; var ls=n.querySelectorAll(':scope > label'); for(var j=0;j<ls.length;j++){ if(ls[j].compareDocumentPosition(el)&4){ lab=ls[j]; } } if(lab) break; if(n.id==='pg') break; }
+  if(lab){ var t=fgClean(lab.textContent); if(t) return t; }
+  var td=el.closest&&el.closest('td'); if(td){ var tr=td.parentElement, idx=Array.prototype.indexOf.call(tr.children,td), tb=tr.closest('table'); if(tb){ var th=tb.querySelector('thead tr')||tb.querySelector('tr'); if(th&&th.children[idx]){ var tt=fgClean(th.children[idx].textContent); if(tt) return tt; } } }
+  var pe=el.previousElementSibling; if(pe&&!/^(input|select|textarea|button)$/i.test(pe.tagName)){ var pt=fgClean(pe.textContent); if(pt&&pt.length<60) return pt; }
+  var pp=el.parentElement&&el.parentElement.previousElementSibling; if(pp&&!/^(input|select|textarea|button)$/i.test(pp.tagName)){ var qt=fgClean(pp.textContent); if(qt&&qt.length<60) return qt; }
+  return fgClean(el.getAttribute('aria-label')||el.placeholder||el.id.replace(/_/g,' '));
+}
+function fgRule(label,el){
+  var key=(label+' | '+(el.id||'')).toLowerCase();
+  for(var i=0;i<FG_RULES.length;i++){ if(FG_RULES[i][0].test(key)){ var R=FG_RULES[i]; if(/^(Choice|Type|Amount|Percent|Name|Note|Months|Days|Year)$/.test(R[1])&&label&&label.length<48){ R=R.slice(); R[1]=R[2]=R[3]=label.replace(/\.+$/,''); } return R; } }
+  var tp=el.tagName==='SELECT'?'sel':(el.type==='date'?'date':(el.type==='number'?'num':'txt'));
+  return [null,label,label,label,
+   tp==='sel'?'Choose one option from the list.':tp==='date'?'Pick the date.':tp==='num'?'Write only the number.':'Type here.',
+   tp==='sel'?'सूची से एक विकल्प चुनें।':tp==='date'?'तारीख चुनें।':tp==='num'?'सिर्फ़ अंक लिखें।':'यहाँ लिखें।',
+   tp==='sel'?'ਸੂਚੀ ਵਿੱਚੋਂ ਇੱਕ ਵਿਕਲਪ ਚੁਣੋ।':tp==='date'?'ਤਾਰੀਖ ਚੁਣੋ।':tp==='num'?'ਸਿਰਫ਼ ਅੰਕ ਲਿਖੋ।':'ਇੱਥੇ ਲਿਖੋ।',''];
+}
+function fgPick(r,kind,lang){ var base=kind==='name'?1:4; var v=r[base+(lang==='hi'?1:lang==='pa'?2:0)]||r[base]; return kind==='name'?String(v).replace(/\.+$/,''):v; }
+function fgMonth(m,lang){ var M={en:['January','February','March','April','May','June','July','August','September','October','November','December'],hi:['जनवरी','फ़रवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्टूबर','नवंबर','दिसंबर'],pa:['ਜਨਵਰੀ','ਫ਼ਰਵਰੀ','ਮਾਰਚ','ਅਪ੍ਰੈਲ','ਮਈ','ਜੂਨ','ਜੁਲਾਈ','ਅਗਸਤ','ਸਤੰਬਰ','ਅਕਤੂਬਰ','ਨਵੰਬਰ','ਦਸੰਬਰ']}; return M[lang][m]; }
+function fgValue(el,lang){
+  if(el.tagName==='SELECT'){ var o=el.options[el.selectedIndex]; var v=o?o.text:''; return /^[-–\s]*select|^--/i.test(v)?'':fgClean(v); }
+  var v=String(el.value||'').trim(); if(!v) return '';
+  if(el.type==='date'){ var m=v.match(/^(\d{4})-(\d\d)-(\d\d)$/); if(m) return (+m[3])+' '+fgMonth(+m[2]-1,lang)+' '+m[1]; }
+  return v;
+}
+function fgSpeechVoice(lang){
+  try{ var vs=window.speechSynthesis.getVoices()||[]; var want=lang==='pa'?'pa':lang==='hi'?'hi':'en';
+    var ex=vs.filter(function(v){ return v.lang&&v.lang.toLowerCase().replace('_','-')===want+'-in'; })[0]; if(ex) return ex;
+    return vs.filter(function(v){ return v.lang&&v.lang.toLowerCase().indexOf(want)===0; })[0]||null; }catch(e){ return null; }
+}
+function fgEffLang(){ var l=fgLang(); if(l==='pa'&&!fgSpeechVoice('pa')) return 'hi'; return l; }
+function fgSpeak(text){
+  try{ if(!('speechSynthesis' in window)){ toast('इस फ़ोन/ब्राउज़र में आवाज़ नहीं चलती / Voice not supported here','e'); return; }
+    window.speechSynthesis.cancel(); var L=fgEffLang();
+    setTimeout(function(){ try{ var u=new SpeechSynthesisUtterance(text), v=fgSpeechVoice(L); if(v){ u.voice=v; u.lang=v.lang; } else u.lang=L==='hi'?'hi-IN':L==='pa'?'pa-IN':'en-IN'; u.rate=0.92; window._fgUtt=u; window.speechSynthesis.speak(u); }catch(e){} },70); }catch(e){}
+}
+function fgSay(kind,el){
+  var L=fgEffLang(), label=fgLabelOf(el), r=fgRule(label,el), nm=fgPick(r,'name',L)||label, val=fgValue(el,L), hint=fgPick(r,'hint',L);
+  var filled=L==='hi'?'भरा है':L==='pa'?'ਭਰਿਆ ਹੈ':'is filled', empty=L==='hi'?'अभी खाली है':L==='pa'?'ਹਾਲੇ ਖਾਲੀ ਹੈ':'is empty';
+  if(kind==='guide') return nm+'. '+hint+(val?' '+(L==='hi'?'अभी भरा है: ':L==='pa'?'ਹੁਣ ਭਰਿਆ ਹੈ: ':'Currently filled: ')+val+'.':' '+empty+'.');
+  if(kind==='readback') return val? nm+': '+val+'. '+(L==='hi'?'ठीक है।':L==='pa'?'ਠੀਕ ਹੈ।':'Noted.') : nm+' '+empty+'.';
+  return nm;
+}
+function fgSkip(el){
+  var t=(el.type||'').toLowerCase();
+  if(t==='hidden'||t==='file'||t==='checkbox'||t==='radio'||t==='button'||t==='submit'||t==='range'||t==='color'||t==='password') return true;
+  if(el.dataset.fg||el.dataset.nofg) return true; if(el.id&&(/^qc_/.test(el.id)||el.id==='ai-input')) return true;
+  if(el.closest('#errpop_ov,#ex_modal_noguide')) return true; if(el.offsetParent===null) return true; return false;
+}
+function fgDecorate(el){
+  if(fgSkip(el)) return; if(!el.id) el.id='fgf_'+Math.random().toString(36).slice(2,8); el.dataset.fg='1';
+  var label=fgLabelOf(el), r=fgRule(label,el), L=fgLang();
+  if(!el.placeholder&&r[7]&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&el.type!=='date'))) el.placeholder=(L==='en'?'e.g. ':L==='pa'?'ਜਿਵੇਂ ':'जैसे ')+r[7];
+  el.title=fgPick(r,'hint',L);
+  if(el.closest('td')) return; // table cells: placeholder + tooltip only; "Read form" covers them
+  var a=el; while(a.nextElementSibling&&a.nextElementSibling.tagName==='BUTTON'&&a.nextElementSibling.style.position==='absolute') a=a.nextElementSibling;
+  if(a.parentElement&&a.parentElement.style&&a.parentElement.style.display==='flex'&&a.parentElement.children.length<=3&&!a.parentElement.classList.contains('fg')) a=a.parentElement;
+  var d=document.createElement('div'); d.className='fg-h'; d.dataset.for=el.id;
+  d.style.cssText='display:flex;align-items:flex-start;gap:6px;margin:3px 0 9px;padding:4px 6px;background:#FFFDE7;border-left:3px solid #F9A825;border-radius:6px;font-size:11.5px;line-height:1.4;color:#37474F';
+  d.innerHTML='<div style="flex:1"><span class="fg-t"></span><div class="fg-s" style="margin-top:2px;font-weight:700"></div></div><button type="button" class="fg-b" title="Listen / सुनें" style="flex:none;border:none;border-radius:50%;width:30px;height:30px;background:#FFE082;font-size:15px;cursor:pointer;padding:0">🔊</button>';
+  d.querySelector('.fg-b').onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); fgSpeak(fgSay('guide',el)); };
+  a.insertAdjacentElement('afterend',d); fgFill(el);
+}
+function fgFill(el){
+  try{ var d=document.querySelector('.fg-h[data-for="'+el.id+'"]'); if(!d) return; var L=fgLang(), label=fgLabelOf(el), r=fgRule(label,el);
+    var t=d.querySelector('.fg-t'); t.innerHTML='<b>'+esc(fgPick(r,'name',L))+':</b> '+esc(fgPick(r,'hint',L))+(L!=='en'?'<span style="color:#78909C"> · '+esc(r[4])+'</span>':'');
+    var v=fgValue(el,L), s=d.querySelector('.fg-s'); if(v){ s.style.color='#2E7D32'; s.textContent='✅ '+(L==='hi'?'भरा':L==='pa'?'ਭਰਿਆ':'Filled')+': '+v; } else { s.style.color='#EF6C00'; s.textContent='⬜ '+(L==='hi'?'अभी खाली':L==='pa'?'ਹਾਲੇ ਖਾਲੀ':'Not filled yet'); } }catch(e){}
+}
+function fgScan(){
+  try{ var els=document.querySelectorAll('#pg input,#pg select,#pg textarea,#wiz-overlay input,#wiz-overlay select,#wiz-overlay textarea,#ex_modal input,#ex_modal select,#ex_modal textarea,.modal input,.modal select,.modal textarea,[id$="Overlay"] input,[id$="Overlay"] select,[id$="Overlay"] textarea,[id$="overlay"] input,[id$="overlay"] select,[id$="overlay"] textarea');
+    var n=0; for(var i=0;i<els.length;i++){ if(!fgSkip(els[i])){ fgDecorate(els[i]); n++; } }
+    fgReadBtn(); fgChip(); }catch(e){}
+}
+function fgRefresh(){ try{ var hs=document.querySelectorAll('.fg-h'); for(var i=0;i<hs.length;i++) hs[i].remove(); var f=document.querySelectorAll('[data-fg]'); for(i=0;i<f.length;i++){ delete f[i].dataset.fg; } var rb=document.getElementById('fg_readbar'); if(rb) rb.remove(); fgScan(); }catch(e){} }
+function fgAuto(){ try{ return localStorage.getItem('mek_fg_auto')!=='0'; }catch(e){ return true; } }
+function fgChip(){
+  var c=document.getElementById('fg_chip'); if(!c){ c=document.createElement('button'); c.id='fg_chip'; c.type='button'; c.style.cssText='position:fixed;left:8px;bottom:104px;z-index:900;border:none;border-radius:16px;padding:6px 10px;font-size:12px;font-weight:700;background:#F9A825;color:#3E2723;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer';
+    c.onclick=function(){ var on=!fgAuto(); try{ localStorage.setItem('mek_fg_auto',on?'1':'0'); }catch(e){} fgChip(); if(on) fgSpeak(fgLang()==='en'?'Voice guide is on. I will tell you what to fill and read back what you fill.':fgLang()==='pa'?'ਆਵਾਜ਼ ਗਾਈਡ ਚਾਲੂ ਹੈ। ਮੈਂ ਦੱਸਾਂਗਾ ਕਿ ਕੀ ਭਰਨਾ ਹੈ ਅਤੇ ਜੋ ਭਰੋਗੇ ਉਹ ਪੜ੍ਹ ਕੇ ਸੁਣਾਵਾਂਗਾ।':'आवाज़ गाइड चालू है। मैं बताऊंगा कि क्या भरना है और जो भरेंगे वह पढ़कर सुनाऊंगा।'); else try{ window.speechSynthesis.cancel(); }catch(e){} }; document.body.appendChild(c); }
+  var L=fgLang(), tx=(fgAuto()?'🔊 ':'🔇 ')+(L==='en'?'Voice guide ':L==='pa'?'ਆਵਾਜ਼ ਗਾਈਡ ':'आवाज़ गाइड ')+(fgAuto()?'ON':'OFF'); if(c.textContent!==tx) c.textContent=tx;
+  var dp=document.querySelector('.fg-h')?'block':'none'; if(c.style.display!==dp) c.style.display=dp;
+}
+function fgReadBtn(){
+  var pg=document.getElementById('pg'); if(!pg) return; var has=pg.querySelectorAll('.fg-h').length>=2; var b=document.getElementById('fg_readbar');
+  if(!has){ if(b) b.remove(); return; } if(b&&b.parentElement===pg) { return; } if(b) b.remove();
+  b=document.createElement('div'); b.id='fg_readbar'; b.style.cssText='margin:0 0 10px;display:flex;gap:6px';
+  b.innerHTML='<button type="button" onclick="fgReadForm()" style="flex:1;border:none;border-radius:10px;padding:10px;background:#F9A825;color:#3E2723;font-weight:800;font-size:13px;cursor:pointer">🔊 फ़ॉर्म सुनें — क्या भरना है / क्या भरा है<br><span style="font-weight:600;font-size:11px">Read this form — what to fill / what is filled</span></button>';
+  pg.insertBefore(b,pg.firstChild);
+}
+function fgScope(){ var o=document.getElementById('wiz-overlay'); if(o&&o.offsetParent!==null) return o; var m=document.querySelectorAll('[id$="Overlay"],[id$="overlay"],.modal'); for(var i=m.length-1;i>=0;i--){ if(m[i].offsetParent!==null&&m[i].querySelector('.fg-h')) return m[i]; } return document.getElementById('pg'); }
+function fgReadForm(){
+  var sc=fgScope(); if(!sc) return; var L=fgEffLang(), VL=fgLang(), fs=[].slice.call(sc.querySelectorAll('[data-fg]')).filter(function(e){ return e.offsetParent!==null; });
+  var done=[],todo=[]; fs.forEach(function(el){ var label=fgLabelOf(el), r=fgRule(label,el), v=fgValue(el,VL); var nm=fgPick(r,'name',VL); (v?done:todo).push({nm:nm,nmS:fgPick(r,'name',L),hint:fgPick(r,'hint',VL),hintS:fgPick(r,'hint',L),v:v,vS:fgValue(el,L),el:el}); });
+  var T=function(h,p,e){ return VL==='hi'?h:VL==='pa'?p:e; };
+  var html='<div style="font-size:12px;margin-bottom:8px">'+esc(T('कुल '+fs.length+' खाने: '+done.length+' भरे, '+todo.length+' बाकी।','ਕੁੱਲ '+fs.length+' ਖਾਨੇ: '+done.length+' ਭਰੇ, '+todo.length+' ਬਾਕੀ।',fs.length+' boxes: '+done.length+' filled, '+todo.length+' left.'))+'</div>'+
+   '<div style="display:flex;gap:6px;margin-bottom:8px"><button onclick="fgReadAgain()" style="flex:1;border:none;border-radius:8px;padding:9px;background:#F9A825;font-weight:700">🔊 '+esc(T('फिर सुनें','ਫਿਰ ਸੁਣੋ','Listen again'))+'</button><button onclick="try{speechSynthesis.cancel()}catch(e){}" style="border:none;border-radius:8px;padding:9px 14px;background:#CFD8DC;font-weight:700">⏹</button></div>';
+  if(todo.length) html+='<div style="font-weight:800;color:#EF6C00;margin:6px 0 2px">⬜ '+esc(T('अभी भरना बाकी है','ਹਾਲੇ ਭਰਨਾ ਬਾਕੀ ਹੈ','Still to fill'))+'</div>'+todo.map(function(x){ return '<div style="padding:5px 0;border-bottom:1px solid #eee;font-size:12.5px"><b>'+esc(x.nm)+'</b><div style="color:#546E7A;font-size:11.5px">'+esc(x.hint)+'</div></div>'; }).join('');
+  if(done.length) html+='<div style="font-weight:800;color:#2E7D32;margin:10px 0 2px">✅ '+esc(T('भरा जा चुका है','ਭਰਿਆ ਜਾ ਚੁੱਕਾ ਹੈ','Already filled'))+'</div>'+done.map(function(x){ return '<div style="padding:5px 0;border-bottom:1px solid #eee;font-size:12.5px"><b>'+esc(x.nm)+':</b> '+esc(x.v)+'</div>'; }).join('');
+  var sp=(L==='hi'?'इस फ़ॉर्म में '+fs.length+' खाने हैं। '+done.length+' भरे हैं, '+todo.length+' बाकी हैं। ':L==='pa'?'ਇਸ ਫਾਰਮ ਵਿੱਚ '+fs.length+' ਖਾਨੇ ਹਨ। '+done.length+' ਭਰੇ ਹਨ, '+todo.length+' ਬਾਕੀ ਹਨ। ':'This form has '+fs.length+' boxes. '+done.length+' are filled and '+todo.length+' are left. ');
+  if(done.length) sp+=(L==='hi'?'भरे हुए: ':L==='pa'?'ਭਰੇ ਹੋਏ: ':'Filled: ')+done.slice(0,12).map(function(x){ return x.nmS+' '+x.vS; }).join('. ')+'. ';
+  if(todo.length) sp+=(L==='hi'?'अब भरना है: ':L==='pa'?'ਹੁਣ ਭਰਨਾ ਹੈ: ':'Still to fill: ')+todo.slice(0,10).map(function(x){ return x.nmS+'. '+x.hintS; }).join(' ')+'.';
+  window._fgReadText=sp; exModal('📋 '+T('फ़ॉर्म की स्थिति','ਫਾਰਮ ਦੀ ਸਥਿਤੀ','Form status'),html); fgSpeak(sp);
+}
+function fgReadAgain(){ if(window._fgReadText) fgSpeak(window._fgReadText); }
+(function(){
+  var first=false; ['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev,function(){ first=true; },{capture:true,passive:true}); });
+  document.addEventListener('focusin',function(e){ var el=e.target; if(!first||!el||!el.dataset||!el.dataset.fg||!fgAuto()) return; if(el.type==='date'||el.tagName==='SELECT') { fgSpeak(fgSay('guide',el)); return; } fgSpeak(fgSay('guide',el)); },true);
+  var tm=null; var done=function(e){ var el=e.target; if(!el||!el.dataset||!el.dataset.fg) return; fgFill(el); if(!fgAuto()||!first) return; if(el.tagName==='SELECT'||el.type==='date'){ fgSpeak(fgSay('readback',el)); return; } clearTimeout(tm); tm=setTimeout(function(){ fgSpeak(fgSay('readback',el)); },60); };
+  document.addEventListener('change',done,true);
+  document.addEventListener('input',function(e){ var el=e.target; if(el&&el.dataset&&el.dataset.fg) fgFill(el); },true);
+  var _rp6=renderPage; renderPage=function(){ var r=_rp6.apply(this,arguments); setTimeout(fgScan,160); setTimeout(fgScan,700); return r; };
+  var _mc=window.micCycleLang; if(typeof _mc==='function'){ window.micCycleLang=function(){ var r=_mc.apply(this,arguments); setTimeout(fgRefresh,50); return r; }; }
+  var st=null; try{ new MutationObserver(function(){ clearTimeout(st); st=setTimeout(fgScan,250); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']}); }catch(e){}
+  setTimeout(fgScan,1200);
+  try{ if('speechSynthesis' in window) window.speechSynthesis.getVoices(); }catch(e){}
+})();
+
+// ===== EXTRAS 4: guide gaps (labour/credit-rating/transfer/etc.), column hints in tables, language buttons, BIG TEXT button =====
+(function(){
+  try{ FG_RULES.unshift(
+   [/skilled labor|non-skilled|admin staff/,'Number of workers','कर्मचारियों की संख्या','ਕਾਮਿਆਂ ਦੀ ਗਿਣਤੀ','How many people work in this group. Write the number only.','इस वर्ग में कितने लोग काम करते हैं। सिर्फ़ संख्या लिखें।','ਇਸ ਵਰਗ ਵਿੱਚ ਕਿੰਨੇ ਲੋਕ ਕੰਮ ਕਰਦੇ ਹਨ। ਸਿਰਫ਼ ਗਿਣਤੀ ਲਿਖੋ।','5'],
+   [/internal credit rating/,'Credit rating','क्रेडिट रेटिंग','ਕ੍ਰੈਡਿਟ ਰੇਟਿੰਗ','Rating your bank has given you, like CR-3. Leave empty if you do not know.','बैंक ने जो रेटिंग दी है, जैसे CR-3। पता न हो तो खाली छोड़ें।','ਬੈਂਕ ਵੱਲੋਂ ਦਿੱਤੀ ਰੇਟਿੰਗ, ਜਿਵੇਂ CR-3। ਪਤਾ ਨਾ ਹੋਵੇ ਤਾਂ ਖਾਲੀ ਛੱਡੋ।','CR-3'],
+   [/tr_from/,'Money goes FROM','पैसा कहाँ से जाएगा','ਪੈਸਾ ਕਿੱਥੋਂ ਜਾਵੇਗਾ','Choose the account the money is taken from, for example Cash.','वह खाता चुनें जिससे पैसा निकलेगा, जैसे नकद।','ਉਹ ਖਾਤਾ ਚੁਣੋ ਜਿਸ ਤੋਂ ਪੈਸਾ ਨਿਕਲੇਗਾ, ਜਿਵੇਂ ਨਕਦ।',''],
+   [/tr_to/,'Money goes TO','पैसा कहाँ जाएगा','ਪੈਸਾ ਕਿੱਥੇ ਜਾਵੇਗਾ','Choose the account the money is put into, for example your Bank.','वह खाता चुनें जिसमें पैसा जमा होगा, जैसे बैंक।','ਉਹ ਖਾਤਾ ਚੁਣੋ ਜਿਸ ਵਿੱਚ ਪੈਸਾ ਜਮ੍ਹਾ ਹੋਵੇਗਾ, ਜਿਵੇਂ ਬੈਂਕ।',''],
+   [/automatic snapshots/,'Automatic safety copies','अपने-आप सुरक्षित कॉपी','ਆਪਣੇ-ਆਪ ਸੁਰੱਖਿਅਤ ਕਾਪੀ','How often the app keeps a safety copy of your data on this phone.','ऐप इस फ़ोन में आपके डेटा की सुरक्षित कॉपी कितनी बार रखे।','ਐਪ ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਤੁਹਾਡੇ ਡੇਟਾ ਦੀ ਸੁਰੱਖਿਅਤ ਕਾਪੀ ਕਿੰਨੀ ਵਾਰ ਰੱਖੇ।',''],
+   [/day-end backup pop-up/,'Day-end backup reminder','दिन के अंत में बैकअप याद','ਦਿਨ ਦੇ ਅੰਤ ਵਿੱਚ ਬੈਕਅੱਪ ਯਾਦ','Choose whether the app reminds you to save a backup after Day Close.','चुनें कि Day Close के बाद ऐप बैकअप की याद दिलाए या नहीं।','ਚੁਣੋ ਕਿ Day Close ਮਗਰੋਂ ਐਪ ਬੈਕਅੱਪ ਦੀ ਯਾਦ ਕਰਵਾਏ ਜਾਂ ਨਹੀਂ।',''],
+   [/which account does this statement/,'Statement account','स्टेटमेंट का खाता','ਸਟੇਟਮੈਂਟ ਦਾ ਖਾਤਾ','Choose the bank account this bank statement belongs to.','चुनें कि यह बैंक स्टेटमेंट किस बैंक खाते का है।','ਚੁਣੋ ਕਿ ਇਹ ਬੈਂਕ ਸਟੇਟਮੈਂਟ ਕਿਸ ਬੈਂਕ ਖਾਤੇ ਦੀ ਹੈ।','']
+  ); }catch(e){}
+  // visible hint under inputs that sit inside table columns
+  var _fgD=window.fgDecorate;
+  if(typeof _fgD==='function'){ window.fgDecorate=function(el){
+    _fgD.apply(this,arguments);
+    try{ if(!el||!el.closest||!el.closest('td')||!el.dataset||!el.dataset.fg) return;
+      var nx=el.nextElementSibling; if(nx&&nx.className==='fg-td') return;
+      var L=fgLang(), r=fgRule(fgLabelOf(el),el), t=fgPick(r,'hint',L)||''; if(t.length>70) t=t.slice(0,68)+'…';
+      var d=document.createElement('div'); d.className='fg-td'; d.style.cssText='font-size:10px;line-height:1.25;color:#546E7A;margin-top:2px;white-space:normal;min-width:70px'; d.textContent='ℹ '+t; el.insertAdjacentElement('afterend',d);
+    }catch(e){} }; }
+  var _fgR=window.fgRefresh;
+  if(typeof _fgR==='function'){ window.fgRefresh=function(){ try{ var x=document.querySelectorAll('.fg-td'); for(var i=0;i<x.length;i++) x[i].remove(); var lb=document.querySelectorAll('.fg-lang'); for(i=0;i<lb.length;i++) lb[i].remove(); }catch(e){} return _fgR.apply(this,arguments); }; }
+  // language buttons on top of every form page
+  window.fgSetLang=function(l){ try{ localStorage.setItem('mek_mic_lang',l); }catch(e){} try{ micChip(); }catch(e){} fgRefresh();
+    var msg=l==='hi'?'अब हिन्दी में बताऊँगा।':l==='pa'?'ਹੁਣ ਪੰਜਾਬੀ ਵਿੱਚ ਦੱਸਾਂਗਾ।':'I will now guide you in English.'; try{ fgSpeak(msg); }catch(e){} toast('🗣 '+(l==='hi'?'हिन्दी':l==='pa'?'ਪੰਜਾਬੀ':'English')); };
+  function langBar(){ var b=document.getElementById('fg_readbar'); if(!b||b.querySelector('.fg-lang')) return; var cur=fgLang();
+    var w=document.createElement('div'); w.className='fg-lang'; w.style.cssText='display:flex;gap:4px;flex:none;align-self:center';
+    [['en','English'],['hi','हिन्दी'],['pa','ਪੰਜਾਬੀ']].forEach(function(x){ var bt=document.createElement('button'); bt.type='button'; bt.textContent=x[1]; bt.onclick=function(){ fgSetLang(x[0]); }; bt.style.cssText='border:2px solid #F9A825;border-radius:10px;padding:6px 8px;font-size:12px;font-weight:800;cursor:pointer;background:'+(cur===x[0]?'#F9A825':'#fff')+';color:#3E2723'; w.appendChild(bt); });
+    b.style.flexWrap='wrap'; b.appendChild(w); }
+  var _fgB=window.fgReadBtn; if(typeof _fgB==='function'){ window.fgReadBtn=function(){ var r=_fgB.apply(this,arguments); langBar(); return r; }; }
+})();
+// ---- BIG TEXT / BIG BUTTONS ----
+function exBigLevel(){ var z=1; try{ z=+localStorage.getItem('mek_zoom')||1; }catch(e){} return z>=1.35?2:z>=1.15?1:0; }
+function exBigApply(){
+  var lv=exBigLevel(); var b=document.body; b.classList.toggle('mek-big',lv>0); b.classList.toggle('mek-huge',lv>1);
+  var c=document.getElementById('big_chip'); if(!c){ c=document.createElement('button'); c.id='big_chip'; c.type='button'; c.onclick=exBigCycle; c.setAttribute('aria-label','Big text'); c.style.cssText='border:none;border-radius:18px;padding:8px 12px;background:#E65100;color:#fff;font-size:13px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;pointer-events:auto'; document.body.appendChild(c); }
+  exChipRow();
+  c.textContent=lv===0?'🔠 बड़े अक्षर':lv===1?'🔠 और बड़े':'🔠 सामान्य'; c.title='Big text / बड़े अक्षर / ਵੱਡੇ ਅੱਖਰ';
+  if(!document.getElementById('big_css')){ var s=document.createElement('style'); s.id='big_css'; s.textContent=
+   'body.mek-big button:not(.fg-b):not([title="Speak to fill this field"]):not(#big_chip):not(#mic_chip):not(#fg_chip){min-height:46px;font-size:15px !important}'+
+   'body.mek-big input,body.mek-big select,body.mek-big textarea{min-height:46px;font-size:17px !important;padding:11px 10px !important}'+
+   'body.mek-big label{font-size:15px !important;font-weight:700 !important}'+
+   'body.mek-big .fg-h,body.mek-big .fg-td{font-size:14px !important}'+
+   'body.mek-big td,body.mek-big th{font-size:14px !important}'+
+   'body.mek-huge button:not(.fg-b):not([title="Speak to fill this field"]):not(#big_chip):not(#mic_chip):not(#fg_chip){min-height:56px;font-size:17px !important}'+
+   'body.mek-huge input,body.mek-huge select,body.mek-huge textarea{min-height:54px;font-size:19px !important}'+
+   'body.mek-huge label{font-size:17px !important}body.mek-huge .fg-h,body.mek-huge .fg-td{font-size:16px !important}'; document.head.appendChild(s); }
+}
+function exChipRow(){
+  try{ var r=document.getElementById('chip_row'); if(!r){ r=document.createElement('div'); r.id='chip_row'; r.style.cssText='position:fixed;left:6px;right:86px;bottom:60px;z-index:900;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none'; document.body.appendChild(r); }
+    ['big_chip','fg_chip','mic_chip'].forEach(function(id){ var c=document.getElementById(id); if(!c) return; if(c.parentElement!==r){ r.appendChild(c); } c.style.position='static'; c.style.left=c.style.bottom='auto'; c.style.pointerEvents='auto'; c.style.fontSize='12.5px'; c.style.padding='7px 11px'; c.style.margin='0'; });
+  }catch(e){} }
+setInterval(exChipRow,1200);
+function exBigCycle(){ var lv=(exBigLevel()+1)%3; try{ localStorage.setItem('mek_zoom',String(lv===0?1:lv===1?1.2:1.4)); }catch(e){} exApplyZoom(); exBigApply();
+  var msg=lv===0?'सामान्य अक्षर / Normal text':lv===1?'बड़े अक्षर और बड़े बटन / Big text and big buttons':'बहुत बड़े अक्षर / Extra big text'; try{ toast('🔠 '+msg); }catch(e){}
+  try{ if(typeof fgAuto==='function'&&fgAuto()) fgSpeak(lv===0?(fgLang()==='en'?'Normal text.':fgLang()==='pa'?'ਆਮ ਅੱਖਰ।':'सामान्य अक्षर।'):(fgLang()==='en'?'Big text on.':fgLang()==='pa'?'ਵੱਡੇ ਅੱਖਰ ਚਾਲੂ।':'बड़े अक्षर चालू।')); }catch(e){} }
+function exTextSize(){ exBigCycle(); }
+(function(){ var _fs=window.fgSpeak; if(typeof _fs==='function'){ window.fgSpeak=function(t){ try{ if(fgLang()==='pa'&&fgEffLang()==='hi'&&!window._paWarned){ window._paWarned=1; toast('ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਪੰਜਾਬੀ ਆਵਾਜ਼ ਨਹੀਂ ਹੈ — ਹਿੰਦੀ ਵਿੱਚ ਬੋਲ ਰਿਹਾ ਹਾਂ। ਫ਼ੋਨ ਦੀ Text-to-speech ਸੈਟਿੰਗ ਵਿੱਚ Punjabi ਡਾਊਨਲੋਡ ਕਰੋ। / No Punjabi voice on this phone — speaking Hindi. Install Punjabi in phone Text-to-speech settings.'); } }catch(e){} return _fs.apply(this,arguments); }; } })();
+setTimeout(exBigApply,400); setInterval(function(){ if(!document.getElementById('big_chip')) exBigApply(); },3000);
+
+// ===== EXTRAS 5: Scheme finder + bank-criteria check + bank-ready loan file =====
+function lpT(en,hi,pa){ var L='hi'; try{ L=fgLang(); }catch(e){} return L==='en'?en:(L==='pa'&&pa)?pa:(hi||en); }
+function lpM(n){ return '₹ '+Math.round(+n||0).toLocaleString('en-IN'); }
+function lpA(){ D.loanPack=D.loanPack||{}; var a=D.loanPack.ans=D.loanPack.ans||{}; var d={purpose:'term',amount:500000,tenure:60,rate:11,cat:'general',area:'urban',newUnit:'no',vendor:'no',artisan:'no',shg:'no',collateral:0,growth:10}; for(var k in d) if(a[k]===undefined||a[k]==='') a[k]=d[k]; return a; }
+FG_RULES.unshift(
+ [/lp_purpose/,'Loan purpose','कर्ज़ का मकसद','ਕਰਜ਼ੇ ਦਾ ਮਕਸਦ','Choose Working capital (daily business needs), Term loan (machine, shop, vehicle) or Both.','चुनें: कार्यशील पूंजी (रोज़ का खर्च), टर्म लोन (मशीन, दुकान, गाड़ी) या दोनों।','ਚੁਣੋ: ਕਾਰਜਸ਼ੀਲ ਪੂੰਜੀ (ਰੋਜ਼ ਦਾ ਖਰਚ), ਟਰਮ ਲੋਨ (ਮਸ਼ੀਨ, ਦੁਕਾਨ, ਗੱਡੀ) ਜਾਂ ਦੋਵੇਂ।',''],
+ [/lp_amount/,'Loan amount needed','कितना कर्ज़ चाहिए','ਕਿੰਨਾ ਕਰਜ਼ਾ ਚਾਹੀਦਾ ਹੈ','Total loan you want, in rupees. Digits only.','आपको कुल कितना कर्ज़ चाहिए, रुपये में। सिर्फ़ अंक।','ਤੁਹਾਨੂੰ ਕੁੱਲ ਕਿੰਨਾ ਕਰਜ਼ਾ ਚਾਹੀਦਾ ਹੈ, ਰੁਪਇਆਂ ਵਿੱਚ। ਸਿਰਫ਼ ਅੰਕ।','500000'],
+ [/lp_tenure/,'Repayment months','चुकाने के महीने','ਮੋੜਨ ਦੇ ਮਹੀਨੇ','In how many months you will repay a term loan. 36 to 84 is usual.','टर्म लोन कितने महीनों में चुकाएंगे। आम तौर पर 36 से 84।','ਟਰਮ ਲੋਨ ਕਿੰਨੇ ਮਹੀਨਿਆਂ ਵਿੱਚ ਮੋੜੋਗੇ। ਆਮ ਤੌਰ ਤੇ 36 ਤੋਂ 84।','60'],
+ [/lp_rate/,'Interest rate','ब्याज दर','ਵਿਆਜ ਦਰ','Yearly interest percent you expect. Ask your bank; 9 to 12 is common.','सालाना ब्याज प्रतिशत जो आप मानते हैं। बैंक से पूछें; 9 से 12 आम है।','ਸਾਲਾਨਾ ਵਿਆਜ ਪ੍ਰਤੀਸ਼ਤ ਜੋ ਤੁਸੀਂ ਮੰਨਦੇ ਹੋ। ਬੈਂਕ ਤੋਂ ਪੁੱਛੋ; 9 ਤੋਂ 12 ਆਮ ਹੈ।','11'],
+ [/lp_cat/,'Applicant category','आवेदक की श्रेणी','ਬਿਨੈਕਾਰ ਦੀ ਸ਼੍ਰੇਣੀ','Choose Woman, SC/ST, Minority or General. Some schemes give extra benefit.','महिला, SC/ST, अल्पसंख्यक या सामान्य चुनें। कुछ योजनाओं में अतिरिक्त लाभ मिलता है।','ਮਹਿਲਾ, SC/ST, ਘੱਟ-ਗਿਣਤੀ ਜਾਂ ਆਮ ਚੁਣੋ। ਕੁਝ ਯੋਜਨਾਵਾਂ ਵਿੱਚ ਵਾਧੂ ਲਾਭ ਮਿਲਦਾ ਹੈ।',''],
+ [/lp_area/,'Area','इलाका','ਇਲਾਕਾ','Is the unit in a village (rural) or a town or city (urban)?','इकाई गाँव (ग्रामीण) में है या शहर/कस्बे (शहरी) में?','ਇਕਾਈ ਪਿੰਡ (ਪੇਂਡੂ) ਵਿੱਚ ਹੈ ਜਾਂ ਸ਼ਹਿਰ/ਕਸਬੇ (ਸ਼ਹਿਰੀ) ਵਿੱਚ?',''],
+ [/lp_new/,'New or running unit','नई या चालू इकाई','ਨਵੀਂ ਜਾਂ ਚਾਲੂ ਇਕਾਈ','Yes if you are STARTING a new business with this loan. No if it is already running.','हाँ, अगर इस कर्ज़ से नया काम शुरू कर रहे हैं। नहीं, अगर काम पहले से चल रहा है।','ਹਾਂ, ਜੇ ਇਸ ਕਰਜ਼ੇ ਨਾਲ ਨਵਾਂ ਕੰਮ ਸ਼ੁਰੂ ਕਰ ਰਹੇ ਹੋ। ਨਹੀਂ, ਜੇ ਕੰਮ ਪਹਿਲਾਂ ਤੋਂ ਚੱਲ ਰਿਹਾ ਹੈ।',''],
+ [/lp_vendor/,'Street vendor','रेहड़ी-पटरी वाला','ਰੇਹੜੀ-ਪਟੜੀ ਵਾਲਾ','Yes if you sell on a cart, footpath or weekly market.','हाँ, अगर आप ठेले, फुटपाथ या साप्ताहिक बाज़ार में बेचते हैं।','ਹਾਂ, ਜੇ ਤੁਸੀਂ ਰੇਹੜੀ, ਫੁੱਟਪਾਥ ਜਾਂ ਹਫ਼ਤਾਵਾਰੀ ਮੰਡੀ ਵਿੱਚ ਵੇਚਦੇ ਹੋ।',''],
+ [/lp_artisan/,'Traditional artisan','पारंपरिक कारीगर','ਪਰੰਪਰਾਗਤ ਕਾਰੀਗਰ','Yes if you work with hands and tools: carpenter, potter, tailor, blacksmith, barber, goldsmith and similar.','हाँ, अगर आप हाथ के औज़ार से काम करते हैं: बढ़ई, कुम्हार, दर्ज़ी, लोहार, नाई, सुनार आदि।','ਹਾਂ, ਜੇ ਤੁਸੀਂ ਹੱਥ ਦੇ ਔਜ਼ਾਰਾਂ ਨਾਲ ਕੰਮ ਕਰਦੇ ਹੋ: ਤਰਖਾਣ, ਘੁਮਿਆਰ, ਦਰਜ਼ੀ, ਲੁਹਾਰ, ਨਾਈ, ਸੁਨਿਆਰ ਆਦਿ।',''],
+ [/lp_shg/,'SHG member','स्वयं सहायता समूह सदस्य','ਸਵੈ ਸਹਾਇਤਾ ਸਮੂਹ ਮੈਂਬਰ','Yes if you are a member of a Self Help Group under DAY-NRLM.','हाँ, अगर आप DAY-NRLM के स्वयं सहायता समूह (SHG) के सदस्य हैं।','ਹਾਂ, ਜੇ ਤੁਸੀਂ DAY-NRLM ਦੇ ਸਵੈ ਸਹਾਇਤਾ ਸਮੂਹ (SHG) ਦੇ ਮੈਂਬਰ ਹੋ।',''],
+ [/lp_collateral/,'Security you can offer','दे सकने वाली जमानत','ਦੇ ਸਕਣ ਵਾਲੀ ਜ਼ਮਾਨਤ','Value of land, house or deposit you can pledge, in rupees. Write 0 if none.','ज़मीन, मकान या जमा जो गिरवी रख सकते हैं उसकी कीमत, रुपये में। न हो तो 0।','ਜ਼ਮੀਨ, ਮਕਾਨ ਜਾਂ ਜਮ੍ਹਾ ਜੋ ਗਿਰਵੀ ਰੱਖ ਸਕਦੇ ਹੋ ਉਸਦੀ ਕੀਮਤ, ਰੁਪਇਆਂ ਵਿੱਚ। ਨਾ ਹੋਵੇ ਤਾਂ 0।','0'],
+ [/lp_growth/,'Expected growth %','अपेक्षित बढ़त %','ਉਮੀਦ ਵਾਧਾ %','How much more you expect to sell next year, in percent. 10 is safe.','अगले साल बिक्री कितने प्रतिशत बढ़ने की उम्मीद है। 10 सुरक्षित है।','ਅਗਲੇ ਸਾਲ ਵਿਕਰੀ ਕਿੰਨੇ ਪ੍ਰਤੀਸ਼ਤ ਵਧਣ ਦੀ ਉਮੀਦ ਹੈ। 10 ਸੁਰੱਖਿਅਤ ਹੈ।','10'],
+ [/lp_scheme/,'Scheme for the file','फ़ाइल के लिए योजना','ਫ਼ਾਈਲ ਲਈ ਯੋਜਨਾ','Choose the scheme you will apply under. The file is written for it.','वह योजना चुनें जिसमें आवेदन करेंगे। फ़ाइल उसी के लिए बनेगी।','ਉਹ ਯੋਜਨਾ ਚੁਣੋ ਜਿਸ ਵਿੱਚ ਅਰਜ਼ੀ ਦੇਣੀ ਹੈ। ਫ਼ਾਈਲ ਉਸੇ ਲਈ ਬਣੇਗੀ।','']
+);
+function lpBizKind(){ var b=(D.profile&&D.profile.businessType)||''; try{ if(typeof BIZ_TYPE!=='undefined'&&BIZ_TYPE) b=b||BIZ_TYPE; }catch(e){} return /Manufactur/i.test(b)?'mfg':/Service/i.test(b)?'svc':'trade'; }
+function lpEmi(P,r,n){ var i=r/1200; if(n<=0) return P; if(i<=0) return P/n; return P*i/(1-Math.pow(1+i,-n)); }
+function lpSchedule(P,r,n){ var i=r/1200,bal=P,emi=lpEmi(P,r,n),yrs=[],y=0,pr=0,it=0; for(var m=1;m<=n;m++){ var ints=bal*i,prin=emi-ints; if(m===n) prin=bal; bal-=prin; pr+=prin; it+=ints; if(m%12===0||m===n){ y++; yrs.push({y:y,prin:pr,int:it,bal:Math.max(0,bal)}); pr=0; it=0; } } return {emi:emi,yrs:yrs}; }
+function lpMetrics(a){
+  var f=getF(), bs=getBS(), at=exAnnualTurnover(), p=D.profile||{}, mo=Math.max(1,Math.min(12,at.months)), t=td();
+  var npA=(+f.np||0)/mo*12, dep=0; (D.fixedAssets||[]).forEach(function(x){ if(!x.disposed&&+x.life>0) dep+=(+x.cost||0)/(+x.life); });
+  var exInt=0,exEmi=0,exOut=0; (D.loans||[]).forEach(function(l){ exInt+=(+l.outstandingBalance||0)*(+l.rate||0)/100; exEmi+=(+l.emi||0)*12; exOut+=(+l.outstandingBalance||0); });
+  var exPrin=Math.max(0,exEmi-exInt), term=(a.purpose==='term'||a.purpose==='both'), wc=(a.purpose==='wc'||a.purpose==='both');
+  var amt=+a.amount||0, termAmt=a.purpose==='both'?amt/2:(a.purpose==='term'?amt:0), wcAmt=a.purpose==='both'?amt/2:(a.purpose==='wc'?amt:0);
+  var sch=term?lpSchedule(termAmt,+a.rate||11,+a.tenure||60):{emi:0,yrs:[]}, y1=sch.yrs[0]||{prin:0,int:0}, wcInt=wcAmt*(+a.rate||11)/100;
+  var ds=exPrin+exInt+y1.prin+y1.int+wcInt, num=npA+dep+exInt, dscr=ds>0?num/ds:99;
+  var tnw=Math.max(1,(+f.cap||0)+Math.max(0,+f.np||0)), tol=(bs.currentLiab||0)+(+f.ltl||0)+termAmt+wcAmt, cr=bs.currentLiab>0?bs.currentAssets/bs.currentLiab:(bs.currentAssets>0?3:0);
+  var proj=at.annual*(1+(+a.growth||0)/100), wcElig=Math.round(proj*0.20), wcLimit=Math.round(proj*0.25);
+  var ent=0, first=t; [D.sales,D.purchases,D.expenses].forEach(function(arr){ (arr||[]).forEach(function(r){ if(r.date){ ent++; if(r.date<first) first=r.date; } }); });
+  var spanM=daysBetween(first,t)/30.4, rec30=0; [D.sales,D.purchases,D.expenses].forEach(function(arr){ (arr||[]).forEach(function(r){ if(r.date&&daysBetween(r.date,t)<=90) rec30++; }); });
+  var vint=p.commencementDate?daysBetween(p.commencementDate,t)/365:spanM/12;
+  return {f:f,bs:bs,at:at,mo:mo,npA:npA,dep:dep,exInt:exInt,exEmi:exEmi,exOut:exOut,term:term,wc:wc,amt:amt,termAmt:termAmt,wcAmt:wcAmt,sch:sch,wcInt:wcInt,ds:ds,dscr:dscr,tnw:tnw,tol:tol,tolTnw:tol/tnw,cr:cr,proj:proj,wcElig:wcElig,wcLimit:wcLimit,entries:ent,spanM:spanM,rec90:rec30,vintage:vint,kind:lpBizKind()};
+}
+function lpSchemeList(a,m){
+  var K=m.kind, sp=(a.cat==='woman'||a.cat==='scst'||a.cat==='minority'), hasU=/^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/i.test((D.profile&&D.profile.udyam)||''), nu=a.newUnit==='yes', amt=m.amt, out=[];
+  var base=['Aadhaar and PAN of owner','Udyam registration certificate','Business address proof','Passport photos','Bank statement of last 12 months'];
+  // Mudra
+  var tier=amt<=50000?'Shishu (up to ₹50,000)':amt<=500000?'Kishor (₹50,001–5 lakh)':amt<=1000000?'Tarun (₹5–10 lakh)':'Tarun Plus (₹10–20 lakh)';
+  out.push({k:'mudra',name:'PM MUDRA — '+tier,st:amt>0&&amt<=2000000?'good':'bad',why:amt<=2000000?lpT('For non-farm small business (shop, manufacturing, service). No collateral. Apply at any bank, NBFC or MFI.','गैर-कृषि छोटे कारोबार (दुकान, निर्माण, सेवा) के लिए। जमानत नहीं। किसी भी बैंक/NBFC/MFI में आवेदन।','ਗੈਰ-ਖੇਤੀ ਛੋਟੇ ਕਾਰੋਬਾਰ ਲਈ। ਜ਼ਮਾਨਤ ਨਹੀਂ। ਕਿਸੇ ਵੀ ਬੈਂਕ/NBFC/MFI ਵਿੱਚ ਅਰਜ਼ੀ।'):lpT('Mudra covers loans only up to ₹20 lakh. Your amount is higher.','मुद्रा सिर्फ़ ₹20 लाख तक के कर्ज़ पर है। आपकी रकम ज़्यादा है।','ਮੁਦਰਾ ਸਿਰਫ਼ ₹20 ਲੱਖ ਤੱਕ ਦੇ ਕਰਜ਼ੇ ਤੇ ਹੈ। ਤੁਹਾਡੀ ਰਕਮ ਵੱਧ ਹੈ।'),docs:base.concat(['Quotation of machinery / stock to be bought','GST registration (if registered)'])});
+  // PMEGP
+  var cap=K==='mfg'?5000000:2000000, pct=sp?(a.area==='rural'?35:25):(a.area==='rural'?25:15), own=sp?5:10;
+  var pst=!nu?'bad':K==='trade'?'bad':amt>cap?'bad':'good';
+  out.push({k:'pmegp',name:'PMEGP (subsidy loan, new unit)',st:pst,why:!nu?lpT('Only for a NEW unit. You said the business is already running.','सिर्फ़ NEW इकाई के लिए। आपने बताया कि काम पहले से चल रहा है।','ਸਿਰਫ਼ ਨਵੀਂ ਇਕਾਈ ਲਈ। ਤੁਸੀਂ ਦੱਸਿਆ ਕਿ ਕੰਮ ਪਹਿਲਾਂ ਤੋਂ ਚੱਲ ਰਿਹਾ ਹੈ।'):K==='trade'?lpT('PMEGP covers manufacturing and service units, not pure trading.','PMEGP निर्माण और सेवा इकाइयों के लिए है, सिर्फ़ व्यापार के लिए नहीं।','PMEGP ਨਿਰਮਾਣ ਅਤੇ ਸੇਵਾ ਇਕਾਈਆਂ ਲਈ ਹੈ, ਸਿਰਫ਼ ਵਪਾਰ ਲਈ ਨਹੀਂ।'):amt>cap?lpT('Project cost limit is '+lpM(cap)+' for your type of unit.','आपकी तरह की इकाई के लिए प्रोजेक्ट लागत सीमा '+lpM(cap)+' है।','ਤੁਹਾਡੀ ਕਿਸਮ ਦੀ ਇਕਾਈ ਲਈ ਪ੍ਰੋਜੈਕਟ ਲਾਗਤ ਸੀਮਾ '+lpM(cap)+' ਹੈ।'):lpT('Estimated subsidy about '+pct+'% = '+lpM(amt*pct/100)+' of project cost; you bring about '+own+'% yourself. Apply online (PMEGP e-portal) before buying machinery.','अनुमानित सब्सिडी लगभग '+pct+'% = '+lpM(amt*pct/100)+'; आपको लगभग '+own+'% खुद लगाना होगा। मशीन खरीदने से पहले ऑनलाइन (PMEGP ई-पोर्टल) आवेदन करें।','ਅੰਦਾਜ਼ਨ ਸਬਸਿਡੀ ਲਗਭਗ '+pct+'% = '+lpM(amt*pct/100)+'; ਤੁਹਾਨੂੰ ਲਗਭਗ '+own+'% ਆਪ ਲਾਉਣਾ ਹੋਵੇਗਾ। ਮਸ਼ੀਨ ਖਰੀਦਣ ਤੋਂ ਪਹਿਲਾਂ ਔਨਲਾਈਨ ਅਰਜ਼ੀ ਦਿਓ।'),docs:base.concat(['Project report (DPR)','EDP training certificate','Caste / category certificate (if applicable)','Educational certificate (8th pass for larger projects)','Quotation for machinery and rent/ownership proof of premises'])});
+  // Stand-Up India
+  var su=(a.cat==='woman'||a.cat==='scst'), sst=!su?'bad':!nu?'bad':(amt>=1000000&&amt<=10000000)?'good':'bad';
+  out.push({k:'standup',name:'Stand-Up India (₹10 lakh – ₹1 crore)',st:sst,why:!su?lpT('For women and SC/ST entrepreneurs only.','सिर्फ़ महिला और SC/ST उद्यमियों के लिए।','ਸਿਰਫ਼ ਮਹਿਲਾ ਅਤੇ SC/ST ਉੱਦਮੀਆਂ ਲਈ।'):!nu?lpT('For a first-time NEW enterprise only.','सिर्फ़ पहली बार शुरू होने वाली नई इकाई के लिए।','ਸਿਰਫ਼ ਪਹਿਲੀ ਵਾਰ ਸ਼ੁਰੂ ਹੋਣ ਵਾਲੀ ਨਵੀਂ ਇਕਾਈ ਲਈ।'):(amt<1000000?lpT('Minimum loan is ₹10 lakh. Consider PMEGP or Mudra.','न्यूनतम कर्ज़ ₹10 लाख है। PMEGP या मुद्रा देखें।','ਘੱਟੋ-ਘੱਟ ਕਰਜ਼ਾ ₹10 ਲੱਖ ਹੈ। PMEGP ਜਾਂ ਮੁਦਰਾ ਦੇਖੋ।'):lpT('Maximum is ₹1 crore.','अधिकतम ₹1 करोड़ है।','ਵੱਧ ਤੋਂ ਵੱਧ ₹1 ਕਰੋੜ ਹੈ।')),docs:base.concat(['Caste certificate (SC/ST) or proof of woman owner','Project report','Quotations','Partnership deed / MOA (if not proprietor)'])});
+  if(su&&nu&&amt>=1000000&&amt<=10000000){ out[out.length-1].why=lpT('Fits: composite loan with about 25% own margin. Apply on the Stand-Up India portal or at the branch.','फिट: लगभग 25% अपने मार्जिन के साथ कम्पोज़िट लोन। Stand-Up India पोर्टल या शाखा में आवेदन।','ਫਿੱਟ: ਲਗਭਗ 25% ਆਪਣੇ ਮਾਰਜਿਨ ਨਾਲ ਕੰਪੋਜ਼ਿਟ ਲੋਨ। Stand-Up India ਪੋਰਟਲ ਜਾਂ ਸ਼ਾਖਾ ਵਿੱਚ ਅਰਜ਼ੀ।'); }
+  // SVANidhi
+  out.push({k:'svanidhi',name:'PM SVANidhi (street vendors)',st:a.vendor==='yes'?'good':'bad',why:a.vendor==='yes'?lpT('Small working-capital loan with higher amounts on timely repayment. Needs vendor certificate / ID card from your urban local body.','छोटा कार्यशील पूंजी कर्ज़, समय पर चुकाने पर ज़्यादा रकम। नगर निकाय का वेंडर सर्टिफ़िकेट/पहचान पत्र चाहिए।','ਛੋਟਾ ਕਾਰਜਸ਼ੀਲ ਪੂੰਜੀ ਕਰਜ਼ਾ, ਸਮੇਂ ਸਿਰ ਮੋੜਨ ਤੇ ਵੱਧ ਰਕਮ। ਨਗਰ ਨਿਕਾਯ ਦਾ ਵੈਂਡਰ ਸਰਟੀਫ਼ਿਕੇਟ ਚਾਹੀਦਾ ਹੈ।'):lpT('Only for street vendors.','सिर्फ़ रेहड़ी-पटरी वालों के लिए।','ਸਿਰਫ਼ ਰੇਹੜੀ-ਪਟੜੀ ਵਾਲਿਆਂ ਲਈ।'),docs:['Certificate of Vending / ID card','Aadhaar and mobile linked to Aadhaar','Bank account details']});
+  out.push({k:'vishwakarma',name:'PM Vishwakarma (artisans)',st:a.artisan==='yes'?'good':'bad',why:a.artisan==='yes'?lpT('Toolkit, skill training and low-interest loan for listed traditional trades. Register at a Common Service Centre.','औज़ार, प्रशिक्षण और कम ब्याज का कर्ज़, तय पारंपरिक काम करने वालों के लिए। CSC पर पंजीकरण।','ਔਜ਼ਾਰ, ਸਿਖਲਾਈ ਅਤੇ ਘੱਟ ਵਿਆਜ ਦਾ ਕਰਜ਼ਾ, ਤੈਅ ਪਰੰਪਰਾਗਤ ਕੰਮਾਂ ਲਈ। CSC ਤੇ ਰਜਿਸਟ੍ਰੇਸ਼ਨ।'):lpT('Only for listed traditional artisans.','सिर्फ़ तय पारंपरिक कारीगरों के लिए।','ਸਿਰਫ਼ ਤੈਅ ਪਰੰਪਰਾਗਤ ਕਾਰੀਗਰਾਂ ਲਈ।'),docs:['Aadhaar','Bank passbook','Proof of trade / PM Vishwakarma ID','Mobile number']});
+  out.push({k:'shg',name:'DAY-NRLM / SHG bank linkage',st:a.shg==='yes'?'good':'bad',why:a.shg==='yes'?lpT('Cash credit / term loan to your SHG, and individual enterprise loans through SHG, VO or CLF. Talk to your CRP / Block office.','आपके SHG को कैश क्रेडिट/टर्म लोन, और SHG-VO-CLF के ज़रिए व्यक्तिगत उद्यम कर्ज़। अपने CRP/ब्लॉक कार्यालय से मिलें।','ਤੁਹਾਡੇ SHG ਨੂੰ ਕੈਸ਼ ਕ੍ਰੈਡਿਟ/ਟਰਮ ਲੋਨ, ਅਤੇ SHG-VO-CLF ਰਾਹੀਂ ਨਿੱਜੀ ਉੱਦਮ ਕਰਜ਼ੇ। ਆਪਣੇ CRP/ਬਲਾਕ ਦਫ਼ਤਰ ਨੂੰ ਮਿਲੋ।'):lpT('For SHG members only.','सिर्फ़ SHG सदस्यों के लिए।','ਸਿਰਫ਼ SHG ਮੈਂਬਰਾਂ ਲਈ।'),docs:['SHG resolution and passbook','Member KYC','Enterprise plan / MCP (micro credit plan)']});
+  // CGTMSE
+  out.push({k:'cgtmse',name:'CGTMSE collateral-free guarantee',st:!hasU?'bad':amt>1000000?'good':'maybe',why:!hasU?lpT('Needs a valid Udyam number in Profile.','प्रोफ़ाइल में सही Udyam नंबर चाहिए।','ਪ੍ਰੋਫ਼ਾਈਲ ਵਿੱਚ ਸਹੀ Udyam ਨੰਬਰ ਚਾਹੀਦਾ ਹੈ।'):amt>1000000?lpT('Ask the bank to cover your loan under CGTMSE so no property is pledged. Guarantee covers a large share of the loan.','बैंक से कहें कि कर्ज़ CGTMSE गारंटी में कवर करे ताकि संपत्ति गिरवी न रखनी पड़े।','ਬੈਂਕ ਨੂੰ ਕਹੋ ਕਿ ਕਰਜ਼ਾ CGTMSE ਗਾਰੰਟੀ ਵਿੱਚ ਕਵਰ ਕਰੇ ਤਾਂ ਜੋ ਜਾਇਦਾਦ ਗਿਰਵੀ ਨਾ ਰੱਖਣੀ ਪਵੇ।'):lpT('Up to ₹10 lakh banks should not ask collateral for small units. CGTMSE is a back-up if the bank hesitates.','छोटी इकाइयों में ₹10 लाख तक बैंक को जमानत नहीं माँगनी चाहिए। बैंक झिझके तो CGTMSE सहारा है।','ਛੋਟੀਆਂ ਇਕਾਈਆਂ ਵਿੱਚ ₹10 ਲੱਖ ਤੱਕ ਬੈਂਕ ਨੂੰ ਜ਼ਮਾਨਤ ਨਹੀਂ ਮੰਗਣੀ ਚਾਹੀਦੀ। ਬੈਂਕ ਝਿਜਕੇ ਤਾਂ CGTMSE ਸਹਾਰਾ ਹੈ।'),docs:base.concat(['Bank will file the CGTMSE application'])});
+  // Bank WC
+  var wst=nu||m.at.annual<=0?'bad':(m.cr>=1.17&&m.npA>0)?'good':'maybe';
+  out.push({k:'wc',name:'Bank working-capital limit (CC / OD)',st:wst,why:nu||m.at.annual<=0?lpT('Needs running sales records for the bank to set a limit.','बैंक को सीमा तय करने के लिए चालू बिक्री का हिसाब चाहिए।','ਬੈਂਕ ਨੂੰ ਸੀਮਾ ਤੈਅ ਕਰਨ ਲਈ ਚਾਲੂ ਵਿਕਰੀ ਦਾ ਹਿਸਾਬ ਚਾਹੀਦਾ ਹੈ।'):lpT('Turnover method: about 25% of next year sales = '+lpM(m.wcLimit)+' limit, of which bank finances about '+lpM(m.wcElig)+' (you keep 5% as margin). Current ratio '+(Math.round(m.cr*100)/100)+'.','टर्नओवर विधि: अगले साल की बिक्री का लगभग 25% = '+lpM(m.wcLimit)+' सीमा, जिसमें बैंक लगभग '+lpM(m.wcElig)+' देता है (5% आप मार्जिन रखते हैं)। करंट रेशियो '+(Math.round(m.cr*100)/100)+'।','ਟਰਨਓਵਰ ਵਿਧੀ: ਅਗਲੇ ਸਾਲ ਦੀ ਵਿਕਰੀ ਦਾ ਲਗਭਗ 25% = '+lpM(m.wcLimit)+' ਸੀਮਾ, ਜਿਸ ਵਿੱਚ ਬੈਂਕ ਲਗਭਗ '+lpM(m.wcElig)+' ਦਿੰਦਾ ਹੈ (5% ਤੁਸੀਂ ਮਾਰਜਿਨ ਰੱਖਦੇ ਹੋ)। ਕਰੰਟ ਰੇਸ਼ੋ '+(Math.round(m.cr*100)/100)+'।'),docs:base.concat(['GST returns (last 12 months)','ITR with computation (last 2–3 years)','Stock and debtors statement'])});
+  var tst=nu?'maybe':m.dscr>=1.25?'good':m.dscr>=1?'maybe':'bad';
+  out.push({k:'term',name:'Bank term loan (machinery / shop / vehicle)',st:tst,why:nu?lpT('For a new unit the bank judges the project report (DPR) and your own contribution.','नई इकाई में बैंक प्रोजेक्ट रिपोर्ट (DPR) और आपका अपना हिस्सा देखता है।','ਨਵੀਂ ਇਕਾਈ ਵਿੱਚ ਬੈਂਕ ਪ੍ਰੋਜੈਕਟ ਰਿਪੋਰਟ (DPR) ਅਤੇ ਤੁਹਾਡਾ ਆਪਣਾ ਹਿੱਸਾ ਦੇਖਦਾ ਹੈ।'):lpT('Repayment strength (DSCR) is '+(Math.round(m.dscr*100)/100)+'. Banks want 1.25 or more.','चुकाने की ताकत (DSCR) '+(Math.round(m.dscr*100)/100)+' है। बैंक 1.25 या ज़्यादा चाहते हैं।','ਮੋੜਨ ਦੀ ਤਾਕਤ (DSCR) '+(Math.round(m.dscr*100)/100)+' ਹੈ। ਬੈਂਕ 1.25 ਜਾਂ ਵੱਧ ਚਾਹੁੰਦੇ ਹਨ।'),docs:base.concat(['Quotation / proforma invoice of asset','ITR (last 2–3 years)','Property papers (if collateral offered)'])});
+  var ord={good:0,maybe:1,bad:2}; out.sort(function(x,y){ return ord[x.st]-ord[y.st]; }); return out;
+}
+function lpChecks(a,m,sc){
+  var p=D.profile||{}, crit=[], warn=[], nu=a.newUnit==='yes';
+  function C(ok,en,hi,pa,fix,page){ crit.push({ok:ok,txt:lpT(en,hi,pa),fix:ok?'':lpT(fix[0],fix[1],fix[2]),page:page}); }
+  function W(ok,en,hi,pa){ warn.push({ok:ok,txt:lpT(en,hi,pa)}); }
+  var mob=String(p.mobile||'').replace(/\D/g,'');
+  C(!!(p.businessName&&p.ownerName&&mob.length===10&&String(p.address||'').length>=10),'Business name, owner name, 10-digit mobile and full address are filled','कारोबार का नाम, मालिक का नाम, 10 अंकों का मोबाइल और पूरा पता भरे हैं','ਕਾਰੋਬਾਰ ਦਾ ਨਾਮ, ਮਾਲਕ ਦਾ ਨਾਮ, 10 ਅੰਕਾਂ ਦਾ ਮੋਬਾਈਲ ਅਤੇ ਪੂਰਾ ਪਤਾ ਭਰੇ ਹਨ',['Complete the Profile page','प्रोफ़ाइल पेज पूरा करें','ਪ੍ਰੋਫ਼ਾਈਲ ਪੇਜ ਪੂਰਾ ਕਰੋ'],'profile');
+  C(/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(String(p.pan||'').toUpperCase()),'PAN is valid (5 letters, 4 digits, 1 letter)','PAN सही है (5 अक्षर, 4 अंक, 1 अक्षर)','PAN ਸਹੀ ਹੈ (5 ਅੱਖਰ, 4 ਅੰਕ, 1 ਅੱਖਰ)',['Enter the correct PAN in Profile','प्रोफ़ाइल में सही PAN डालें','ਪ੍ਰੋਫ਼ਾਈਲ ਵਿੱਚ ਸਹੀ PAN ਪਾਓ'],'profile');
+  C(/^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/i.test(String(p.udyam||'')),'Udyam registration number is valid','Udyam पंजीकरण नंबर सही है','Udyam ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਨੰਬਰ ਸਹੀ ਹੈ',['Register free at udyamregistration.gov.in and enter the number in Profile','udyamregistration.gov.in पर मुफ़्त पंजीकरण करें और नंबर प्रोफ़ाइल में डालें','udyamregistration.gov.in ਤੇ ਮੁਫ਼ਤ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਕਰੋ ਅਤੇ ਨੰਬਰ ਪ੍ਰੋਫ਼ਾਈਲ ਵਿੱਚ ਪਾਓ'],'profile');
+  C(Math.abs(+m.bs.diff||0)<1,'Books are balanced (Assets = Liabilities + Capital)','हिसाब मिलता है (संपत्ति = देनदारी + पूंजी)','ਹਿਸਾਬ ਮਿਲਦਾ ਹੈ (ਸੰਪਤੀ = ਦੇਣਦਾਰੀ + ਪੂੰਜੀ)',['Open Day Close and fix the difference','Day Close खोलकर अंतर ठीक करें','Day Close ਖੋਲ੍ਹ ਕੇ ਫ਼ਰਕ ਠੀਕ ਕਰੋ'],'dashboard');
+  C(nu||(m.spanM>=3&&m.rec90>=15),'Regular records: at least 3 months of entries and 15 entries in the last 90 days','नियमित हिसाब: कम से कम 3 महीने की एंट्री और पिछले 90 दिन में 15 एंट्री','ਨਿਯਮਤ ਹਿਸਾਬ: ਘੱਟੋ-ਘੱਟ 3 ਮਹੀਨੇ ਦੀ ਐਂਟਰੀ ਅਤੇ ਪਿਛਲੇ 90 ਦਿਨ ਵਿੱਚ 15 ਐਂਟਰੀ',['Enter your daily sales, purchases and expenses regularly','रोज़ की बिक्री, खरीद और खर्च नियमित दर्ज करें','ਰੋਜ਼ ਦੀ ਵਿਕਰੀ, ਖਰੀਦ ਅਤੇ ਖਰਚ ਨਿਯਮਤ ਦਰਜ ਕਰੋ'],'sales');
+  C(nu||m.npA>=0,'Business is not running at a loss','कारोबार घाटे में नहीं है','ਕਾਰੋਬਾਰ ਘਾਟੇ ਵਿੱਚ ਨਹੀਂ ਹੈ',['Reduce costs or raise margin; banks avoid loss-making units','खर्च घटाएं या मार्जिन बढ़ाएं; बैंक घाटे वाली इकाई से बचते हैं','ਖਰਚ ਘਟਾਓ ਜਾਂ ਮਾਰਜਿਨ ਵਧਾਓ; ਬੈਂਕ ਘਾਟੇ ਵਾਲੀ ਇਕਾਈ ਤੋਂ ਬਚਦੇ ਹਨ'],'reports');
+  if(m.term&&!nu) C(m.dscr>=1.25,'Repayment strength (DSCR) is '+(Math.round(m.dscr*100)/100)+' — banks want 1.25 or more','चुकाने की ताकत (DSCR) '+(Math.round(m.dscr*100)/100)+' है — बैंक 1.25 या ज़्यादा चाहते हैं','ਮੋੜਨ ਦੀ ਤਾਕਤ (DSCR) '+(Math.round(m.dscr*100)/100)+' ਹੈ — ਬੈਂਕ 1.25 ਜਾਂ ਵੱਧ ਚਾਹੁੰਦੇ ਹਨ',['Lower the loan amount or extend the tenure, then check again','कर्ज़ की रकम घटाएं या अवधि बढ़ाएं, फिर दोबारा जाँचें','ਕਰਜ਼ੇ ਦੀ ਰਕਮ ਘਟਾਓ ਜਾਂ ਮਿਆਦ ਵਧਾਓ, ਫਿਰ ਦੁਬਾਰਾ ਜਾਂਚੋ'],'');
+  C(m.amt>0,'Loan amount is entered','कर्ज़ की रकम भरी है','ਕਰਜ਼ੇ ਦੀ ਰਕਮ ਭਰੀ ਹੈ',['Enter the loan amount','कर्ज़ की रकम भरें','ਕਰਜ਼ੇ ਦੀ ਰਕਮ ਭਰੋ'],'');
+  if(sc) C(sc.st!=='bad','Scheme "'+sc.name+'" fits your answers','योजना "'+sc.name+'" आपके उत्तरों से मेल खाती है','ਯੋਜਨਾ "'+sc.name+'" ਤੁਹਾਡੇ ਉੱਤਰਾਂ ਨਾਲ ਮੇਲ ਖਾਂਦੀ ਹੈ',['Choose a scheme marked green or yellow','हरे या पीले निशान वाली योजना चुनें','ਹਰੇ ਜਾਂ ਪੀਲੇ ਨਿਸ਼ਾਨ ਵਾਲੀ ਯੋਜਨਾ ਚੁਣੋ'],'');
+  var gstReq=m.at.annual>(m.kind==='svc'?2000000:4000000);
+  W(!gstReq||!!p.gst,'GST registration present (needed above ₹40 lakh goods / ₹20 lakh services)','GST पंजीकरण है (₹40 लाख माल / ₹20 लाख सेवा से ऊपर ज़रूरी)','GST ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਹੈ (₹40 ਲੱਖ ਮਾਲ / ₹20 ਲੱਖ ਸੇਵਾ ਤੋਂ ਉੱਪਰ ਜ਼ਰੂਰੀ)');
+  W(nu||m.vintage>=1,'Business is at least 1 year old (banks prefer 2–3 years)','कारोबार कम से कम 1 साल पुराना है (बैंक 2–3 साल पसंद करते हैं)','ਕਾਰੋਬਾਰ ਘੱਟੋ-ਘੱਟ 1 ਸਾਲ ਪੁਰਾਣਾ ਹੈ (ਬੈਂਕ 2–3 ਸਾਲ ਪਸੰਦ ਕਰਦੇ ਹਨ)');
+  W(nu||m.cr>=1.17,'Current ratio is '+(Math.round(m.cr*100)/100)+' (banks like 1.17–1.33 or more)','करंट रेशियो '+(Math.round(m.cr*100)/100)+' है (बैंक 1.17–1.33 या ज़्यादा पसंद करते हैं)','ਕਰੰਟ ਰੇਸ਼ੋ '+(Math.round(m.cr*100)/100)+' ਹੈ (ਬੈਂਕ 1.17–1.33 ਜਾਂ ਵੱਧ ਪਸੰਦ ਕਰਦੇ ਹਨ)');
+  W(m.tolTnw<=3,'Total debts ÷ own capital is '+(Math.round(m.tolTnw*100)/100)+' after this loan (usual limit 3)','कुल कर्ज़ ÷ अपनी पूंजी इस कर्ज़ के बाद '+(Math.round(m.tolTnw*100)/100)+' है (आम सीमा 3)','ਕੁੱਲ ਕਰਜ਼ਾ ÷ ਆਪਣੀ ਪੂੰਜੀ ਇਸ ਕਰਜ਼ੇ ਤੋਂ ਬਾਅਦ '+(Math.round(m.tolTnw*100)/100)+' ਹੈ (ਆਮ ਸੀਮਾ 3)');
+  W(!(m.wc&&m.wcAmt>m.wcElig&&!nu),'Working-capital request is within about 20% of next-year turnover ('+lpM(m.wcElig)+')','कार्यशील पूंजी की माँग अगले साल की बिक्री के लगभग 20% ('+lpM(m.wcElig)+') के भीतर है','ਕਾਰਜਸ਼ੀਲ ਪੂੰਜੀ ਦੀ ਮੰਗ ਅਗਲੇ ਸਾਲ ਦੀ ਵਿਕਰੀ ਦੇ ਲਗਭਗ 20% ('+lpM(m.wcElig)+') ਦੇ ਅੰਦਰ ਹੈ');
+  var digital=(+m.f.ts>0)?((+m.f.ts-(+(m.f.salesByType||{}).cash||0))/m.f.ts):0; W(nu||digital>=0.3,'At least 30% of sales come by bank / UPI / credit (banks trust banked sales)','कम से कम 30% बिक्री बैंक/UPI/उधार से आती है (बैंक बैंक वाली बिक्री पर भरोसा करते हैं)','ਘੱਟੋ-ਘੱਟ 30% ਵਿਕਰੀ ਬੈਂਕ/UPI/ਉਧਾਰ ਰਾਹੀਂ ਆਉਂਦੀ ਹੈ (ਬੈਂਕ ਬੈਂਕ ਵਾਲੀ ਵਿਕਰੀ ਤੇ ਭਰੋਸਾ ਕਰਦੇ ਹਨ)');
+  var dr=0; (D.drawings||[]).forEach(function(d){ dr+=(+d.amount||0); }); W(nu||(+m.f.np<=0?dr===0:dr<=0.7*m.f.np),'Owner drawings are modest compared with profit','मालिक की निकासी मुनाफ़े के मुक़ाबले कम है','ਮਾਲਕ ਦੀ ਨਿਕਾਸੀ ਮੁਨਾਫ਼ੇ ਦੇ ਮੁਕਾਬਲੇ ਘੱਟ ਹੈ');
+  W(m.amt<=1000000||(+a.collateral>=m.amt*0.5)||sc&&sc.k==='cgtmse','Above ₹10 lakh: collateral offered or CGTMSE cover requested','₹10 लाख से ऊपर: जमानत दी है या CGTMSE कवर माँगा है','₹10 ਲੱਖ ਤੋਂ ਉੱਪਰ: ਜ਼ਮਾਨਤ ਦਿੱਤੀ ਹੈ ਜਾਂ CGTMSE ਕਵਰ ਮੰਗਿਆ ਹੈ');
+  return {crit:crit,warn:warn,pass:crit.every(function(c){ return c.ok; })};
+}
+function lpSel(id,val,opts){ return '<select id="'+id+'" style="width:100%;padding:9px;border:1px solid #BBDEFB;border-radius:8px;box-sizing:border-box">'+opts.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===String(val)?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>'; }
+function lpNum(id,val){ return '<input id="'+id+'" type="number" inputmode="decimal" value="'+esc(String(val))+'" style="width:100%;padding:9px;border:1px solid #BBDEFB;border-radius:8px;box-sizing:border-box">'; }
+function lpFg(lab,inner){ return '<div class="fg" style="margin-bottom:8px"><label style="font-size:12px;font-weight:700;color:#37474F">'+lab+'</label>'+inner+'</div>'; }
+function exSchemes(){
+  var a=lpA(), yn=function(){ return [['no',lpT('No','नहीं','ਨਹੀਂ')],['yes',lpT('Yes','हाँ','ਹਾਂ')]]; };
+  var h='<div style="font-size:11.5px;color:#B71C1C;margin-bottom:8px">'+lpT('Indicative guidance from memory — scheme rules change. Confirm with your bank or the scheme portal before applying.','सांकेतिक मार्गदर्शन — योजनाओं के नियम बदलते रहते हैं। आवेदन से पहले बैंक या योजना पोर्टल से पक्का करें।','ਸੰਕੇਤਕ ਮਾਰਗਦਰਸ਼ਨ — ਯੋਜਨਾਵਾਂ ਦੇ ਨਿਯਮ ਬਦਲਦੇ ਰਹਿੰਦੇ ਹਨ। ਅਰਜ਼ੀ ਤੋਂ ਪਹਿਲਾਂ ਬੈਂਕ ਜਾਂ ਪੋਰਟਲ ਤੋਂ ਪੱਕਾ ਕਰੋ।')+'</div>'+
+   lpFg(lpT('Loan purpose','कर्ज़ का मकसद','ਕਰਜ਼ੇ ਦਾ ਮਕਸਦ'),lpSel('lp_purpose',a.purpose,[['wc',lpT('Working capital (CC/OD)','कार्यशील पूंजी (CC/OD)','ਕਾਰਜਸ਼ੀਲ ਪੂੰਜੀ (CC/OD)')],['term',lpT('Term loan (machine / shop)','टर्म लोन (मशीन / दुकान)','ਟਰਮ ਲੋਨ (ਮਸ਼ੀਨ / ਦੁਕਾਨ)')],['both',lpT('Both','दोनों','ਦੋਵੇਂ')]]))+
+   lpFg(lpT('Loan amount needed (₹)','कितना कर्ज़ चाहिए (₹)','ਕਿੰਨਾ ਕਰਜ਼ਾ ਚਾਹੀਦਾ ਹੈ (₹)'),lpNum('lp_amount',a.amount))+
+   lpFg(lpT('Repayment months (term loan)','चुकाने के महीने (टर्म लोन)','ਮੋੜਨ ਦੇ ਮਹੀਨੇ (ਟਰਮ ਲੋਨ)'),lpNum('lp_tenure',a.tenure))+
+   lpFg(lpT('Interest rate % per year','ब्याज दर % सालाना','ਵਿਆਜ ਦਰ % ਸਾਲਾਨਾ'),lpNum('lp_rate',a.rate))+
+   lpFg(lpT('Applicant category','आवेदक की श्रेणी','ਬਿਨੈਕਾਰ ਦੀ ਸ਼੍ਰੇਣੀ'),lpSel('lp_cat',a.cat,[['general',lpT('General','सामान्य','ਆਮ')],['woman',lpT('Woman','महिला','ਮਹਿਲਾ')],['scst',lpT('SC / ST','SC / ST','SC / ST')],['minority',lpT('Minority','अल्पसंख्यक','ਘੱਟ-ਗਿਣਤੀ')]]))+
+   lpFg(lpT('Area of the unit','इकाई का इलाका','ਇਕਾਈ ਦਾ ਇਲਾਕਾ'),lpSel('lp_area',a.area,[['urban',lpT('Town / city (urban)','शहर / कस्बा (शहरी)','ਸ਼ਹਿਰ / ਕਸਬਾ (ਸ਼ਹਿਰੀ)')],['rural',lpT('Village (rural)','गाँव (ग्रामीण)','ਪਿੰਡ (ਪੇਂਡੂ)')]]))+
+   lpFg(lpT('Starting a NEW business with this loan?','इस कर्ज़ से नया काम शुरू कर रहे हैं?','ਇਸ ਕਰਜ਼ੇ ਨਾਲ ਨਵਾਂ ਕੰਮ ਸ਼ੁਰੂ ਕਰ ਰਹੇ ਹੋ?'),lpSel('lp_newunit',a.newUnit,yn()))+
+   lpFg(lpT('Street vendor?','रेहड़ी-पटरी वाले हैं?','ਰੇਹੜੀ-ਪਟੜੀ ਵਾਲੇ ਹੋ?'),lpSel('lp_vendor',a.vendor,yn()))+
+   lpFg(lpT('Traditional artisan?','पारंपरिक कारीगर हैं?','ਪਰੰਪਰਾਗਤ ਕਾਰੀਗਰ ਹੋ?'),lpSel('lp_artisan',a.artisan,yn()))+
+   lpFg(lpT('Member of a Self Help Group (SHG)?','स्वयं सहायता समूह (SHG) के सदस्य हैं?','ਸਵੈ ਸਹਾਇਤਾ ਸਮੂਹ (SHG) ਦੇ ਮੈਂਬਰ ਹੋ?'),lpSel('lp_shg',a.shg,yn()))+
+   lpFg(lpT('Security you can offer (₹, 0 if none)','दे सकने वाली जमानत (₹, न हो तो 0)','ਦੇ ਸਕਣ ਵਾਲੀ ਜ਼ਮਾਨਤ (₹, ਨਾ ਹੋਵੇ ਤਾਂ 0)'),lpNum('lp_collateral',a.collateral))+
+   lpFg(lpT('Expected sales growth % next year','अगले साल बिक्री में अपेक्षित बढ़त %','ਅਗਲੇ ਸਾਲ ਵਿਕਰੀ ਵਿੱਚ ਉਮੀਦ ਵਾਧਾ %'),lpNum('lp_growth',a.growth))+
+   '<button onclick="lpFind()" style="width:100%;border:none;border-radius:12px;padding:14px;background:#1565C0;color:#fff;font-weight:800;font-size:15px;cursor:pointer">🎯 '+lpT('Find my schemes and check bank criteria','मेरे लिए योजनाएं खोजें और बैंक की शर्तें जाँचें','ਮੇਰੇ ਲਈ ਯੋਜਨਾਵਾਂ ਲੱਭੋ ਅਤੇ ਬੈਂਕ ਦੀਆਂ ਸ਼ਰਤਾਂ ਜਾਂਚੋ')+'</button>';
+  exModal('🎯 '+lpT('Loan scheme finder','कर्ज़ योजना खोजक','ਕਰਜ਼ਾ ਯੋਜਨਾ ਖੋਜਕ'),h);
+}
+function lpRead(){ var a=lpA(); if(!document.getElementById('lp_amount')) return a; var g=function(i){ var e=document.getElementById(i); return e?e.value:''; };
+  a.purpose=g('lp_purpose')||a.purpose; a.amount=Math.max(0,+g('lp_amount')||0); a.tenure=Math.max(1,+g('lp_tenure')||60); a.rate=+g('lp_rate')||11; a.cat=g('lp_cat')||'general'; a.area=g('lp_area')||'urban'; a.newUnit=g('lp_newunit')||'no'; a.vendor=g('lp_vendor')||'no'; a.artisan=g('lp_artisan')||'no'; a.shg=g('lp_shg')||'no'; a.collateral=+g('lp_collateral')||0; a.growth=+g('lp_growth')||0; sv(); return a; }
+function lpFind(){ var a=lpRead(); window._lpScheme=window._lpScheme||''; lpShow(a); }
+function lpShow(a){
+  var m=lpMetrics(a), list=lpSchemeList(a,m), pick=window._lpScheme||''; var cands=list.filter(function(s){ return s.st!=='bad'; });
+  if(!pick||!list.some(function(s){ return s.k===pick&&s.st!=='bad'; })) pick=cands.length?cands[0].k:'';
+  window._lpScheme=pick; var sc=list.filter(function(s){ return s.k===pick; })[0]||null, ch=lpChecks(a,m,sc), col={good:'#2E7D32',maybe:'#EF6C00',bad:'#C62828'}, ic={good:'✅',maybe:'🟡',bad:'⛔'};
+  var h='<div style="background:#E3F2FD;border-radius:10px;padding:9px;font-size:12.5px;margin-bottom:8px">'+lpT('Yearly sales','सालाना बिक्री','ਸਾਲਾਨਾ ਵਿਕਰੀ')+': <b>'+lpM(m.at.annual)+'</b> · '+lpT('Profit (yearly)','मुनाफ़ा (सालाना)','ਮੁਨਾਫ਼ਾ (ਸਾਲਾਨਾ)')+': <b>'+lpM(m.npA)+'</b> · DSCR: <b>'+(Math.round(m.dscr*100)/100)+'</b> · '+lpT('Loan wanted','माँगा कर्ज़','ਮੰਗਿਆ ਕਰਜ਼ਾ')+': <b>'+lpM(m.amt)+'</b></div>';
+  h+='<div style="font-weight:800;margin:6px 0">'+lpT('1. Schemes for you','1. आपके लिए योजनाएं','1. ਤੁਹਾਡੇ ਲਈ ਯੋਜਨਾਵਾਂ')+'</div>';
+  list.forEach(function(s){ h+='<div style="padding:8px 0;border-bottom:1px solid #eee"><div style="font-weight:800;font-size:13px;color:'+col[s.st]+'">'+ic[s.st]+' '+esc(s.name)+'</div><div style="font-size:12px;color:#455A64;margin-left:22px">'+s.why+'</div></div>'; });
+  h+='<div style="font-weight:800;margin:12px 0 6px">'+lpT('2. Bank criteria check','2. बैंक की शर्तों की जाँच','2. ਬੈਂਕ ਦੀਆਂ ਸ਼ਰਤਾਂ ਦੀ ਜਾਂਚ')+'</div>';
+  if(cands.length) h+=lpFg(lpT('Scheme for the file','फ़ाइल के लिए योजना','ਫ਼ਾਈਲ ਲਈ ਯੋਜਨਾ'),'<select id="lp_scheme" onchange="window._lpScheme=this.value;lpShow(lpA())" style="width:100%;padding:9px;border:1px solid #BBDEFB;border-radius:8px;box-sizing:border-box">'+cands.map(function(s){ return '<option value="'+s.k+'"'+(s.k===pick?' selected':'')+'>'+esc(s.name)+'</option>'; }).join('')+'</select>');
+  else h+='<div style="padding:8px;background:#FFEBEE;border-radius:8px;font-size:12.5px;margin-bottom:6px">'+lpT('No scheme fits these answers. Change amount or answers above.','इन उत्तरों से कोई योजना मेल नहीं खाती। रकम या उत्तर बदलें।','ਇਨ੍ਹਾਂ ਉੱਤਰਾਂ ਨਾਲ ਕੋਈ ਯੋਜਨਾ ਮੇਲ ਨਹੀਂ ਖਾਂਦੀ। ਰਕਮ ਜਾਂ ਉੱਤਰ ਬਦਲੋ।')+'</div>';
+  ch.crit.forEach(function(c){ h+='<div style="padding:6px 0;border-bottom:1px solid #eee;font-size:12.5px"><b style="color:'+(c.ok?'#2E7D32':'#C62828')+'">'+(c.ok?'✅':'❌')+'</b> '+esc(c.txt)+(c.ok?'':'<div style="margin-left:22px;color:#C62828">👉 '+esc(c.fix)+(c.page?' <button onclick="var m=document.getElementById(\'ex_modal\');if(m)m.remove();go(\''+c.page+'\')" style="border:none;border-radius:8px;padding:5px 10px;background:#C62828;color:#fff;font-weight:700;font-size:11.5px;cursor:pointer">'+lpT('Fix now','अभी ठीक करें','ਹੁਣੇ ਠੀਕ ਕਰੋ')+'</button>':'')+'</div>')+'</div>'; });
+  h+='<div style="font-weight:700;margin:10px 0 4px;font-size:12.5px;color:#455A64">'+lpT('Good to have (does not block the file)','अच्छा हो अगर हो (फ़ाइल नहीं रोकता)','ਹੋਵੇ ਤਾਂ ਚੰਗਾ (ਫ਼ਾਈਲ ਨਹੀਂ ਰੋਕਦਾ)')+'</div>';
+  ch.warn.forEach(function(c){ h+='<div style="padding:4px 0;font-size:12px;color:#455A64">'+(c.ok?'✅':'🟡')+' '+esc(c.txt)+'</div>'; });
+  if(ch.pass&&sc) h+='<button onclick="lpMake()" style="width:100%;margin-top:12px;border:none;border-radius:12px;padding:14px;background:#2E7D32;color:#fff;font-weight:800;font-size:15px;cursor:pointer">🏦 '+lpT('All required checks passed — make the bank-ready file','सभी ज़रूरी जाँच पास — बैंक के लिए तैयार फ़ाइल बनाएं','ਸਾਰੀਆਂ ਲੋੜੀਂਦੀਆਂ ਜਾਂਚਾਂ ਪਾਸ — ਬੈਂਕ ਲਈ ਤਿਆਰ ਫ਼ਾਈਲ ਬਣਾਓ')+'</button>';
+  else h+='<div style="margin-top:12px;padding:10px;background:#FFF3E0;border-radius:10px;font-size:12.5px;color:#BF360C">⛔ '+lpT('The bank-ready file is made only after every required check is ✅. Fix the red items above, then come back.','बैंक के लिए तैयार फ़ाइल तभी बनती है जब हर ज़रूरी जाँच ✅ हो। ऊपर लाल बातें ठीक करें, फिर लौटें।','ਬੈਂਕ ਲਈ ਤਿਆਰ ਫ਼ਾਈਲ ਤਦ ਹੀ ਬਣਦੀ ਹੈ ਜਦ ਹਰ ਲੋੜੀਂਦੀ ਜਾਂਚ ✅ ਹੋਵੇ। ਉੱਪਰ ਲਾਲ ਗੱਲਾਂ ਠੀਕ ਕਰੋ, ਫਿਰ ਮੁੜੋ।')+'</div><button onclick="lpGap()" style="width:100%;margin-top:8px;border:none;border-radius:10px;padding:11px;background:#EF6C00;color:#fff;font-weight:700;cursor:pointer">📋 '+lpT('Download the to-do list (gap report)','सुधार सूची (गैप रिपोर्ट) डाउनलोड करें','ਸੁਧਾਰ ਸੂਚੀ (ਗੈਪ ਰਿਪੋਰਟ) ਡਾਊਨਲੋਡ ਕਰੋ')+'</button>';
+  exModal('🎯 '+lpT('Schemes and bank check','योजनाएं और बैंक जाँच','ਯੋਜਨਾਵਾਂ ਅਤੇ ਬੈਂਕ ਜਾਂਚ'),h);
+}
+function lpDownload(name,html,mime){ try{ var bl=new Blob([html],{type:mime||'text/html'}), u=URL.createObjectURL(bl), el=document.createElement('a'); el.href=u; el.download=name; document.body.appendChild(el); el.click(); setTimeout(function(){ document.body.removeChild(el); URL.revokeObjectURL(u); },600); }catch(e){ toast('Download failed: '+e.message,'e'); } }
+function lpCss(){ return '<style>body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;padding:22px;font-size:13px;line-height:1.45}h1{font-size:20px;margin:0 0 2px}h2{font-size:14px;background:#0D47A1;color:#fff;padding:5px 8px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:4px 0}td,th{border:1px solid #999;padding:5px 7px;text-align:left;vertical-align:top}th{background:#E3F2FD}.r{text-align:right}.ok{color:#1B5E20;font-weight:700}.no{color:#B71C1C;font-weight:700}.small{font-size:11px;color:#555}.box{border:1px solid #999;padding:8px;margin:6px 0}@media print{h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}.noprint{display:none}}</style>'; }
+function lpGap(){
+  var a=lpRead(), m=lpMetrics(a), list=lpSchemeList(a,m), pick=window._lpScheme||'', sc=list.filter(function(s){ return s.k===pick; })[0]||list.filter(function(s){ return s.st!=='bad'; })[0]||null, ch=lpChecks(a,m,sc), p=D.profile||{};
+  var rows=ch.crit.concat(ch.warn.map(function(w){ w.warn=1; return w; })).map(function(c){ return '<tr><td class="'+(c.ok?'ok':'no')+'">'+(c.ok?'OK':(c.warn?'Improve':'FIX'))+'</td><td>'+esc(c.txt)+'</td><td>'+esc(c.fix||'')+'</td></tr>'; }).join('');
+  var html='<!doctype html><html><head><meta charset="utf-8"><title>Loan readiness to-do list</title>'+lpCss()+'</head><body><h1>Loan readiness — to-do list</h1><div class="small">'+esc(p.businessName||'')+' · '+td()+' · Prepared from the owner\'s books in ME Khata</div><table><tr><th>Status</th><th>Check</th><th>What to do</th></tr>'+rows+'</table><p class="small">Indicative only. Not a bank sanction.</p></body></html>';
+  lpDownload('Loan-readiness-todo-'+td()+'.html',html);
+}
+function lpMake(){
+  var a=lpRead(), m=lpMetrics(a), list=lpSchemeList(a,m), pick=window._lpScheme||'', sc=list.filter(function(s){ return s.k===pick; })[0]; if(!sc||sc.st==='bad'){ toast('Choose a scheme that fits','e'); return; }
+  var ch=lpChecks(a,m,sc); if(!ch.pass){ toast('Fix the red items first','e'); lpShow(a); return; }
+  var p=D.profile||{}, f=m.f, bs=m.bs, t=td(), esc2=esc, nu=a.newUnit==='yes', g=(+a.growth||0)/100;
+  var row=function(k,v){ return '<tr><th style="width:38%">'+k+'</th><td>'+v+'</td></tr>'; };
+  var months={}, i, d; for(i=11;i>=0;i--){ d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-i); months[d.toISOString().slice(0,7)]=0; }
+  (D.sales||[]).forEach(function(s){ var k=(s.date||'').slice(0,7); if(k in months) months[k]+=(+s.totalAmount||0); });
+  var cust={},cT=0; (D.sales||[]).forEach(function(s){ var n=(s.customer||'').trim(); if(!n||isWalkinName(n)) return; var v=+s.totalAmount||0; cust[n]=(cust[n]||0)+v; cT+=v; });
+  var sup={},sT=0; (D.purchases||[]).forEach(function(s){ var n=(s.supplierName||'').trim(); if(!n) return; var v=(+s.totalAmount||+s.amount||+s.total||0); sup[n]=(sup[n]||0)+v; sT+=v; });
+  var top=function(o,T){ return Object.keys(o).sort(function(x,y){ return o[y]-o[x]; }).slice(0,5).map(function(n){ return '<tr><td>'+esc2(n)+'</td><td class="r">'+lpM(o[n])+'</td><td class="r">'+(T>0?Math.round(o[n]/T*100):0)+'%</td></tr>'; }).join('')||'<tr><td colspan="3" class="small">No named parties yet</td></tr>'; };
+  var sales0=m.at.annual, np0=m.npA, mar=sales0>0?np0/sales0:0, py='';
+  for(i=1;i<=3;i++){ var s1=sales0*Math.pow(1+g,i), n1=s1*mar, y=m.sch.yrs[i-1]||{prin:0,int:0}, ds1=m.exPrin+m.exInt+y.prin+y.int+(i===1?m.wcInt:m.wcInt), c1=n1+m.dep+m.exInt; py+='<tr><td>Year '+i+'</td><td class="r">'+lpM(s1)+'</td><td class="r">'+lpM(n1)+'</td><td class="r">'+lpM(ds1)+'</td><td class="r">'+(ds1>0?(Math.round(c1/ds1*100)/100):'-')+'</td></tr>'; }
+  var sched=m.sch.yrs.map(function(y){ return '<tr><td>Year '+y.y+'</td><td class="r">'+lpM(y.prin)+'</td><td class="r">'+lpM(y.int)+'</td><td class="r">'+lpM(y.bal)+'</td></tr>'; }).join('');
+  var loans=(D.loans||[]).map(function(l){ return '<tr><td>'+esc2(l.lender||'')+'</td><td>'+esc2(l.loanType||'')+'</td><td class="r">'+lpM(l.sanctionedAmount)+'</td><td class="r">'+lpM(l.outstandingBalance)+'</td><td class="r">'+(l.rate||0)+'%</td><td class="r">'+lpM(l.emi)+'</td></tr>'; }).join('')||'<tr><td colspan="6" class="small">No existing loans recorded</td></tr>';
+  var banks=(D.bankAccounts||[]).map(function(b){ return '<tr><td>'+esc2(b.bankName||b.name||'')+'</td><td>'+esc2(b.accountNumber||b.accNo||'')+'</td><td>'+esc2(b.ifsc||'')+'</td><td>'+esc2(b.branch||'')+'</td></tr>'; }).join('')||'<tr><td colspan="4" class="small">—</td></tr>';
+  var emiTxt=m.term?lpM(m.sch.emi)+' per month':'—';
+  var docs=sc.docs.map(function(x){ return '<li>☐ '+esc2(x)+'</li>'; }).join('');
+  var rat=function(n,v,b,ok){ return '<tr><td>'+n+'</td><td class="r">'+v+'</td><td>'+b+'</td><td class="'+(ok?'ok':'no')+'">'+(ok?'Meets':'Below norm')+'</td></tr>'; };
+  var html='<!doctype html><html><head><meta charset="utf-8"><title>Loan proposal — '+esc2(p.businessName||'')+'</title>'+lpCss()+'</head><body>'+
+   '<div class="noprint" style="margin-bottom:10px"><button onclick="window.print()" style="padding:10px 16px;font-weight:700">🖨 Print / Save as PDF</button></div>'+
+   '<h1>Loan Proposal Pack</h1><div class="small">Prepared '+t+' from the owner\'s own books in ME Khata · Scheme: '+esc2(sc.name)+'</div>'+
+   '<h2>1. Application</h2><div class="box">To,<br>The Branch Manager,<br>________________ Bank, ________________ Branch<br><br>Subject: Application for '+esc2(sc.name)+' — '+lpM(a.amount)+'<br><br>Respected Sir / Madam,<br>I, '+esc2(p.ownerName||'')+', proprietor / owner of '+esc2(p.businessName||'')+', request you to kindly sanction a loan of <b>'+lpM(a.amount)+'</b> for '+(a.purpose==='wc'?'working capital':a.purpose==='term'?'a term loan (machinery / premises / vehicle)':'working capital and a term loan')+'. The business details, financials and supporting checklist are given below. I will provide any further document the bank needs.<br><br>Yours faithfully,<br><br>Signature: ______________ &nbsp; Date: '+t+'</div>'+
+   '<h2>2. Applicant and business</h2><table>'+row('Business name',esc2(p.businessName||''))+row('Owner / authorised person',esc2(p.ownerName||''))+row('Constitution',esc2(p.constitution||''))+row('Nature of business',esc2(p.businessType||'')+(p.natureOfBusiness?' ('+esc2(p.natureOfBusiness)+')':''))+row('Address',esc2(p.address||''))+row('Mobile / Email',esc2(p.mobile||'')+' / '+esc2(p.email||''))+row('PAN',esc2(p.pan||''))+row('Udyam registration',esc2(p.udyam||''))+row('GSTIN',esc2(p.gst||'Not registered'))+row('Business started',esc2(p.commencementDate||'')+' ('+(Math.round(m.vintage*10)/10)+' years)')+row('Applicant category / area',esc2(a.cat)+' / '+esc2(a.area))+'</table>'+
+   '<h2>3. Loan requirement and repayment</h2><table>'+row('Scheme',esc2(sc.name))+row('Loan amount',lpM(a.amount))+row('Purpose',a.purpose==='wc'?'Working capital (CC / OD)':a.purpose==='term'?'Term loan':'Working capital and term loan')+row('Assumed interest rate',a.rate+'% per year')+row('Term loan tenure / EMI',(m.term?a.tenure+' months':'—')+' / '+emiTxt)+row('Security offered',a.collateral>0?lpM(a.collateral):'None (collateral-free / CGTMSE requested)')+(m.wc?row('Working-capital limit basis','Turnover method: 25% of next-year sales '+lpM(m.wcLimit)+', bank finance about '+lpM(m.wcElig)+', margin 5%'):'')+'</table>'+
+   (m.term?'<table><tr><th>Term-loan year</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Balance</th></tr>'+sched+'</table>':'')+
+   '<h2>4. Financial position (this financial year, yearly figures are annualised)</h2><table>'+row('Sales to date / annualised',lpM(f.ts)+' / '+lpM(m.at.annual))+row('Gross profit',lpM(f.gp))+row('Total expenses',lpM(f.te))+row('Net profit to date / annualised',lpM(f.np)+' / '+lpM(m.npA))+row('Depreciation (estimated)',lpM(m.dep))+row('Owner capital',lpM(f.cap))+row('Stock',lpM(f.cs))+row('Debtors',lpM(f.dr))+row('Creditors',lpM(f.cr))+row('Cash + bank',lpM((+f.cb||0)+(+f.bb||0)))+row('Total assets / liabilities + capital',lpM(bs.totalAssets)+' / '+lpM(bs.totalLiab))+'</table>'+
+   '<h2>5. Ratios</h2><table><tr><th>Ratio</th><th class="r">Value</th><th>Usual bank norm</th><th></th></tr>'+rat('Current ratio',(Math.round(m.cr*100)/100),'1.17 – 1.33 or more',m.cr>=1.17)+rat('Debt service coverage (DSCR)',(Math.round(m.dscr*100)/100),'1.25 or more',m.dscr>=1.25)+rat('Total debts ÷ own capital (after loan)',(Math.round(m.tolTnw*100)/100),'3 or less',m.tolTnw<=3)+rat('Net profit margin',(Math.round(mar*1000)/10)+'%','Positive',mar>=0)+rat('Debtor days',f.ts>0?Math.round(f.dr/f.ts*365):0,'60 or less',(f.ts>0?f.dr/f.ts*365:0)<=60)+'</table>'+
+   '<h2>6. Projection for 3 years (sales growth '+a.growth+'% a year, same profit margin)</h2><table><tr><th></th><th class="r">Sales</th><th class="r">Net profit</th><th class="r">Debt service</th><th class="r">DSCR</th></tr>'+py+'</table><div class="small">Projection is an estimate based on the owner\'s assumptions and past records.</div>'+
+   '<h2>7. Last 12 months sales</h2><table><tr>'+Object.keys(months).map(function(k){ return '<th class="r">'+k+'</th>'; }).join('')+'</tr><tr>'+Object.keys(months).map(function(k){ return '<td class="r">'+Math.round(months[k]).toLocaleString('en-IN')+'</td>'; }).join('')+'</tr></table>'+
+   '<table style="width:49%;float:left"><tr><th>Top customers</th><th class="r">Sales</th><th class="r">Share</th></tr>'+top(cust,cT)+'</table><table style="width:49%;float:right"><tr><th>Top suppliers</th><th class="r">Purchases</th><th class="r">Share</th></tr>'+top(sup,sT)+'</table><div style="clear:both"></div>'+
+   '<h2>8. Existing loans and bank accounts</h2><table><tr><th>Lender</th><th>Type</th><th class="r">Sanctioned</th><th class="r">Outstanding</th><th class="r">Rate</th><th class="r">EMI</th></tr>'+loans+'</table><table><tr><th>Bank</th><th>Account no.</th><th>IFSC</th><th>Branch</th></tr>'+banks+'</table>'+
+   '<h2>9. Scheme note</h2><div class="box">'+sc.why+'</div>'+
+   '<h2>10. Documents to attach</h2><ul style="list-style:none;padding-left:4px">'+docs+'</ul>'+
+   '<h2>11. Declaration</h2><div class="box">I declare that the information in this pack is correct to the best of my knowledge and is taken from my own books of account. I am aware that the figures are unaudited and the bank may verify them.<br><br>Signature: ______________________ &nbsp; Name: '+esc2(p.ownerName||'')+' &nbsp; Date: '+t+'</div>'+
+   '<p class="small">Generated by ME Khata. Indicative document prepared from the owner\'s records; it is not a bank sanction, credit rating or audited statement. Scheme rules change — confirm with the bank or scheme portal.</p></body></html>';
+  var csv='Item,Value\nBusiness,"'+(p.businessName||'').replace(/"/g,'""')+'"\nScheme,"'+sc.name+'"\nLoan amount,'+a.amount+'\nAnnual sales,'+Math.round(m.at.annual)+'\nAnnual net profit,'+Math.round(m.npA)+'\nCapital,'+Math.round(f.cap)+'\nDSCR,'+(Math.round(m.dscr*100)/100)+'\nCurrent ratio,'+(Math.round(m.cr*100)/100)+'\nDebt/Capital,'+(Math.round(m.tolTnw*100)/100)+'\n';
+  window._lpHtml=html; window._lpCsv=csv; window._lpName=(p.businessName||'Business').replace(/[^A-Za-z0-9]+/g,'-');
+  try{ D.loanPack.last={date:t,scheme:sc.name,amount:a.amount}; sv(); exLog('Bank file made / बैंक फ़ाइल बनी',sc.name,a.amount); }catch(e){}
+  exModal('🏦 '+lpT('Bank-ready file is ready','बैंक के लिए फ़ाइल तैयार है','ਬੈਂਕ ਲਈ ਫ਼ਾਈਲ ਤਿਆਰ ਹੈ'),'<div style="padding:8px;background:#E8F5E9;border-radius:10px;font-size:13px;margin-bottom:10px">✅ '+lpT('All required bank checks passed for','सभी ज़रूरी बैंक जाँच पास हुईं —','ਸਾਰੀਆਂ ਲੋੜੀਂਦੀਆਂ ਬੈਂਕ ਜਾਂਚਾਂ ਪਾਸ ਹੋਈਆਂ —')+' <b>'+esc(sc.name)+'</b></div>'+
+   '<button onclick="lpOpen()" style="width:100%;border:none;border-radius:12px;padding:14px;background:#1565C0;color:#fff;font-weight:800;font-size:15px;margin-bottom:8px;cursor:pointer">🖨 '+lpT('Open, print or save as PDF','खोलें, प्रिंट करें या PDF बनाएं','ਖੋਲ੍ਹੋ, ਪ੍ਰਿੰਟ ਕਰੋ ਜਾਂ PDF ਬਣਾਓ')+'</button>'+
+   '<button onclick="lpDownload(\'Loan-Proposal-\'+window._lpName+\'-\'+td()+\'.html\',window._lpHtml)" style="width:100%;border:none;border-radius:12px;padding:14px;background:#00695C;color:#fff;font-weight:800;font-size:15px;margin-bottom:8px;cursor:pointer">⬇ '+lpT('Download file (.html)','फ़ाइल डाउनलोड करें (.html)','ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ ਕਰੋ (.html)')+'</button>'+
+   '<button onclick="lpDownload(\'Loan-Key-Figures-\'+window._lpName+\'-\'+td()+\'.csv\',window._lpCsv,\'text/csv\')" style="width:100%;border:none;border-radius:12px;padding:12px;background:#455A64;color:#fff;font-weight:700;margin-bottom:8px;cursor:pointer">⬇ '+lpT('Key figures (.csv for Excel)','मुख्य आँकड़े (.csv, Excel के लिए)','ਮੁੱਖ ਅੰਕੜੇ (.csv, Excel ਲਈ)')+'</button>'+
+   '<div style="font-size:11.5px;color:#546E7A">'+lpT('Take the printed file with the documents listed inside (KYC, Udyam, GST, ITR, bank statements).','छपी फ़ाइल के साथ अंदर लिखे दस्तावेज़ (KYC, Udyam, GST, ITR, बैंक स्टेटमेंट) ले जाएं।','ਛਪੀ ਫ਼ਾਈਲ ਨਾਲ ਅੰਦਰ ਲਿਖੇ ਦਸਤਾਵੇਜ਼ (KYC, Udyam, GST, ITR, ਬੈਂਕ ਸਟੇਟਮੈਂਟ) ਲੈ ਜਾਓ।')+'</div>');
+}
+function lpOpen(){ var w=window.open('','_blank'); if(!w){ toast('Allow pop-ups, or use Download','e'); return; } w.document.write(window._lpHtml); w.document.close(); }
 function speakRobust(text, hi, onStart, onError){
   try{
     window.speechSynthesis.cancel();
@@ -4177,6 +4604,12 @@ function analyseStockTurnover(){
 
 function smartAIAnswer(question){
   var q=question.toLowerCase();
+  if(/bank file|bank ready|bank-ready|loan file|loan proposal|scheme finder|eligib|standup|stand-up|svanidhi|vishwakarma|pmegp|mudra|cgtmse|yojana|yojna|loan kaise|karz|kitna loan/.test(q)){
+    return '<b>🎯 Yojana khojak aur bank-ready file</b><br>1) Dashboard par <b>Yojanaein / Schemes</b> dabayein.<br>2) Loan ka maksad, rakam, mahine, byaj, shreni (mahila/SC-ST), gaon ya shahar, naya ya chalu kaam bharein.<br>3) <b>Find my schemes</b> dabayein — har yojana par ✅ fit, 🟡 shayad, ⛔ nahin, aur wajah milti hai (Mudra, PMEGP, Stand-Up India, SVANidhi, Vishwakarma, DAY-NRLM SHG, CGTMSE, bank CC/term loan).<br>4) Niche bank ki sharton ki jaanch hoti hai: profile/PAN/Udyam, hisaab balanced, 3 mahine ki entries, ghata nahin, DSCR 1.25+. Jab <b>sabhi zaroori jaanch ✅</b> ho tabhi <b>bank-ready file</b> banti hai (print/PDF, .html, .csv). Warna lal baatein ठीक karne ki list aur <b>Fix now</b> button milte hain.<br><i>Niyam yaad se hain — bank ya portal se pakka karein.</i>';
+  }
+  if(/field guide|voice guide|bolkar|bol kar|speak|awaaz|awaz|big text|bade akshar|bada text|bade button|hindi|punjabi/.test(q)&&/guide|bolkar|awaaz|awaz|big|bade|bada|speak|batao/.test(q)){
+    return '<b>🔊 Har column ka guide, awaaz aur bade akshar</b><br>• Har khane ke neeche peela box batata hai kya likhna hai, example, aur ✅ bhara / ⬜ khaali. 🔊 dabayein to bolkar batata hai; khana bharne par bolkar dohrata bhi hai.<br>• <b>Read this form</b> poore form ka haal bolta hai: kya bhara, kya baaki.<br>• Bhasha: English / हिन्दी / ਪੰਜਾਬੀ ke button. Punjabi awaaz phone mein na ho to Hindi mein bolega (Settings › Text-to-speech mein Punjabi laga lein).<br>• <b>🔠 Bade akshar</b> button (neeche) — bade, aur aur bade, phir normal. <b>Voice guide ON/OFF</b> button se awaaz band/chalu.';
+  }
   if(/scheme|mudra|cgtmse|pmegp|trust score|practice mode|owner summary|text size|bade akshar|tips|suggestion|sujhav|ask my books|bahi se puch/.test(q)){
     return '<b>🧠 Today card ke naye saadhan</b><br>• <b>Ask my books</b> — poochhein "Ramesh ka kitna udhaar baaki?", "is mahine chawal par munafa", "aaj ki bikri"; jawab aapki apni entries se milta hai aur bolkar sunaya jata hai.<br>• <b>Schemes</b> — Mudra, CGTMSE, working-capital limit ka andaza (niyam badalte hain, bank se pakka karein).<br>• <b>Tips</b> — ghatta margin, na bikne wala maal, ek grahak par nirbharta, badhta kharcha.<br>• <b>Credit limit</b> — har grahak ka trust score aur suggested limit.<br>• <b>Owner WhatsApp</b> — din ka saransh; <b>Text size</b> — bade akshar; <b>Practice mode</b> (Mfg/Trading/Service) — nakli data par seekhein, asli data wapas aa jata hai.';
   }
@@ -10549,10 +10982,10 @@ function pgAna(){
     var best=itemList[0], worst=itemList[itemList.length-1];
     var profitable=itemList.filter(function(it){return it.np>0;});
     var insight='<div style="margin-top:10px;font-size:11px;color:#37474F;line-height:1.7">';
-    insight+='<b>📌 Method:</b> Other expenses (₹'+fc(Math.round(totalExp))+') apportioned by sales value proportion.<br>';
+    insight+='<b>📌 Method:</b> Other expenses ('+fc(Math.round(totalExp))+') apportioned by sales value proportion.<br>';
     if(itemList.length>1){
-      insight+='🏆 <b>Most Profitable:</b> '+esc(best.name)+' — NP ₹'+fc(Math.round(best.np))+' ('+best.npPct.toFixed(1)+'%)<br>';
-      if(worst.np<0) insight+='⚠️ <b>Loss-making:</b> '+esc(worst.name)+' — Loss ₹'+fc(Math.round(Math.abs(worst.np)))+'<br>';
+      insight+='🏆 <b>Most Profitable:</b> '+esc(best.name)+' — NP '+fc(Math.round(best.np))+' ('+best.npPct.toFixed(1)+'%)<br>';
+      if(worst.np<0) insight+='⚠️ <b>Loss-making:</b> '+esc(worst.name)+' — Loss '+fc(Math.round(Math.abs(worst.np)))+'<br>';
       insight+='✅ <b>'+profitable.length+' of '+itemList.length+' items</b> are profitable after expense apportionment.<br>';
     }
     insight+='<span style="font-size:10px;color:#90A4AE">To improve NP%: increase selling price, reduce COGS, or reduce overheads.</span>';
@@ -15618,6 +16051,8 @@ function pgHelp(){
       '<p><b>Ask my books / Schemes / Tips / Practice:</b> on the Dashboard Today card, <i>Ask my books</i> answers questions such as "how much does Ramesh owe" or "this month profit on rice" from your own entries (typed or spoken). <i>Schemes</i> gives an indicative Mudra / CGTMSE / working-capital match (rules change; confirm with your bank). <i>Tips</i> lists weekly warnings. <i>Credit limit</i> shows a trust score and suggested limit per customer. The card also warns about GSTR-1/3B due dates and the GST registration limit. <i>Owner WhatsApp</i> sends the day summary, <i>Text size</i> enlarges letters, and <i>Practice mode</i> (Mfg, Trading, Service) lets you learn on sample data; your real data returns on exit.</p>' +
       '<p><b>Speak instead of typing:</b> every name, item and amount box has a 🎤 button. The blue chip at the bottom left switches English / Hindi / Punjabi. Voice needs the app opened from its web address in Chrome with microphone allowed. Fractions: type 500 and choose Gram under Quantity and the app fills 0.5 Kg by itself.</p>' +
       '<p><b>Bill photo:</b> on Purchase / Expense tap <i>Scan bill photo</i>, then <i>Read bill</i> (first use needs internet to download the reader). Check the party, date, GSTIN, invoice no., total and GST it finds, tap <i>Fill the form</i>, correct and Save. <i>Keep photo as proof</i> is OFF by default, so the photo is deleted when you save; if ticked, a small copy stays on this phone only. Dashboard → <i>Bill photos</i> lets you view or delete photos (one, or all older than 3 / 6 / 12 months). Deleting an entry deletes its photo. Keep original paper bills as the law requires.</p>' +
+      '<p><b>Schemes and bank-ready file:</b> Dashboard › <i>Schemes</i>. Answer a few questions; the app shows which scheme fits (Mudra, PMEGP, Stand-Up India, SVANidhi, Vishwakarma, SHG linkage, CGTMSE, bank CC/term loan) and checks bank criteria. Only when all required checks pass does it make a printable bank file (HTML/PDF + CSV); otherwise it lists what to fix.</p>'+
+      '<p><b>Field guide, voice and big text:</b> a yellow note under every box says what to write; 🔊 reads it aloud and repeats what you filled. Buttons at the bottom switch English / हिन्दी / ਪੰਜਾਬੀ, Voice guide ON/OFF and 🔠 big text.</p>'+
       '<p><b>Staff mode, history, expiry, secure backup, UPI QR:</b> under the Today card. <i>Staff mode</i> (set your owner PIN first) lets staff only sell, use the daily register, see stock, udhaar and returns; only the owner PIN exits. <i>History</i> shows who added, edited or deleted what. Fill <i>Expiry date</i> on a purchase and the <i>Expiry</i> button lists stock earliest-first. <i>Secure backup</i> makes a password-locked .mekenc file (forget the password and nobody can open it). Bills show a UPI QR for the amount due once a UPI ID is saved in your bank account.</p>' +
       '<p><b>Today card (Dashboard):</b> sales, cash, bank, to-receive, to-pay and low stock at a glance; <i>Speak summary</i> reads it aloud; <i>Voice sale</i> fills a sale from speech (you confirm before saving); <i>Who to call</i> lists customers to chase with Call/WhatsApp; <i>Credit limit</i> warns before a credit sale crosses a customer\'s limit; <i>Loan Readiness</i> gives a score out of 100 with fixes and a printable page for the bank.</p>' +
       '<p><b>Proprietor or Partners:</b> In Profile choose Business Type and Constitution first. Sole Proprietorship/Individual needs no partner list (money taken out is Drawings). Partnership, LLP, Private Limited or SHG shows the partner section: add every partner with role, share % and PAN. In Capital, pick the partner in <i>Introduced By</i>; in Drawings pick the partner who withdraws. Partner-wise totals update automatically.</p>' +
@@ -18470,7 +18905,7 @@ function pgLoanAssess() {
     h += card('Projected Cash Flow Statement (Indirect Method)', cfsTable+
       '<div class="al ali" style="margin-top:8px;font-size:11px">'+
       '<b>Assumptions used:</b> Stock '+stockDays+' days | Debtors '+debtorDays+' days | Creditors '+creditorDays+' days | '+
-      'Dep on new assets: '+fc(newFADep)+'/yr | TL EMI principal: ₹'+fc(tl_prin_y1)+'/yr (Y1), ₹'+fc(tl_prin_y2)+'/yr (Y2).<br>'+
+      'Dep on new assets: '+fc(newFADep)+'/yr | TL EMI principal: '+fc(tl_prin_y1)+'/yr (Y1), '+fc(tl_prin_y2)+'/yr (Y2).<br>'+
       'Positive = cash inflow &nbsp;|&nbsp; (Negative) = cash outflow.</div>'+
       '<div style="text-align:right;margin-top:8px">'+btn('🖨 Print Projected CFS','window.print()','#546E7A')+'</div>'
     );
@@ -21920,7 +22355,7 @@ function pgCFS() {
   var tally = Math.abs(netChange + openCash - closCash) < 2;
   h += '<div style="padding:8px;background:'+(tally?'#E8F5E9':'#FFEBEE')+';text-align:center;font-weight:700;font-size:12px;color:'+(tally?'#2E7D32':'#C62828')+'">'+
     (tally ? '✅ Cash Flow Statement tallies with Balance Sheet!' :
-             '⚠️ Difference of ₹'+fc(Math.abs(netChange+openCash-closCash))+' — check opening balances in Trial Balance')+
+             '⚠️ Difference of '+fc(Math.abs(netChange+openCash-closCash))+' — check opening balances in Trial Balance')+
   '</div>';
   h += '</div>';
 
@@ -22495,9 +22930,9 @@ function pgIncomeTax() {
         '</div>'+
       '</div>'+
       '<div class="al '+(saving>0?'als':saving===0?'ali':'alw')+'" style="font-size:13px">'+
-        (saving>0?'Old Regime saves ₹'+fc(saving)+'. Opt for Old Regime while filing ITR.':
+        (saving>0?'Old Regime saves '+fc(saving)+'. Opt for Old Regime while filing ITR.':
          saving===0?'Both regimes give same tax.':
-         'New Regime saves ₹'+fc(-saving)+'. New Regime is better — no need to opt out.')+
+         'New Regime saves '+fc(-saving)+'. New Regime is better — no need to opt out.')+
       '</div>'
     );
 
@@ -22571,8 +23006,8 @@ function pgIncomeTax() {
     var c80 = (+(it.d_lic||0))+(+(it.d_ppf||0))+(+(it.d_nsc||0))+(+(it.d_tuition||0))+(+(it.d_hlprin||0))+(+(it.d_nps80c||0));
     var c80capped = Math.min(c80, 150000);
     if(c80 > 0){
-      h += '<div class="al '+(c80>150000?'alw':'als')+'">80C total entered: ₹'+fc(c80)+
-        (c80>150000?' — capped at ₹1,50,000 (excess ₹'+fc(c80-150000)+' ignored)':' — within limit ✅')+'</div>';
+      h += '<div class="al '+(c80>150000?'alw':'als')+'">80C total entered: '+fc(c80)+
+        (c80>150000?' — capped at ₹1,50,000 (excess '+fc(c80-150000)+' ignored)':' — within limit ✅')+'</div>';
     }
     return h;
   }
@@ -22614,8 +23049,8 @@ function pgIncomeTax() {
         '<td style="text-align:right;padding:5px 8px">'+( new_t.gti>0?(new_t.total/new_t.gti*100).toFixed(1):0)+'%</td></tr>'+
       '</tbody></table></div>'+
       '<div class="al '+(old_t.total>new_t.total?'als':'alw')+'" style="margin-top:8px;font-size:13px;font-weight:700">'+
-        (old_t.total>new_t.total?'✅ New Regime is better — saves ₹'+fc(old_t.total-new_t.total)+' over Old Regime':
-         old_t.total<new_t.total?'✅ Old Regime is better — saves ₹'+fc(new_t.total-old_t.total)+' over New Regime':
+        (old_t.total>new_t.total?'✅ New Regime is better — saves '+fc(old_t.total-new_t.total)+' over Old Regime':
+         old_t.total<new_t.total?'✅ Old Regime is better — saves '+fc(new_t.total-old_t.total)+' over New Regime':
          'Both regimes give equal tax')+
       '</div>'+
       (section44.applicable?'<div class="al ali" style="margin-top:8px">'+section44.note+'</div>':'')+
@@ -22639,7 +23074,7 @@ function pgIncomeTax() {
     );
 
     if(net_tax < 10000){
-      h += '<div class="al als">✅ Net tax liability is ₹'+fc(net_tax)+' — below ₹10,000. No advance tax required.</div>';
+      h += '<div class="al als">✅ Net tax liability is '+fc(net_tax)+' — below ₹10,000. No advance tax required.</div>';
     } else {
       var ay = it.ay || '2025-26';
       var fy = 'FY '+(+ay.split('-')[0]-1)+'-'+ay.split('-')[1];
@@ -22786,11 +23221,11 @@ function computePresumptiveTax(it) {
   if(section==='44ad'){
     var deemed=Math.round(annSales*0.08);
     return {applicable:true,turnover:annSales,deemed:deemed,
-      note:'Sec 44AD: Annualized turnover ₹'+fc(annSales)+' × 8% = Deemed Profit ₹'+fc(deemed)+'. No separate expense deduction allowed.'};
+      note:'Sec 44AD: Annualized turnover '+fc(annSales)+' × 8% = Deemed Profit '+fc(deemed)+'. No separate expense deduction allowed.'};
   } else {
     var deemed2=Math.round(annSales*0.50);
     return {applicable:true,turnover:annSales,deemed:deemed2,
-      note:'Sec 44ADA: Gross receipts ₹'+fc(annSales)+' × 50% = Deemed Profit ₹'+fc(deemed2)+'.'};
+      note:'Sec 44ADA: Gross receipts '+fc(annSales)+' × 50% = Deemed Profit '+fc(deemed2)+'.'};
   }
 }
 
@@ -24043,15 +24478,15 @@ function checkStartupAlerts(){
       if(emiAmt>0){
         if(isOverGrace){
           alerts.push({urg:0,icon:'🏦',title:'EMI OVERDUE: '+lender,
-            msg:'EMI ₹'+fc(emiAmt)+' was due '+schedStr+'. Grace period (30 days) expired '+daysToGrace+' days ago. Pay immediately! O/S: '+fc(l.outstandingBalance),
+            msg:'EMI '+fc(emiAmt)+' was due '+schedStr+'. Grace period (30 days) expired '+daysToGrace+' days ago. Pay immediately! O/S: '+fc(l.outstandingBalance),
             action:"go('capital')",btn:'Pay Now'});
         } else if(isOverSched){
           alerts.push({urg:1,icon:'🏦',title:'EMI Due — Pay within Grace: '+lender,
-            msg:'EMI ₹'+fc(emiAmt)+' due '+schedStr+'. '+daysToGrace+' days grace period remaining. Pay before '+graceStr,
+            msg:'EMI '+fc(emiAmt)+' due '+schedStr+'. '+daysToGrace+' days grace period remaining. Pay before '+graceStr,
             action:"go('capital')",btn:'Pay Now'});
         } else if(daysToSched<=7){
           alerts.push({urg:1,icon:'🏦',title:'EMI Due Soon: '+lender,
-            msg:'EMI ₹'+fc(emiAmt)+' due on '+schedStr+' ('+daysToSched+' days). Pay on time to avoid penalty.',
+            msg:'EMI '+fc(emiAmt)+' due on '+schedStr+' ('+daysToSched+' days). Pay on time to avoid penalty.',
             action:"go('capital')",btn:'View Loan'});
         }
       }
@@ -24070,11 +24505,11 @@ function checkStartupAlerts(){
         var daysToIntGrace=intGraceStr>today?daysBetween(today,intGraceStr):0;
         if(today>intGraceStr){
           alerts.push({urg:0,icon:'🏦',title:'Interest Overdue: '+lender,
-            msg:'Monthly interest ~₹'+fc(monthlyInt)+' not recorded since '+nextIntStr+'. 30-day grace expired. O/S: '+fc(l.outstandingBalance),
+            msg:'Monthly interest ~'+fc(monthlyInt)+' not recorded since '+nextIntStr+'. 30-day grace expired. O/S: '+fc(l.outstandingBalance),
             action:"go('capital')",btn:'Pay Now'});
         } else if(today>=nextIntStr){
           alerts.push({urg:1,icon:'🏦',title:'Interest Due — '+lender,
-            msg:'Monthly interest ~₹'+fc(monthlyInt)+' due from '+nextIntStr+'. '+daysToIntGrace+' days grace left (by '+intGraceStr+')',
+            msg:'Monthly interest ~'+fc(monthlyInt)+' due from '+nextIntStr+'. '+daysToIntGrace+' days grace left (by '+intGraceStr+')',
             action:"go('capital')",btn:'Record Payment'});
         }
       }
