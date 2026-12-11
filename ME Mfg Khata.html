@@ -2512,7 +2512,7 @@ function exBigCycle(){ var lv=(exBigLevel()+1)%3; try{ localStorage.setItem('mek
   var msg=lv===0?exL('सामान्य अक्षर','ਆਮ ਅੱਖਰ','Normal text'):lv===1?exL('बड़े अक्षर और बड़े बटन','ਵੱਡੇ ਅੱਖਰ ਅਤੇ ਵੱਡੇ ਬਟਨ','Big text and big buttons'):exL('बहुत बड़े अक्षर','ਬਹੁਤ ਵੱਡੇ ਅੱਖਰ','Extra big text'); try{ toast('🔠 '+msg); }catch(e){}
   try{ if(typeof fgAuto==='function'&&fgAuto()) fgSpeak(lv===0?(fgLang()==='en'?'Normal text.':fgLang()==='pa'?'ਆਮ ਅੱਖਰ।':'सामान्य अक्षर।'):(fgLang()==='en'?'Big text on.':fgLang()==='pa'?'ਵੱਡੇ ਅੱਖਰ ਚਾਲੂ।':'बड़े अक्षर चालू।')); }catch(e){} }
 function exTextSize(){ exBigCycle(); }
-(function(){ var _fs=window.fgSpeak; if(typeof _fs==='function'){ window.fgSpeak=function(t){ try{ if(fgLang()==='pa'&&fgEffLang()==='hi'&&!window._paWarned){ window._paWarned=1; toast('ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਪੰਜਾਬੀ ਆਵਾਜ਼ ਨਹੀਂ ਹੈ — ਹਿੰਦੀ ਵਿੱਚ ਬੋਲ ਰਿਹਾ ਹਾਂ। ਫ਼ੋਨ ਦੀ Text-to-speech ਸੈਟਿੰਗ ਵਿੱਚ Punjabi ਡਾਊਨਲੋਡ ਕਰੋ।'); } }catch(e){} return _fs.apply(this,arguments); }; } })();
+(function(){ var _fs=window.fgSpeak; if(typeof _fs==='function'){ window.fgSpeak=function(t){ try{ if(hasGur(t)&&!havePaVoice()) t=paToDev(t); }catch(e){} try{ if(fgLang()==='pa'&&fgEffLang()==='hi'&&!window._paWarned){ window._paWarned=1; toast('ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਪੰਜਾਬੀ ਆਵਾਜ਼ ਨਹੀਂ ਹੈ — ਹਿੰਦੀ ਵਿੱਚ ਬੋਲ ਰਿਹਾ ਹਾਂ। ਫ਼ੋਨ ਦੀ Text-to-speech ਸੈਟਿੰਗ ਵਿੱਚ Punjabi ਡਾਊਨਲੋਡ ਕਰੋ।'); } }catch(e){} return _fs.apply(this,arguments); }; } })();
 setTimeout(exBigApply,400); setInterval(function(){ if(!document.getElementById('big_chip')) exBigApply(); },3000);
 
 // ===== EXTRAS 5: Scheme finder + bank-criteria check + bank-ready loan file =====
@@ -2741,13 +2741,22 @@ window.fgSetLang=function(l){ setMekLang(l); };
   setTimeout(function(){ mekLangApplyChrome(); try{ micChip(); }catch(e){} },300);
   setInterval(function(){ var lb=document.getElementById('lb'); if(lb&&lb.textContent!==mekLangLabel(mekLang())) mekLangApplyChrome(); },1500);
 })();
+
+function paToDev(t){ try{ var out='',s=String(t),i,c,n; for(i=0;i<s.length;i++){ c=s.charCodeAt(i);
+  if(c===0x0A71){ n=s.charCodeAt(i+1); if(n>=0x0A15&&n<=0x0A39){ out+=String.fromCharCode(n-0x100+0)+'्'; } continue; }
+  if(c===0x0A70||c===0x0A02){ out+='ं'; continue; }
+  if(c>=0x0A01&&c<=0x0A7F){ out+=String.fromCharCode(c-0x100); continue; }
+  out+=s.charAt(i); } return out; }catch(e){ return t; } }
+function hasGur(t){ return /[਀-੿]/.test(String(t)); }
+function havePaVoice(){ try{ return (window.speechSynthesis.getVoices()||[]).some(function(v){ return v.lang&&/^pa/i.test(v.lang); }); }catch(e){ return false; } }
 function speakRobust(text, hi, onStart, onError){
   try{
     window.speechSynthesis.cancel();
     setTimeout(function(){
       try{
+        var pv=null; if(hasGur(text)){ try{ pv=(window.speechSynthesis.getVoices()||[]).filter(function(v){ return v.lang&&/^pa/i.test(v.lang); })[0]||null; }catch(e){} if(!pv){ text=paToDev(text); hi=true; } }
         var utter = new SpeechSynthesisUtterance(text);
-        var voice = pickVoiceForLang(hi);
+        var voice = pv||pickVoiceForLang(hi);
         if(voice){
           try{ utter.voice = voice; utter.lang = voice.lang; }
           catch(ve){ /* if setting the voice object fails for any reason, still speak with no explicit voice rather than not speaking at all */ }
