@@ -1324,10 +1324,10 @@ function easyHomeCard(){
   try{
     var items=[['sales','💰','बिक्री करें','Sell / Bill'],['production','🏭','माल की खपत / उत्पादन','Production / Material used'],['purchase','🛒','माल खरीदा','Buy goods'],['expenses','💸','खर्चा लिखें','Expense'],['cashbank','🏦','नकद / बैंक','Cash & Bank'],['debtcred','📒','उधार लेन-देन','Who owes whom'],['reports','📊','आज का हिसाब','Reports'],['aiadvisor','🤖','पूछिए (AI)','Ask me'],['help','❓','मदद','Help']];
     var vis=items.filter(function(it){ return !(typeof PAGES_EN!=='undefined' && !PAGES_EN[it[0]]); });
-    var h='<div style="margin:0 0 12px;padding:10px;background:#fff;border:1px solid #BBDEFB;border-radius:14px"><div style="font-size:14px;font-weight:800;color:#0D47A1;margin-bottom:2px">👆 क्या करना है? / What do you want to do?</div><div style="font-size:11px;color:#546E7A;margin-bottom:8px">बटन दबाएं — ऐप खुद पूछता जाएगा। / Tap a button — the app will guide you.</div><div style="display:grid;grid-template-columns:repeat('+(vis.length%3===0?3:4)+',1fr);gap:6px">';
+    var h=('<div style="margin:0 0 12px;padding:10px;background:#fff;border:1px solid #BBDEFB;border-radius:14px"><div style="font-size:14px;font-weight:800;color:#0D47A1;margin-bottom:2px">👆 '+LX('क्या करना है?','What do you want to do?')+'</div><div style="font-size:11px;color:#546E7A;margin-bottom:8px">'+LX('बटन दबाएं — ऐप खुद पूछता जाएगा।','Tap a button — the app will guide you.')+'</div><div style="display:grid;grid-template-columns:repeat(')+(vis.length%3===0?3:4)+',1fr);gap:6px">';
     vis.forEach(function(it){
-      h+='<button onclick="go(\''+it[0]+'\')" style="border:none;border-radius:12px;padding:10px 2px;background:#E3F2FD;cursor:pointer;color:#0D2137"><div style="font-size:26px;line-height:1.1">'+it[1]+'</div><div style="font-size:12px;font-weight:700;margin-top:3px">'+it[2]+'</div><div style="font-size:9px;color:#546E7A">'+it[3]+'</div></button>'; });
-    h+='</div><div style="margin-top:8px;font-size:11px;color:#37474F;line-height:1.5">① पहले <b>बिक्री / खरीद / खर्चा</b> दर्ज करें &nbsp; ② शाम को <b>Day Close</b> दबाएं &nbsp; ③ <b>Backup</b> ज़रूर लें। गलती हो तो लाल बॉक्स में <b>🔧 Fix it</b> दबाएं।</div></div>';
+      h+='<button onclick="go(\''+it[0]+'\')" style="border:none;border-radius:12px;padding:10px 2px;background:#E3F2FD;cursor:pointer;color:#0D2137"><div style="font-size:26px;line-height:1.1">'+it[1]+'</div><div style="font-size:12.5px;font-weight:700;margin-top:3px">'+exL(it[2],(EH_PA[it[0]]||it[2]),it[3])+'</div></button>'; });
+    h+='</div><div style="margin-top:8px;font-size:11px;color:#37474F;line-height:1.5">'+exL('① पहले <b>बिक्री / खरीद / खर्चा</b> दर्ज करें &nbsp; ② शाम को <b>Day Close</b> दबाएं &nbsp; ③ <b>Backup</b> ज़रूर लें। गलती हो तो लाल बॉक्स में <b>🔧 Fix it</b> दबाएं।','① ਪਹਿਲਾਂ <b>ਵਿਕਰੀ / ਖਰੀਦ / ਖਰਚਾ</b> ਦਰਜ ਕਰੋ &nbsp; ② ਸ਼ਾਮ ਨੂੰ <b>Day Close</b> ਦਬਾਓ &nbsp; ③ <b>Backup</b> ਜ਼ਰੂਰ ਲਓ। ਗਲਤੀ ਹੋਵੇ ਤਾਂ ਲਾਲ ਬਾਕਸ ਵਿੱਚ <b>🔧 Fix it</b> ਦਬਾਓ।','① First enter <b>sales / purchases / expenses</b> &nbsp; ② In the evening tap <b>Day Close</b> &nbsp; ③ Always take a <b>Backup</b>. If something is wrong, tap <b>🔧 Fix it</b> in the red box.')+'</div></div>';
     return h;
   }catch(e){ return ''; }
 }
@@ -1339,12 +1339,12 @@ function showErrorPopup(msg){
     var ov=document.createElement('div'); ov.id='errpop_ov';
     ov.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:100000;padding:16px';
     var box=document.createElement('div'); box.style.cssText='background:#fff;border-radius:14px;padding:18px;max-width:380px;width:100%;max-height:80vh;overflow-y:auto;box-shadow:0 6px 28px rgba(0,0,0,0.3)';
-    var ttl=document.createElement('div'); ttl.style.cssText='font-size:16px;font-weight:800;color:#C62828;margin-bottom:6px'; ttl.textContent='⚠️ Please check — entry not saved / कृपया जाँचें';
+    var ttl=document.createElement('div'); ttl.style.cssText='font-size:16px;font-weight:800;color:#C62828;margin-bottom:6px'; ttl.textContent=('⚠️ '+LX('कृपया जाँचें','Please check — entry not saved'));
     var list2=document.createElement('div'); list2.id='errpop_list'; list2.appendChild(line);
-    var hint=document.createElement('div'); hint.style.cssText='font-size:11px;color:#546E7A;margin:8px 0 12px'; hint.textContent='Correct the detail above and save again. / ऊपर की बात सुधारकर दोबारा सेव करें।';
+    var hint=document.createElement('div'); hint.style.cssText='font-size:11px;color:#546E7A;margin:8px 0 12px'; hint.textContent=(LX('ऊपर की बात सुधारकर दोबारा सेव करें।','Correct the detail above and save again.'));
     var ok=document.createElement('button'); ok.textContent='OK'; ok.style.cssText='width:100%;padding:12px;border:none;border-radius:10px;background:#C62828;color:#fff;font-size:15px;font-weight:700;cursor:pointer';
     ok.onclick=function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); };
-    var fx=document.createElement('button'); fx.id='errpop_fix'; fx.textContent='🔧 Fix it / ठीक करें'; fx.style.cssText='width:100%;padding:12px;border:none;border-radius:10px;background:#2E7D32;color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:8px';
+    var fx=document.createElement('button'); fx.id='errpop_fix'; fx.textContent=('🔧 '+LX('ठीक करें','Fix it')); fx.style.cssText='width:100%;padding:12px;border:none;border-radius:10px;background:#2E7D32;color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:8px';
     fx.onclick=function(){ var txt=''; try{ var L=document.getElementById('errpop_list'); txt=L?L.textContent:String(msg); }catch(e){ txt=String(msg); } if(ov.parentNode) ov.parentNode.removeChild(ov); setTimeout(function(){ errPopupFix(txt); },60); };
     box.appendChild(ttl); box.appendChild(list2); box.appendChild(hint); box.appendChild(fx); box.appendChild(ok); ov.appendChild(box); document.body.appendChild(ov);
     try{ fx.focus(); }catch(e){}
@@ -1489,8 +1489,8 @@ function qtyConvHtml(qtyFieldId, unitLabel){
   var ul = unitLabel || 'No.';
   var bid = 'qc_'+qtyFieldId;
   return '<div style="margin:-2px 0 10px 0">'+
-    '<div style="font-size:11.5px;color:#37474F;margin-bottom:4px">📏 Quantity is counted in <b>'+esc(ul)+'</b>. Part of a unit? Half = 0.5, quarter = 0.25 (e.g. 500 gram of Kg = 0.5). / मात्रा <b>'+esc(ul)+'</b> में लिखें; आधा = 0.5, पाव = 0.25।</div>'+
-    '<a href="#" onclick="qtyConvToggle(\''+bid+'\');return false;" style="font-size:12.5px;font-weight:700;color:#fff;background:#1565C0;text-decoration:none;display:inline-block;padding:7px 12px;border-radius:8px">⚖️ Gram / Dozen / part of a unit? Fill below — हिसाब अपने आप</a>'+
+    '<div style="font-size:11.5px;color:#37474F;margin-bottom:4px">📏 Quantity is counted in <b>'+esc(ul)+('</b>. '+LX('मात्रा','Part of a unit? Half = 0.5, quarter = 0.25 (e.g. 500 gram of Kg = 0.5).')+' <b>')+esc(ul)+'</b></div>'+
+    '<a href="#" onclick="qtyConvToggle(\''+bid+'\');return false;" style="font-size:12.5px;font-weight:700;color:#fff;background:#1565C0;text-decoration:none;display:inline-block;padding:7px 12px;border-radius:8px">⚖️ '+exL('ग्राम / दर्जन / यूनिट का हिस्सा? नीचे भरें — हिसाब अपने आप','ਗ੍ਰਾਮ / ਦਰਜਨ / ਯੂਨਿਟ ਦਾ ਹਿੱਸਾ? ਹੇਠਾਂ ਭਰੋ — ਹਿਸਾਬ ਆਪਣੇ ਆਪ','Gram / Dozen / part of a unit? Fill below — auto-calculated')+'</a>'+
     '<div id="'+bid+'" style="display:block;background:#F5F9FF;border:1px solid #BBDEFB;border-radius:8px;padding:10px;margin-top:6px">'+
       '<input type="hidden" id="'+bid+'_base" value="'+esc(ul)+'">'+
       '<div style="font-size:11px;color:#546E7A;margin-bottom:8px">This item\'s stock is tracked in <b id="'+bid+'_ul1">'+esc(ul)+'</b>. Type your quantity and pick the unit you\'re counting in — the Quantity box above fills automatically.</div>'+
@@ -1599,7 +1599,7 @@ function applyQtyConv(bid, qtyFieldId){
 }
 function startMicInput(inputId, isNumber, btnEl){
   var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!Recognition){ toast('इस ब्राउज़र में बोलकर भरना नहीं चलता — Chrome में खोलें। / Voice input is not supported here — open in Chrome.','e'); return; }
+  if(!Recognition){ toast((LX('इस ब्राउज़र में बोलकर भरना नहीं चलता — Chrome में खोलें।','Voice input is not supported here — open in Chrome.')),'e'); return; }
   var inputEl = document.getElementById(inputId);
   if(!inputEl) return;
   var recog = new Recognition();
@@ -1622,9 +1622,9 @@ function startMicInput(inputId, isNumber, btnEl){
   };
   recog.onerror = function(e){
     if(e.error==='not-allowed' || e.error==='service-not-allowed'){
-      toast('माइक की अनुमति बंद है — ब्राउज़र की साइट सेटिंग में माइक चालू करें। / Microphone is blocked — allow it in the browser site settings.','e');
+      toast((LX('माइक की अनुमति बंद है — ब्राउज़र की साइट सेटिंग में माइक चालू करें।','Microphone is blocked — allow it in the browser site settings.')),'e');
     } else if(e.error==='no-speech'){
-      toast('आवाज़ नहीं सुनी — फिर बोलें। / No speech heard — please try again.','e');
+      toast((LX('आवाज़ नहीं सुनी — फिर बोलें।','No speech heard — please try again.')),'e');
     } else {
       toast('Voice input error: '+esc(e.error||'unknown'),'e');
     }
@@ -1634,7 +1634,7 @@ function startMicInput(inputId, isNumber, btnEl){
     btnEl.disabled = false;
   };
   try{ recog.start(); }
-  catch(e){ btnEl.textContent = origText; btnEl.disabled = false; toast('माइक शुरू नहीं हुआ — फिर दबाएं। / Could not start the mic — tap again.','e'); }
+  catch(e){ btnEl.textContent = origText; btnEl.disabled = false; toast((LX('माइक शुरू नहीं हुआ — फिर दबाएं।','Could not start the mic — tap again.')),'e'); }
 }
 
 // ===== Voice everywhere: a 🎤 on every name / item / amount box, in English, हिन्दी or ਪੰਜਾਬੀ =====
@@ -1660,7 +1660,7 @@ function micEnhance(){
       if(!el.id){ el.id='mic_f_'+Math.random().toString(36).slice(2,8); }
       var par=el.parentElement; if(!par) continue;
       if(getComputedStyle(par).position==='static') par.style.position='relative';
-      var b=document.createElement('button'); b.type='button'; b.title='Speak / बोलकर भरें'; b.textContent='🎤';
+      var b=document.createElement('button'); b.type='button'; b.title=(LX('बोलकर भरें','Speak')); b.textContent='🎤';
       var isNum=(el.type==='number');
       b.setAttribute('onclick','startMicInput(\''+el.id+'\','+(isNum?'true':'false')+',this)');
       b.style.cssText='position:absolute;width:30px;height:30px;border-radius:15px;border:none;background:#E3F2FD;font-size:15px;cursor:pointer;padding:0;z-index:5;right:6px;top:'+(el.offsetTop+Math.max(0,(el.offsetHeight-30)/2))+'px';
@@ -1693,8 +1693,8 @@ function todayCard(){
     var tile=function(ic,lab,val,col){ return '<div style="flex:1;min-width:46%;background:'+col+';border-radius:12px;padding:8px 10px"><div style="font-size:11px;color:#455A64">'+ic+' '+lab+'</div><div style="font-size:17px;font-weight:800;color:#0D2137">'+val+'</div></div>'; };
     var btn=function(lab,fn,col){ return '<button onclick="'+fn+'" style="flex:1;min-width:46%;border:none;border-radius:10px;padding:10px 4px;background:'+col+';color:#fff;font-size:12.5px;font-weight:700;cursor:pointer">'+lab+'</button>'; };
     return '<div style="margin:0 0 12px;padding:10px;background:#fff;border:1px solid #C8E6C9;border-radius:14px"><div style="font-size:14px;font-weight:800;color:#1B5E20;margin-bottom:6px">📅 आज / Today</div>'+
-      '<div style="display:flex;flex-wrap:wrap;gap:6px">'+tile('💰','आज की बिक्री / Sales today',exMoney(x.sales),'#E8F5E9')+tile('💵','हाथ में नकद / Cash',exMoney(x.cash),'#E3F2FD')+tile('🏦','बैंक / Bank',exMoney(x.bank),'#E3F2FD')+tile('📥','लेना है / To receive',exMoney(x.owed),'#FFF8E1')+tile('📤','देना है / To pay',exMoney(x.owe),'#FFEBEE')+tile('📦','कम स्टॉक / Low stock',x.low.length+' items',x.low.length?'#FFEBEE':'#E8F5E9')+'</div>'+
-      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+btn('🔊 सुनें / Speak summary','exSpeakSummary()','#00897B')+btn('🎙 बोलकर बिक्री / Voice sale','exVoiceSale()','#E65100')+btn('📞 किसे फ़ोन करें / Who to call','exCallList()','#C62828')+btn('🏦 Loan Readiness','exLoanReadiness()','#1565C0')+btn('🛡 Credit limit','exCreditLimits()','#6A1B9A')+btn('📦 Low stock list','exLowStock()','#455A64')+btn('📷 बिल फोटो / Bill photos','exPhotoManager()','#00695C')+'</div></div>';
+      '<div style="display:flex;flex-wrap:wrap;gap:6px">'+tile('💰',(LX('आज की बिक्री','Sales today')),exMoney(x.sales),'#E8F5E9')+tile('💵',(LX('हाथ में नकद','Cash')),exMoney(x.cash),'#E3F2FD')+tile('🏦',(LX('बैंक','Bank')),exMoney(x.bank),'#E3F2FD')+tile('📥',(LX('लेना है','To receive')),exMoney(x.owed),'#FFF8E1')+tile('📤',(LX('देना है','To pay')),exMoney(x.owe),'#FFEBEE')+tile('📦',(LX('कम स्टॉक','Low stock')),x.low.length+' items',x.low.length?'#FFEBEE':'#E8F5E9')+'</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+btn(('🔊 '+LX('सुनें','Speak summary')),'exSpeakSummary()','#00897B')+btn(('🎙 '+LX('बोलकर बिक्री','Voice sale')),'exVoiceSale()','#E65100')+btn(('📞 '+LX('किसे फ़ोन करें','Who to call')),'exCallList()','#C62828')+btn('🏦 '+exL('लोन तैयारी','ਲੋਨ ਤਿਆਰੀ','Loan Readiness'),'exLoanReadiness()','#1565C0')+btn('🛡 Credit limit','exCreditLimits()','#6A1B9A')+btn('📦 Low stock list','exLowStock()','#455A64')+btn(('📷 '+LX('बिल फोटो','Bill photos')),'exPhotoManager()','#00695C')+'</div></div>';
   }catch(e){ return ''; }
 }
 function exSpeakSummary(){
@@ -1705,8 +1705,8 @@ function exSpeakSummary(){
 }
 function exLowStock(){
   var low=(D.inventory||[]).filter(function(i){ return (+i.reorderLevel||0)>0 && (+i.currentStock||0)<=(+i.reorderLevel||0); });
-  var h=low.length? low.map(function(i){ return '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><b>'+esc(i.itemName)+'</b><span style="color:#C62828">'+fmtQtyConv(i.currentStock)+' '+esc(i.unit)+' <small>(min '+i.reorderLevel+')</small></span></div>'; }).join('') : '<div style="padding:14px;color:#2E7D32">✅ सब वस्तुओं का स्टॉक ठीक है / All items have enough stock.</div>';
-  exModal('📦 कम स्टॉक / Low stock', h);
+  var h=low.length? low.map(function(i){ return '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee"><b>'+esc(i.itemName)+'</b><span style="color:#C62828">'+fmtQtyConv(i.currentStock)+' '+esc(i.unit)+' <small>(min '+i.reorderLevel+')</small></span></div>'; }).join('') : ('<div style="padding:14px;color:#2E7D32">✅ '+LX('सब वस्तुओं का स्टॉक ठीक है','All items have enough stock.')+'</div>');
+  exModal(('📦 '+LX('कम स्टॉक','Low stock')), h);
 }
 // ---- Who to call today ----
 function exOutstanding(){
@@ -1717,14 +1717,14 @@ function exOutstanding(){
 }
 function exCallList(){
   var a=exOutstanding();
-  if(!a.length){ exModal('📞 किसे फ़ोन करें / Who to call','<div style="padding:14px;color:#2E7D32">✅ किसी का बकाया नहीं / Nobody owes you money.</div>'); return; }
-  var h='<div style="font-size:11px;color:#546E7A;margin-bottom:6px">सबसे ज़रूरी पहले (रकम × देरी) / Most urgent first (amount × delay)</div>';
+  if(!a.length){ exModal(('📞 '+LX('किसे फ़ोन करें','Who to call')),('<div style="padding:14px;color:#2E7D32">✅ '+LX('किसी का बकाया नहीं','Nobody owes you money.')+'</div>')); return; }
+  var h=('<div style="font-size:11px;color:#546E7A;margin-bottom:6px">'+LX('सबसे ज़रूरी पहले (रकम × देरी)','Most urgent first (amount × delay)')+'</div>');
   a.forEach(function(o){ var c=getPartyContact(o.name); var ph=(c.phone||'').replace(/\D/g,''); var sn=String(o.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
     var msg='नमस्ते '+o.name+', आपका '+exMoney(o.amount)+' बकाया है'+(o.overdue>0?' ('+o.overdue+' दिन से ज़्यादा)':'')+'. कृपया भुगतान करें। धन्यवाद — '+((D.profile&&D.profile.businessName)||'');
-    h+='<div style="padding:9px 0;border-bottom:1px solid #eee"><div style="display:flex;justify-content:space-between"><b>'+esc(o.name)+'</b><b style="color:#C62828">'+exMoney(o.amount)+'</b></div><div style="font-size:11.5px;color:'+(o.overdue>0?'#C62828':'#546E7A')+'">'+(o.overdue>0?'⏰ '+o.overdue+' दिन देर / days overdue':'⏳ '+o.days+' दिन पुराना / days old')+'</div><div style="display:flex;gap:6px;margin-top:5px">'+
+    h+='<div style="padding:9px 0;border-bottom:1px solid #eee"><div style="display:flex;justify-content:space-between"><b>'+esc(o.name)+'</b><b style="color:#C62828">'+exMoney(o.amount)+'</b></div><div style="font-size:11.5px;color:'+(o.overdue>0?'#C62828':'#546E7A')+'">'+(o.overdue>0?'⏰ '+o.overdue+(' '+LX('दिन देर','days overdue')):'⏳ '+o.days+(' '+LX('दिन पुराना','days old')))+'</div><div style="display:flex;gap:6px;margin-top:5px">'+
       (ph?'<a href="tel:'+ph+'" style="flex:1;text-align:center;text-decoration:none;background:#1565C0;color:#fff;border-radius:8px;padding:8px;font-size:13px;font-weight:700">📞 Call</a>':'<button onclick="document.getElementById(\'ex_modal\').remove();editPartyContactPrompt(\''+sn+'\')" style="flex:1;border:none;background:#ECEFF1;border-radius:8px;padding:8px;font-size:12px">➕ फ़ोन नंबर जोड़ें</button>')+
       '<a href="https://wa.me/'+(ph?(ph.length===10?'91'+ph:ph):'')+'?text='+encodeURIComponent(msg)+'" target="_blank" style="flex:1;text-align:center;text-decoration:none;background:#25D366;color:#fff;border-radius:8px;padding:8px;font-size:13px;font-weight:700">💬 WhatsApp</a></div></div>'; });
-  exModal('📞 किसे फ़ोन करें / Who to call today', h);
+  exModal(('📞 '+LX('किसे फ़ोन करें','Who to call today')), h);
 }
 // ---- Credit limits ----
 function exLimitFor(name){ var L=D.settings&&D.settings.creditLimits||{}; var k=(name||'').trim().toLowerCase(); if(L.hasOwnProperty(k)) return +L[k]||0; return +(D.settings&&D.settings.defaultCreditLimit)||0; }
@@ -1733,10 +1733,10 @@ function exCreditLimits(){
   var names={}; (D.debtors||[]).forEach(function(d){ names[(d.name||'').trim()]=1; }); (D.sales||[]).forEach(function(s){ var n=(s.customer||'').trim(); if(n && !isWalkinName(n)) names[n]=1; });
   var L=D.settings.creditLimits||{};
   var h='<div style="font-size:12px;color:#37474F;margin-bottom:8px">उधार बिक्री से पहले ऐप चेतावनी देगा अगर ग्राहक की सीमा पार हो या पुराना बकाया हो। 0 = कोई सीमा नहीं।<br>Before a credit sale the app warns if the customer crosses the limit or has overdue dues. 0 = no limit.</div>'+
-   '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><b style="flex:1">सबके लिए / Default for all (₹)</b><input type="number" value="'+(+D.settings.defaultCreditLimit||0)+'" onchange="exSaveLimit(\'__default__\',this.value)" style="width:110px;padding:8px;border:1px solid #BBDEFB;border-radius:8px"></div>';
+   ('<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><b style="flex:1">'+LX('सबके लिए','Default for all (₹)')+'</b><input type="number" value="')+(+D.settings.defaultCreditLimit||0)+'" onchange="exSaveLimit(\'__default__\',this.value)" style="width:110px;padding:8px;border:1px solid #BBDEFB;border-radius:8px"></div>';
   Object.keys(names).sort().forEach(function(n){ var k=n.toLowerCase(); var out=0; (D.debtors||[]).forEach(function(d){ if((d.name||'').trim().toLowerCase()===k) out+=(+d.amount||0); });
-    h+='<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><div style="flex:1"><b>'+esc(n)+'</b><div style="font-size:11px;color:#546E7A">बकाया / Owes '+exMoney(out)+'</div></div><input type="number" placeholder="limit ₹" value="'+(L[k]||'')+'" onchange="exSaveLimit(\''+k.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\',this.value)" style="width:110px;padding:8px;border:1px solid #BBDEFB;border-radius:8px"></div>'; });
-  exModal('🛡 Credit limit / उधार सीमा', h);
+    h+='<div style="display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee"><div style="flex:1"><b>'+esc(n)+('</b><div style="font-size:11px;color:#546E7A">'+LX('बकाया','Owes')+' ')+exMoney(out)+'</div></div><input type="number" placeholder="limit ₹" value="'+(L[k]||'')+'" onchange="exSaveLimit(\''+k.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\',this.value)" style="width:110px;padding:8px;border:1px solid #BBDEFB;border-radius:8px"></div>'; });
+  exModal(('🛡 '+LX('उधार सीमा','Credit limit')), h);
 }
 // Guard credit sales: warn when over limit or customer already overdue; user can still continue.
 function exCreditCheck(cust, mode, newAmt, proceed){
@@ -1746,9 +1746,9 @@ function exCreditCheck(cust, mode, newAmt, proceed){
     (D.debtors||[]).forEach(function(d){ if((d.name||'').trim().toLowerCase()===k){ out+=(+d.amount||0); if(d.date && daysBetween(d.date,t)>cd) overdue+=(+d.amount||0); } });
     var lim=exLimitFor(cust), msgs=[];
     if(lim>0 && out+newAmt>lim) msgs.push('सीमा '+exMoney(lim)+' है, बकाया '+exMoney(out)+' + यह बिक्री '+exMoney(newAmt)+' = '+exMoney(out+newAmt)+'. / Limit '+exMoney(lim)+' will be crossed.');
-    if(overdue>0) msgs.push(esc(cust)+' का '+exMoney(overdue)+' पहले से '+cd+' दिन से ज़्यादा पुराना है। / Already has overdue dues of '+exMoney(overdue)+'.');
+    if(overdue>0) msgs.push(esc(cust)+' का '+exMoney(overdue)+' पहले से '+cd+(' '+LX('दिन से ज़्यादा पुराना है।','Already has overdue dues of')+' ')+exMoney(overdue)+'.');
     if(!msgs.length) return proceed();
-    confirmDialogHtml('⚠️ '+msgs.join('<br><br>')+'<br><br>फिर भी उधार देना है? / Give credit anyway?','हाँ, दें / Yes','रुकें / No',proceed);
+    confirmDialogHtml('⚠️ '+msgs.join('<br><br>')+('<br><br>'+LX('फिर भी उधार देना है?','Give credit anyway?')),(LX('हाँ, दें','Yes')),(LX('रुकें','No')),proceed);
   }catch(e){ proceed(); }
 }
 (function(){
@@ -1760,29 +1760,29 @@ function exLoanScore(){
   var f=getF(), bs=getBS(), rows=[], pts=0, max=0, t=td();
   function add(w,okFrac,label,good,bad){ max+=w; pts+=w*Math.max(0,Math.min(1,okFrac)); rows.push({ok:okFrac>=0.75,mid:okFrac>=0.4&&okFrac<0.75,label:label,txt:okFrac>=0.75?good:bad}); }
   var cr=bs.currentLiab>0?bs.currentAssets/bs.currentLiab:(bs.currentAssets>0?3:0);
-  add(20,cr>=1.33?1:cr/1.33,'Current ratio '+(Math.round(cr*100)/100),'अच्छा — बैंक 1.33 या ज़्यादा चाहता है / Good: banks want 1.33+','बढ़ाएं: उधार वसूलें, छोटा कर्ज़ चुकाएं / Raise it: collect dues, clear short-term debts');
+  add(20,cr>=1.33?1:cr/1.33,'Current ratio '+(Math.round(cr*100)/100),(LX('अच्छा — बैंक 1.33 या ज़्यादा चाहता है','Good: banks want 1.33+')),(LX('बढ़ाएं: उधार वसूलें, छोटा कर्ज़ चुकाएं','Raise it: collect dues, clear short-term debts')));
   var debt=(+f.ltl||0)+(+f.stl||0), eq=Math.max(1,+f.cap||0)+Math.max(0,+f.np||0), de=debt/eq;
-  add(15,de<=2?1:Math.max(0,1-(de-2)/2),'Debt ÷ Equity '+(Math.round(de*100)/100),'ठीक / Within the usual 2:1 limit','कर्ज़ पूंजी के मुक़ाबले ज़्यादा है / Debt is high against your own capital');
+  add(15,de<=2?1:Math.max(0,1-(de-2)/2),'Debt ÷ Equity '+(Math.round(de*100)/100),(LX('ठीक','Within the usual 2:1 limit')),(LX('कर्ज़ पूंजी के मुक़ाबले ज़्यादा है','Debt is high against your own capital')));
   var margin=(+f.ts>0)?(+f.np/+f.ts):0;
-  add(15,+f.np>0?Math.min(1,margin/0.05):0,'Net profit '+exMoney(f.np)+' ('+(Math.round(margin*1000)/10)+'%)','मुनाफ़ा सही है / Profitable','मुनाफ़ा कम या घाटा — खर्च घटाएं, मार्जिन बढ़ाएं / Low profit: cut costs, raise margin');
+  add(15,+f.np>0?Math.min(1,margin/0.05):0,'Net profit '+exMoney(f.np)+' ('+(Math.round(margin*1000)/10)+'%)',(LX('मुनाफ़ा सही है','Profitable')),(LX('मुनाफ़ा कम या घाटा — खर्च घटाएं, मार्जिन बढ़ाएं','Low profit: cut costs, raise margin')));
   var rd=(+f.ts>0)?(+f.dr/+f.ts*365):0;
-  add(10,rd<=45?1:Math.max(0,1-(rd-45)/60),'उधार वसूली / Debtor days '+Math.round(rd),'वसूली तेज़ है / Collections are quick','पैसा देर से आ रहा है — रिमाइंडर भेजें / Slow collection: send reminders');
+  add(10,rd<=45?1:Math.max(0,1-(rd-45)/60),(LX('उधार वसूली','Debtor days')+' ')+Math.round(rd),(LX('वसूली तेज़ है','Collections are quick')),(LX('पैसा देर से आ रहा है — रिमाइंडर भेजें','Slow collection: send reminders')));
   var old=0,tot=0; (D.debtors||[]).forEach(function(d){ tot+=(+d.amount||0); if(d.date&&daysBetween(d.date,t)>60) old+=(+d.amount||0); });
-  add(10,tot>0?1-Math.min(1,old/tot):1,'60 दिन से पुराना बकाया / Dues older than 60 days: '+exMoney(old),'कोई बड़ा पुराना बकाया नहीं / No big old dues','पुराना बकाया बैंक को चिंता देता है / Old dues worry a bank');
+  add(10,tot>0?1-Math.min(1,old/tot):1,(LX('60 दिन से पुराना बकाया','Dues older than 60 days:')+' ')+exMoney(old),(LX('कोई बड़ा पुराना बकाया नहीं','No big old dues')),(LX('पुराना बकाया बैंक को चिंता देता है','Old dues worry a bank')));
   var dr=0; (D.drawings||[]).forEach(function(d){ dr+=(+d.amount||0); });
-  add(10,+f.np>0?(dr<=0.7*f.np?1:Math.max(0,1-(dr/f.np-0.7)/0.6)):(dr>0?0:1),'मालिक की निकासी / Drawings '+exMoney(dr),'निकासी मुनाफ़े से कम / Drawings are modest','निजी निकासी ज़्यादा है — धंधे का पैसा अलग रखें / Drawings are high: keep personal and business money apart');
-  add(10,Math.abs(+bs.diff||0)<1?1:0,'बैलेंस शीट / Balance sheet','मिलती है / Balanced','फ़र्क़ है — Day Close में ठीक करें / Difference: fix from Day Close');
+  add(10,+f.np>0?(dr<=0.7*f.np?1:Math.max(0,1-(dr/f.np-0.7)/0.6)):(dr>0?0:1),(LX('मालिक की निकासी','Drawings')+' ')+exMoney(dr),(LX('निकासी मुनाफ़े से कम','Drawings are modest')),(LX('निजी निकासी ज़्यादा है — धंधे का पैसा अलग रखें','Drawings are high: keep personal and business money apart')));
+  add(10,Math.abs(+bs.diff||0)<1?1:0,(LX('बैलेंस शीट','Balance sheet')),(LX('मिलती है','Balanced')),(LX('फ़र्क़ है — Day Close में ठीक करें','Difference: fix from Day Close')));
   var recent=0; [D.sales,D.purchases,D.expenses].forEach(function(a){ (a||[]).forEach(function(r){ if(r.date&&daysBetween(r.date,t)<=30) recent++; }); });
-  add(10,recent>=15?1:recent/15,'पिछले 30 दिन की एंट्री / Entries in last 30 days: '+recent,'हिसाब नियमित है / Regular records','रोज़ एंट्री करें — बैंक को नियमित हिसाब चाहिए / Enter daily: banks want regular records');
+  add(10,recent>=15?1:recent/15,(LX('पिछले 30 दिन की एंट्री','Entries in last 30 days:')+' ')+recent,(LX('हिसाब नियमित है','Regular records')),(LX('रोज़ एंट्री करें — बैंक को नियमित हिसाब चाहिए','Enter daily: banks want regular records')));
   return {score:Math.round(pts/max*100),rows:rows};
 }
 function exLoanReadiness(){
   var r; try{ r=exLoanScore(); }catch(e){ toast('Could not compute: '+e.message,'e'); return; }
-  var col=r.score>=75?'#2E7D32':r.score>=50?'#EF6C00':'#C62828', tag=r.score>=75?'बैंक के लिए तैयार / Bank-ready':r.score>=50?'थोड़ा सुधार चाहिए / Needs some work':'अभी तैयार नहीं / Not ready yet';
-  var h='<div style="text-align:center;margin:6px 0 10px"><div style="display:inline-block;width:110px;height:110px;border-radius:55px;border:8px solid '+col+';line-height:94px;font-size:34px;font-weight:800;color:'+col+'">'+r.score+'</div><div style="font-weight:800;color:'+col+';margin-top:4px">'+tag+'</div><div style="font-size:11px;color:#78909C">100 में से / out of 100 · सांकेतिक, बैंक की मंज़ूरी नहीं / indicative, not a sanction</div></div>';
+  var col=r.score>=75?'#2E7D32':r.score>=50?'#EF6C00':'#C62828', tag=r.score>=75?(LX('बैंक के लिए तैयार','Bank-ready')):r.score>=50?(LX('थोड़ा सुधार चाहिए','Needs some work')):(LX('अभी तैयार नहीं','Not ready yet'));
+  var h='<div style="text-align:center;margin:6px 0 10px"><div style="display:inline-block;width:110px;height:110px;border-radius:55px;border:8px solid '+col+';line-height:94px;font-size:34px;font-weight:800;color:'+col+'">'+r.score+'</div><div style="font-weight:800;color:'+col+';margin-top:4px">'+tag+'</div><div style="font-size:11px;color:#78909C">'+exL('100 में से · सांकेतिक, बैंक की मंज़ूरी नहीं','100 ਵਿੱਚੋਂ · ਸੰਕੇਤਕ, ਬੈਂਕ ਦੀ ਮਨਜ਼ੂਰੀ ਨਹੀਂ','out of 100 · indicative, not a sanction')+'</div></div>';
   r.rows.forEach(function(x){ h+='<div style="padding:7px 0;border-bottom:1px solid #eee"><div style="font-weight:700;font-size:13px">'+(x.ok?'✅':x.mid?'🟡':'⚠️')+' '+x.label+'</div><div style="font-size:12px;color:#455A64;margin-left:22px">'+x.txt+'</div></div>'; });
-  h+='<button onclick="exLoanPrint()" style="width:100%;margin-top:12px;border:none;border-radius:10px;padding:12px;background:#1565C0;color:#fff;font-weight:700;font-size:14px;cursor:pointer">🖨 PDF / Print — बैंक को देने के लिए</button>';
-  exModal('🏦 Loan Readiness', h);
+  h+=('<button onclick="exLoanPrint()" style="width:100%;margin-top:12px;border:none;border-radius:10px;padding:12px;background:#1565C0;color:#fff;font-weight:700;font-size:14px;cursor:pointer">🖨 '+LX('Print — बैंक को देने के लिए','PDF')+'</button>');
+  exModal('🏦 '+exL('लोन तैयारी','ਲੋਨ ਤਿਆਰੀ','Loan Readiness'), h);
 }
 function exLoanPrint(){
   var r=exLoanScore(), f=getF(), bs=getBS(), p=D.profile||{};
@@ -1820,7 +1820,7 @@ function exVoiceSale(){
   var R=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!R){ exModal('🎙 Voice sale','<div style="padding:10px">इस ब्राउज़र में आवाज़ नहीं चलती — Chrome खोलें, या नीचे लिखकर आज़माएं।<br>Voice is not supported here — use Chrome, or type below.</div><input id="ex_vt" placeholder="Ramesh ko 5 kilo rice 80 rupees udhaar" style="width:100%;padding:10px;border:1px solid #BBDEFB;border-radius:8px;box-sizing:border-box;margin:8px 0"><button onclick="exApplyVoice(document.getElementById(\'ex_vt\').value)" style="width:100%;border:none;border-radius:10px;padding:12px;background:#E65100;color:#fff;font-weight:700">Fill sale form</button>'); return; }
   var r=new R(); r.lang=micLang(); r.interimResults=false; r.maxAlternatives=1;
-  exModal('🎙 बोलिए / Speak now','<div style="text-align:center;padding:18px"><div style="font-size:44px">🔴</div><div style="font-size:13px;color:#37474F;margin-top:6px">जैसे / Example: "Ramesh को 5 किलो '+esc(((D.inventory&&D.inventory[0])||{}).itemName||'rice')+' 80 रुपये उधार"<br>Language: <b>'+r.lang+'</b> (बदलने के लिए नीचे नीला चिप / change with blue chip)</div></div>');
+  exModal(('🎙 '+LX('बोलिए','Speak now')),('<div style="text-align:center;padding:18px"><div style="font-size:44px">🔴</div><div style="font-size:13px;color:#37474F;margin-top:6px">'+LX('जैसे','Example:')+' "Ramesh को 5 किलो ')+esc(((D.inventory&&D.inventory[0])||{}).itemName||'rice')+' 80 रुपये उधार"<br>Language: <b>'+r.lang+'</b> (बदलने के लिए नीचे नीला चिप / change with blue chip)</div></div>');
   r.onresult=function(e){ var tr=e.results[0][0].transcript; var m=document.getElementById('ex_modal'); if(m) m.remove(); exApplyVoice(tr); };
   r.onerror=function(e){ var m=document.getElementById('ex_modal'); if(m) m.remove(); toast(e.error==='not-allowed'?'Microphone allow karein / allow microphone (needs https web address)':'Voice: '+(e.error||'error'),'e'); };
   try{ r.start(); }catch(e){ toast('Could not start voice','e'); }
@@ -1828,13 +1828,13 @@ function exVoiceSale(){
 function exApplyVoice(tr){
   var m=document.getElementById('ex_modal'); if(m) m.remove();
   var p=exParseSale(tr);
-  if(!p.item){ toast('सुना: "'+tr+'" — वस्तु नहीं मिली / item not recognised','e'); return; }
+  if(!p.item){ toast('सुना: "'+tr+('" — '+LX('वस्तु नहीं मिली','item not recognised')),'e'); return; }
   window._salItem=p.item.id; window._salCustomer=p.cust||''; window._salQty=p.qty||''; window._salMode=p.mode; window._salPrice=(p.price!=null?p.price:'');
   go('sales'); try{ renderPage(); }catch(e){}
   setTimeout(function(){ var S=function(id,v){ var e=document.getElementById(id); if(e&&v!==''&&v!=null){ e.value=v; try{ e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); }catch(x){} } };
     if(p.cust) S('sl_c',p.cust); S('sl_q',p.qty); if(p.price!=null) S('sl_p',p.price); S('sl_m',p.mode);
     var q=document.getElementById('sl_q'); if(q){ try{ q.scrollIntoView({block:'center'}); }catch(e){} }
-    confirmDialogHtml('🎙 सुना / Heard: <i>'+esc(tr)+'</i><br><br><b>'+esc(p.item.itemName)+'</b> × '+(p.qty||'?')+' '+esc(p.item.unit)+' @ ₹'+(p.price!=null?p.price:(document.getElementById('sl_p')||{}).value||'?')+'<br>ग्राहक / Customer: <b>'+esc(p.cust||'Walk-in')+'</b> · '+esc(p.mode)+'<br><br>सही है? Record करें? / Correct? Record sale?','हाँ, Record करें / Yes','नहीं / No', function(){ addSal(); }); },250);
+    confirmDialogHtml(('🎙 '+LX('सुना','Heard:')+' <i>')+esc(tr)+'</i><br><br><b>'+esc(p.item.itemName)+'</b> × '+(p.qty||'?')+' '+esc(p.item.unit)+' @ ₹'+(p.price!=null?p.price:(document.getElementById('sl_p')||{}).value||'?')+('<br>'+LX('ग्राहक','Customer:')+' <b>')+esc(p.cust||'Walk-in')+'</b> · '+esc(p.mode)+('<br><br>'+LX('सही है? Record करें?','Correct? Record sale?')),(LX('हाँ, Record करें','Yes')),(LX('नहीं','No')), function(){ addSal(); }); },250);
 }
 
 // ===== BILL PHOTO: scan → read (OCR) → pre-fill → photo is discarded unless "Keep as proof" is ticked =====
@@ -1883,24 +1883,24 @@ window._exPhoto=null;
 function exScanBill(kind){
   var inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; /* no capture attr: phone offers Camera or Gallery */
   inp.onchange=function(){ var f=inp.files&&inp.files[0]; if(!f) return;
-    exModal('📷 बिल पढ़ रहे हैं / Reading bill','<div id="ph_body" style="text-align:center;padding:16px;font-size:13px;color:#37474F">फोटो तैयार हो रहा है… / Preparing photo…</div>');
+    exModal(('📷 '+LX('बिल पढ़ रहे हैं','Reading bill')),('<div id="ph_body" style="text-align:center;padding:16px;font-size:13px;color:#37474F">'+LX('फोटो तैयार हो रहा है…','Preparing photo…')+'</div>'));
     phShrink(f,1700,0.8).then(function(big){
       var sm=document.createElement('canvas'), s=Math.min(1,1000/Math.max(big.canvas.width,big.canvas.height)); sm.width=Math.round(big.canvas.width*s); sm.height=Math.round(big.canvas.height*s); sm.getContext('2d').drawImage(big.canvas,0,0,sm.width,sm.height);
       window._exPhoto={kind:kind,small:sm.toDataURL('image/jpeg',0.6),keep:false};
       var b=document.getElementById('ph_body'); if(!b) return;
-      b.innerHTML='<img src="'+big.url+'" style="max-width:100%;max-height:34vh;border-radius:8px;border:1px solid #ddd"><div style="margin:10px 0;font-size:12px">भाषा / Language: <select id="ph_lang" style="padding:6px;border-radius:6px"><option value="eng">English (तेज़ / fast)</option><option value="eng+hin">English + हिन्दी (धीमा / slower)</option></select></div>'+
-        '<button id="ph_go" style="width:100%;border:none;border-radius:10px;padding:12px;background:#1565C0;color:#fff;font-weight:700;font-size:14px">🔍 बिल पढ़ें / Read bill</button>'+
-        '<button id="ph_skip" style="width:100%;margin-top:8px;border:none;border-radius:10px;padding:10px;background:#ECEFF1;color:#37474F;font-size:13px">✍️ बिना पढ़े, खुद भरूंगा / I will type it myself</button><div id="ph_st" style="margin-top:8px;font-size:12px;color:#546E7A"></div>';
+      b.innerHTML='<img src="'+big.url+('" style="max-width:100%;max-height:34vh;border-radius:8px;border:1px solid #ddd"><div style="margin:10px 0;font-size:12px">'+LX('भाषा','Language:')+' <select id="ph_lang" style="padding:6px;border-radius:6px"><option value="eng">English (तेज़ / fast)</option><option value="eng+hin">English + हिन्दी (धीमा / slower)</option></select></div>')+
+        ('<button id="ph_go" style="width:100%;border:none;border-radius:10px;padding:12px;background:#1565C0;color:#fff;font-weight:700;font-size:14px">🔍 '+LX('बिल पढ़ें','Read bill')+'</button>')+
+        ('<button id="ph_skip" style="width:100%;margin-top:8px;border:none;border-radius:10px;padding:10px;background:#ECEFF1;color:#37474F;font-size:13px">✍️ '+LX('बिना पढ़े, खुद भरूंगा','I will type it myself')+'</button><div id="ph_st" style="margin-top:8px;font-size:12px;color:#546E7A"></div>');
       document.getElementById('ph_skip').onclick=function(){ document.getElementById('ex_modal').remove(); exPhotoBar(); };
       document.getElementById('ph_go').onclick=function(){ exRunOcr(big.canvas,kind); };
-    }).catch(function(){ toast('फोटो नहीं खुला / Could not open the photo','e'); var m=document.getElementById('ex_modal'); if(m) m.remove(); });
+    }).catch(function(){ toast((LX('फोटो नहीं खुला','Could not open the photo')),'e'); var m=document.getElementById('ex_modal'); if(m) m.remove(); });
   };
   inp.click();
 }
 function exLoadTesseract(){ return new Promise(function(res,rej){ if(window.Tesseract) return res(window.Tesseract); var s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload=function(){ window.Tesseract?res(window.Tesseract):rej(new Error('no lib')); }; s.onerror=function(){ rej(new Error('offline')); }; document.head.appendChild(s); }); }
 function exRunOcr(canvas,kind){
   var st=document.getElementById('ph_st'), go=document.getElementById('ph_go'), lang=(document.getElementById('ph_lang')||{}).value||'eng';
-  if(go) go.disabled=true; if(st) st.textContent='रीडर डाउनलोड हो रहा है (पहली बार, इंटरनेट चाहिए)… / Downloading reader (first time, needs internet)…';
+  if(go) go.disabled=true; if(st) st.textContent=(LX('रीडर डाउनलोड हो रहा है (पहली बार, इंटरनेट चाहिए)…','Downloading reader (first time, needs internet)…'));
   exLoadTesseract().then(function(T){
     return T.recognize(canvas,lang,{logger:function(m){ if(st&&m&&m.status) st.textContent=m.status+' '+(m.progress!=null?Math.round(m.progress*100)+'%':''); }});
   }).then(function(r){ var p=exParseBillText(r.data&&r.data.text||''); exShowParsed(p,kind,r.data&&r.data.text||''); })
@@ -1908,12 +1908,12 @@ function exRunOcr(canvas,kind){
 }
 function exShowParsed(p,kind,txt){
   window._exParsed=p;
-  var row=function(l,v){ return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #eee;font-size:13px"><span style="color:#546E7A">'+l+'</span><b>'+(v?esc(String(v)):'<span style="color:#B71C1C">— नहीं मिला / not found</span>')+'</b></div>'; };
-  var h='<div style="font-size:12px;color:#37474F;margin-bottom:6px">जो पढ़ा गया वह जाँचें — गलती हो सकती है। / Please check — OCR can make mistakes.</div>'+row('पार्टी / Party',p.party)+row('तारीख / Date',p.date)+row('GSTIN',p.gstin)+row('बिल नं / Invoice no.',p.inv)+row('कुल / Total',p.total!=null?exMoney(p.total):'')+row('GST %',p.rate!=null?p.rate+'%':'')+row('GST से पहले / Taxable',p.taxable!=null?exMoney(p.taxable):'');
-  if(p.items.length) h+='<div style="margin-top:6px;font-size:12px"><b>वस्तुएं / Items matched:</b> '+p.items.map(function(i){ return esc(i.name)+' '+i.qty+' × '+i.rate; }).join(', ')+'</div>';
-  h+='<details style="margin-top:6px"><summary style="font-size:12px;color:#546E7A">पढ़ा हुआ पूरा टेक्स्ट / Raw text</summary><pre style="white-space:pre-wrap;font-size:11px;background:#F5F5F5;padding:6px;border-radius:6px;max-height:150px;overflow:auto">'+esc(txt)+'</pre></details>'+
-   '<button onclick="exApplyParsed()" style="width:100%;margin-top:10px;border:none;border-radius:10px;padding:12px;background:#2E7D32;color:#fff;font-weight:700;font-size:14px">✅ फ़ॉर्म में भरें / Fill the form</button>';
-  exModal('🧾 बिल से मिला / From the bill',h);
+  var row=function(l,v){ return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #eee;font-size:13px"><span style="color:#546E7A">'+l+'</span><b>'+(v?esc(String(v)):('<span style="color:#B71C1C">— '+LX('नहीं मिला','not found')+'</span>'))+'</b></div>'; };
+  var h=('<div style="font-size:12px;color:#37474F;margin-bottom:6px">'+LX('जो पढ़ा गया वह जाँचें — गलती हो सकती है।','Please check — OCR can make mistakes.')+'</div>')+row((LX('पार्टी','Party')),p.party)+row((LX('तारीख','Date')),p.date)+row('GSTIN',p.gstin)+row((LX('बिल नं','Invoice no.')),p.inv)+row((LX('कुल','Total')),p.total!=null?exMoney(p.total):'')+row('GST %',p.rate!=null?p.rate+'%':'')+row((LX('GST से पहले','Taxable')),p.taxable!=null?exMoney(p.taxable):'');
+  if(p.items.length) h+=('<div style="margin-top:6px;font-size:12px"><b>'+LX('वस्तुएं','Items matched:')+'</b> ')+p.items.map(function(i){ return esc(i.name)+' '+i.qty+' × '+i.rate; }).join(', ')+'</div>';
+  h+=('<details style="margin-top:6px"><summary style="font-size:12px;color:#546E7A">'+LX('पढ़ा हुआ पूरा टेक्स्ट','Raw text')+'</summary><pre style="white-space:pre-wrap;font-size:11px;background:#F5F5F5;padding:6px;border-radius:6px;max-height:150px;overflow:auto">')+esc(txt)+'</pre></details>'+
+   ('<button onclick="exApplyParsed()" style="width:100%;margin-top:10px;border:none;border-radius:10px;padding:12px;background:#2E7D32;color:#fff;font-weight:700;font-size:14px">✅ '+LX('फ़ॉर्म में भरें','Fill the form')+'</button>');
+  exModal(('🧾 '+LX('बिल से मिला','From the bill')),h);
 }
 function exApplyParsed(){
   var p=window._exParsed||{}, kind=(window._exPhoto||{}).kind||'expense'; var m=document.getElementById('ex_modal'); if(m) m.remove();
@@ -1922,19 +1922,19 @@ function exApplyParsed(){
     if(p.items.length){ var it=p.items[0]; var si=document.getElementById('pu_i'); if(si){ si.value=it.id; try{ si.dispatchEvent(new Event('change',{bubbles:true})); }catch(x){} } setTimeout(function(){ S('pu_q',it.qty); S('pu_r',it.rate); },250); } }
   else { S('ex_d',p.date); var amt=(p.taxable!=null?p.taxable:p.total); if(amt!=null) S('ex_a',amt); if(p.rate!=null) S('ex_gst',p.rate); S('ex_r',('Bill '+(p.inv||'')+' '+(p.party||'')).trim()); }
   exPhotoBar(p);
-  toast('✓ भर दिया — जाँचकर Save करें / Filled — check and Save');
+  toast(('✓ '+LX('भर दिया — जाँचकर Save करें','Filled — check and Save')));
 }
 function exPhotoBar(p){
   var old=document.getElementById('ph_bar'); if(old) old.remove(); if(!window._exPhoto) return;
   var d=document.createElement('div'); d.id='ph_bar'; d.style.cssText='margin:10px 0;padding:10px;background:#FFF8E1;border:1px solid #FFE082;border-radius:12px;font-size:13px';
-  var hint=''; if(p && p.total!=null && (window._exPhoto.kind==='purchase')) hint='<div style="margin-top:4px;color:#37474F">बिल कुल '+exMoney(p.total)+(p.taxable!=null?' (GST से पहले '+exMoney(p.taxable)+')':'')+' — वस्तु और मात्रा जाँचें। / Check item and quantity.</div>';
-  d.innerHTML='📷 <b>बिल का फोटो तैयार / Bill photo ready</b> <button onclick="exDropPhoto()" style="float:right;border:none;background:#FFCDD2;border-radius:8px;padding:3px 8px">✕ हटाएं / Remove</button><label style="display:block;margin-top:6px"><input type="checkbox" onchange="window._exPhoto.keep=this.checked"> सबूत के लिए फोटो रखें / Keep photo as proof <span style="color:#78909C">(नहीं चुना तो Save के साथ फोटो मिट जाएगा / if unticked, the photo is discarded on Save)</span></label>'+hint;
+  var hint=''; if(p && p.total!=null && (window._exPhoto.kind==='purchase')) hint='<div style="margin-top:4px;color:#37474F">बिल कुल '+exMoney(p.total)+(p.taxable!=null?' (GST से पहले '+exMoney(p.taxable)+')':'')+(' — '+LX('वस्तु और मात्रा जाँचें।','Check item and quantity.')+'</div>');
+  d.innerHTML=('📷 <b>'+LX('बिल का फोटो तैयार','Bill photo ready')+'</b> <button onclick="exDropPhoto()" style="float:right;border:none;background:#FFCDD2;border-radius:8px;padding:3px 8px">✕ '+LX('हटाएं','Remove')+'</button><label style="display:block;margin-top:6px"><input type="checkbox" onchange="window._exPhoto.keep=this.checked"> '+LX('सबूत के लिए फोटो रखें','Keep photo as proof')+' <span style="color:#78909C">(नहीं चुना तो Save के साथ फोटो मिट जाएगा / if unticked, the photo is discarded on Save)</span></label>')+hint;
   var host=document.getElementById('pg'); var btn=host&&host.querySelector('button[onclick^="addPur"],button[onclick^="addExp"]'); if(btn&&btn.parentNode) btn.parentNode.insertBefore(d,btn); else if(host) host.insertBefore(d,host.firstChild);
 }
 function exDropPhoto(){ window._exPhoto=null; var b=document.getElementById('ph_bar'); if(b) b.remove(); }
 function exScanEnhance(){
   try{ if(curPg!=='purchase' && curPg!=='expenses') return; var host=document.getElementById('pg'); if(!host||document.getElementById('ph_scan')) return;
-    var kind=curPg==='purchase'?'purchase':'expense'; var b=document.createElement('button'); b.id='ph_scan'; b.type='button'; b.textContent='📷 बिल का फोटो खींचें / Scan bill photo'; b.setAttribute('onclick','exScanBill(\''+kind+'\')');
+    var kind=curPg==='purchase'?'purchase':'expense'; var b=document.createElement('button'); b.id='ph_scan'; b.type='button'; b.textContent=('📷 '+LX('बिल का फोटो खींचें','Scan bill photo')); b.setAttribute('onclick','exScanBill(\''+kind+'\')');
     b.style.cssText='width:100%;margin:0 0 10px;border:none;border-radius:12px;padding:12px;background:linear-gradient(135deg,#00897B,#1565C0);color:#fff;font-size:14px;font-weight:700;cursor:pointer';
     var first=host.querySelector('.card,[class*=card]')||host.firstElementChild; var tgt=null; var cs=host.querySelectorAll('button[onclick^="addPur"],button[onclick^="addExp"]')[0]; if(cs){ tgt=cs.closest('.card')||cs.parentNode; }
     if(tgt&&tgt.parentNode) tgt.parentNode.insertBefore(b,tgt); else host.insertBefore(b,host.firstChild);
@@ -1945,8 +1945,8 @@ function exScanEnhance(){
 function exPhotoAfter(kind,n0){
   var arr=kind==='purchase'?D.purchases:D.expenses; if(!window._exPhoto||window._exPhoto.kind!==kind) return false;
   if(arr.length<=n0) return false; var rec=arr[arr.length-1], ph=window._exPhoto; window._exPhoto=null; var b=document.getElementById('ph_bar'); if(b) b.remove();
-  if(ph.keep){ var id='ph_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); phSave({id:id,data:ph.small,ts:Date.now(),kind:kind,desc:(kind==='purchase'?(rec.supplierName||'')+' · '+(rec.itemName||''):(rec.category||'')+' '+(rec.remarks||'')),date:rec.date,amount:rec.amount}).then(function(){ rec.photoId=id; sv(); toast('📷 फोटो सुरक्षित / Photo kept'); }).catch(function(){ toast('फोटो सेव नहीं हुआ / Could not keep photo','e'); }); }
-  else toast('🗑 फोटो मिटा दिया गया / Photo discarded (data saved)');
+  if(ph.keep){ var id='ph_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); phSave({id:id,data:ph.small,ts:Date.now(),kind:kind,desc:(kind==='purchase'?(rec.supplierName||'')+' · '+(rec.itemName||''):(rec.category||'')+' '+(rec.remarks||'')),date:rec.date,amount:rec.amount}).then(function(){ rec.photoId=id; sv(); toast(('📷 '+LX('फोटो सुरक्षित','Photo kept'))); }).catch(function(){ toast((LX('फोटो सेव नहीं हुआ','Could not keep photo')),'e'); }); }
+  else toast(('🗑 '+LX('फोटो मिटा दिया गया','Photo discarded (data saved)')));
   return true;
 }
 (function(){
@@ -1957,20 +1957,20 @@ function exPhotoAfter(kind,n0){
 })();
 // --- stored photos screen ---
 function exPhotoManager(){
-  exModal('📷 बिल फोटो / Bill photos','<div style="padding:14px;color:#546E7A">लोड हो रहा है… / Loading…</div>');
+  exModal(('📷 '+LX('बिल फोटो','Bill photos')),('<div style="padding:14px;color:#546E7A">'+LX('लोड हो रहा है…','Loading…')+'</div>'));
   phAll().then(function(a){
     a.sort(function(x,y){ return y.ts-x.ts; }); var bytes=0; a.forEach(function(p){ bytes+=Math.round((p.data||'').length*0.75); });
-    var h='<div style="font-size:12px;color:#37474F;margin-bottom:8px">'+a.length+' फोटो / photos · '+(Math.round(bytes/1024))+' KB<br>ये केवल इसी फोन में हैं और बैकअप फ़ाइल में नहीं जाते। / Stored only on this phone, not inside the backup file.</div>';
-    if(a.length) h+='<div style="display:flex;gap:6px;margin-bottom:8px"><select id="ph_age" style="flex:1;padding:8px;border-radius:8px"><option value="3">3 महीने से पुराने / older than 3 months</option><option value="6">6 महीने / 6 months</option><option value="12">1 साल / 1 year</option><option value="0">सभी / All</option></select><button onclick="exPhotoDeleteOld()" style="border:none;border-radius:8px;background:#C62828;color:#fff;padding:8px 10px;font-weight:700">🗑 मिटाएं / Delete</button></div>';
+    var h='<div style="font-size:12px;color:#37474F;margin-bottom:8px">'+a.length+(' '+LX('फोटो','photos ·')+' ')+(Math.round(bytes/1024))+(' KB<br>'+LX('ये केवल इसी फोन में हैं और बैकअप फ़ाइल में नहीं जाते।','Stored only on this phone, not inside the backup file.')+'</div>');
+    if(a.length) h+=('<div style="display:flex;gap:6px;margin-bottom:8px"><select id="ph_age" style="flex:1;padding:8px;border-radius:8px"><option value="3">'+LX('3 महीने से पुराने','older than 3 months')+'</option><option value="6">'+LX('6 महीने','6 months')+'</option><option value="12">'+LX('1 साल','1 year')+'</option><option value="0">'+LX('सभी','All')+'</option></select><button onclick="exPhotoDeleteOld()" style="border:none;border-radius:8px;background:#C62828;color:#fff;padding:8px 10px;font-weight:700">🗑 '+LX('मिटाएं','Delete')+'</button></div>');
     a.forEach(function(p){ h+='<div style="display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #eee"><img src="'+p.data+'" onclick="exPhotoView(\''+p.id+'\')" style="width:56px;height:56px;object-fit:cover;border-radius:8px;cursor:pointer"><div style="flex:1;font-size:12px"><b>'+esc(p.desc||p.kind)+'</b><br>'+esc(p.date||'')+' · '+exMoney(p.amount)+'</div><button onclick="exPhotoDelete(\''+p.id+'\')" style="border:none;background:#FFCDD2;border-radius:8px;padding:8px">🗑</button></div>'; });
-    if(!a.length) h+='<div style="padding:14px;color:#2E7D32">कोई फोटो रखा नहीं है। / No photos are kept.</div>';
-    exModal('📷 बिल फोटो / Bill photos',h);
+    if(!a.length) h+=('<div style="padding:14px;color:#2E7D32">'+LX('कोई फोटो रखा नहीं है।','No photos are kept.')+'</div>');
+    exModal(('📷 '+LX('बिल फोटो','Bill photos')),h);
   });
 }
-function exPhotoView(id){ phGet(id).then(function(p){ if(p) exModal('📷',' <img src="'+p.data+'" style="width:100%;border-radius:8px"><button onclick="exPhotoManager()" style="width:100%;margin-top:8px;padding:10px;border:none;border-radius:8px;background:#ECEFF1">← वापस / Back</button>'); }); }
-function exPhotoDelete(id){ confirmDialog('यह फोटो मिटाएं? एंट्री बनी रहेगी। / Delete this photo? The entry stays.',function(){ phDel(id).then(function(){ (D.purchases||[]).concat(D.expenses||[]).forEach(function(r){ if(r.photoId===id) delete r.photoId; }); sv(); exPhotoManager(); }); }); }
+function exPhotoView(id){ phGet(id).then(function(p){ if(p) exModal('📷',' <img src="'+p.data+('" style="width:100%;border-radius:8px"><button onclick="exPhotoManager()" style="width:100%;margin-top:8px;padding:10px;border:none;border-radius:8px;background:#ECEFF1">← '+LX('वापस','Back')+'</button>')); }); }
+function exPhotoDelete(id){ confirmDialog((LX('यह फोटो मिटाएं? एंट्री बनी रहेगी।','Delete this photo? The entry stays.')),function(){ phDel(id).then(function(){ (D.purchases||[]).concat(D.expenses||[]).forEach(function(r){ if(r.photoId===id) delete r.photoId; }); sv(); exPhotoManager(); }); }); }
 function exPhotoDeleteOld(){ var m=+(document.getElementById('ph_age')||{}).value||0; var cut=Date.now()-m*30*86400000;
-  confirmDialog('चुनी हुई फोटो मिटाएं? / Delete the selected photos?',function(){ phAll().then(function(a){ var ps=a.filter(function(p){ return m===0||p.ts<cut; }).map(function(p){ return phDel(p.id); }); return Promise.all(ps); }).then(function(){ phCleanOrphans(); (D.purchases||[]).concat(D.expenses||[]).forEach(function(r){ if(r.photoId){ phGet(r.photoId).then(function(x){ if(!x){ delete r.photoId; sv(); } }); } }); setTimeout(exPhotoManager,400); }); }); }
+  confirmDialog((LX('चुनी हुई फोटो मिटाएं?','Delete the selected photos?')),function(){ phAll().then(function(a){ var ps=a.filter(function(p){ return m===0||p.ts<cut; }).map(function(p){ return phDel(p.id); }); return Promise.all(ps); }).then(function(){ phCleanOrphans(); (D.purchases||[]).concat(D.expenses||[]).forEach(function(r){ if(r.photoId){ phGet(r.photoId).then(function(x){ if(!x){ delete r.photoId; sv(); } }); } }); setTimeout(exPhotoManager,400); }); }); }
 
 // ===== EXTRAS 2: ask-your-books, schemes, GST alerts, trust score, tips, owner summary, text size, practice mode =====
 function exL(hi,pa,en){ var l=''; try{ l=localStorage.getItem('mek_mic_lang')||''; }catch(e){} return (l==='pa'?pa:hi)+' / '+en; }
@@ -1978,16 +1978,16 @@ function exFY(){ var n=new Date(), y=n.getMonth()>=3?n.getFullYear():n.getFullYe
 function exAnnualTurnover(){ var f=getF(), t=new Date(), s=new Date(exFY()); var months=Math.max(1,(t-s)/86400000/30.4); return {ts:+f.ts||0, months:months, annual:Math.round((+f.ts||0)/Math.min(12,months)*12)}; }
 function exRange(q){
   var t=td(), d=new Date(), p=function(n){return ('0'+n).slice(-2);}, ymd=function(x){return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate());};
-  if(/today|aaj|आज|ਅੱਜ|ਅਜ/.test(q)) return {from:t,to:t,lab:'आज / today'};
-  if(/last\s*month|pichhl[ae]\s*mahin|पिछले\s*महीन|ਪਿਛਲੇ\s*ਮਹੀਨ/.test(q)){ var a=new Date(d.getFullYear(),d.getMonth()-1,1), b=new Date(d.getFullYear(),d.getMonth(),0); return {from:ymd(a),to:ymd(b),lab:'पिछले महीने / last month'}; }
-  if(/month|mahin|महीन|ਮਹੀਨ/.test(q)) return {from:d.getFullYear()+'-'+p(d.getMonth()+1)+'-01',to:t,lab:'इस महीने / this month'};
-  if(/week|hafta|हफ्त|सप्ताह|ਹਫ਼ਤ/.test(q)){ var w=new Date(d.getTime()-6*86400000); return {from:ymd(w),to:t,lab:'पिछले 7 दिन / last 7 days'}; }
-  if(/year|saal|sal\b|साल|वर्ष|ਸਾਲ/.test(q)) return {from:exFY(),to:t,lab:'इस वित्त वर्ष / this financial year'};
-  return {from:'0000-00-00',to:'9999-99-99',lab:'अब तक / so far'};
+  if(/today|aaj|आज|ਅੱਜ|ਅਜ/.test(q)) return {from:t,to:t,lab:exL('आज','ਅੱਜ','today')};
+  if(/last\s*month|pichhl[ae]\s*mahin|पिछले\s*महीन|ਪਿਛਲੇ\s*ਮਹੀਨ/.test(q)){ var a=new Date(d.getFullYear(),d.getMonth()-1,1), b=new Date(d.getFullYear(),d.getMonth(),0); return {from:ymd(a),to:ymd(b),lab:(LX('पिछले महीने','last month'))}; }
+  if(/month|mahin|महीन|ਮਹੀਨ/.test(q)) return {from:d.getFullYear()+'-'+p(d.getMonth()+1)+'-01',to:t,lab:(LX('इस महीने','this month'))};
+  if(/week|hafta|हफ्त|सप्ताह|ਹਫ਼ਤ/.test(q)){ var w=new Date(d.getTime()-6*86400000); return {from:ymd(w),to:t,lab:(LX('पिछले 7 दिन','last 7 days'))}; }
+  if(/year|saal|sal\b|साल|वर्ष|ਸਾਲ/.test(q)) return {from:exFY(),to:t,lab:(LX('इस वित्त वर्ष','this financial year'))};
+  return {from:'0000-00-00',to:'9999-99-99',lab:(LX('अब तक','so far'))};
 }
 function exNames(){ var n={}; (D.debtors||[]).forEach(function(d){ n[(d.name||'').trim()]='c'; }); (D.sales||[]).forEach(function(s){ var x=(s.customer||'').trim(); if(x&&!isWalkinName(x)) n[x]='c'; }); (D.creditors||[]).forEach(function(d){ var x=(d.name||'').trim(); if(x&&!n[x]) n[x]='s'; }); (D.purchases||[]).forEach(function(s){ var x=(s.supplierName||s.supplier||'').trim(); if(x&&!n[x]) n[x]='s'; }); return n; }
 function exFind(t,map){ var best='',bl=0; Object.keys(map).forEach(function(k){ var l=k.toLowerCase(); if(l.length>1&&t.indexOf(l)>=0&&l.length>bl){ best=k; bl=l.length; } }); return best; }
-function exBi(hi,en){ return '<b>'+hi+'</b><br><span style="font-size:12px;color:#546E7A">'+en+'</span>'; }
+function exBi(hi,en){ var l=(typeof mekLang==='function')?mekLang():'en'; return '<b>'+(l==='en'?en:hi)+'</b>'; }
 function exAskAnswer(raw){
   try{
     var q=micDigits(String(raw||'')).toLowerCase(), R=exRange(q), f=getF(), M=exMoney;
@@ -2003,7 +2003,7 @@ function exAskAnswer(raw){
     if(/profit|munafa|munafe|मुनाफ|नफ़ा|नफा|ਮੁਨਾਫ਼ਾ|ਨਫ਼ਾ|ਨਫਾ/.test(q)){
       var gp=0,amt=0; (D.sales||[]).forEach(function(s){ if(inR(s.date||'') && (!item||s.itemName===item) && (!who||(s.customer||'').trim().toLowerCase()===who.toLowerCase())){ gp+=(+s.grossProfit||0); amt+=(+s.totalAmount||0); } });
       var lab=(item?item+' ':'')+(who?who+' ':'')+R.lab;
-      var extra=(!item&&!who&&R.from==='0000-00-00')?'  शुद्ध लाभ (खर्च के बाद) / Net profit: '+M(f.np):'';
+      var extra=(!item&&!who&&R.from==='0000-00-00')?('  '+LX('शुद्ध लाभ (खर्च के बाद)','Net profit:')+' ')+M(f.np):'';
       return exBi(lab+' में सकल मुनाफ़ा '+M(gp)+(amt?' ('+Math.round(gp/amt*1000)/10+'%)':'')+'।'+extra,'Gross profit '+M(gp)+' on sales of '+M(amt)+' ('+R.lab+').');
     }
     if(/top|best|sabse|सबसे|ਸਭ ਤੋਂ/.test(q) && /customer|grahak|ग्राहक|ਗਾਹਕ/.test(q)){ var by={}; (D.sales||[]).forEach(function(s){ if(inR(s.date||'')){ var n=(s.customer||'').trim(); if(n) by[n]=(by[n]||0)+(+s.totalAmount||0); } }); var a=Object.keys(by).sort(function(x,y){return by[y]-by[x];}).slice(0,3); if(a.length) return exBi('सबसे बड़े ग्राहक: '+a.map(function(n){return n+' '+M(by[n]);}).join(', '),'Top customers ('+R.lab+')'); }
@@ -2021,9 +2021,9 @@ function exAskAnswer(raw){
 (function(){ var _sa=window.smartAIAnswer; if(typeof _sa==='function'){ window.smartAIAnswer=function(q){ var a=exAskAnswer(q); return a||_sa.apply(this,arguments); }; } })();
 function exAskBooks(){
   exModal('🗣 '+exL('अपनी बही से पूछें','ਆਪਣੀ ਬਹੀ ਤੋਂ ਪੁੱਛੋ','Ask my books'),
-   '<div style="font-size:12px;color:#546E7A;margin-bottom:6px">जैसे / e.g.: "Ramesh का कितना उधार बाकी है?" · "इस महीने चावल पर कितना मुनाफ़ा?" · "आज की बिक्री" · "Sugar का स्टॉक" · "सबसे बड़े ग्राहक"</div><div style="display:flex;gap:6px"><input id="ask_q" placeholder="सवाल लिखें या 🎤 दबाएं / type or tap 🎤" style="flex:1;padding:10px;border:1px solid #BBDEFB;border-radius:10px;font-size:14px" onkeydown="if(event.key===\'Enter\')exAskGo()"><button onclick="startMicInput(\'ask_q\',false,this)" style="width:44px;border:none;border-radius:10px;background:#E3F2FD;font-size:18px">🎤</button></div><button onclick="exAskGo()" style="width:100%;margin-top:8px;border:none;border-radius:10px;padding:11px;background:#1565C0;color:#fff;font-weight:700">पूछें / Ask</button><div id="ask_a" style="margin-top:10px;font-size:14px;line-height:1.5"></div>');
+   ('<div style="font-size:12px;color:#546E7A;margin-bottom:6px">'+exL('जैसे: "Ramesh का कितना उधार बाकी है?" · "इस महीने चावल पर कितना मुनाफ़ा?" · "आज की बिक्री" · "Sugar का स्टॉक" · "सबसे बड़े ग्राहक"','ਜਿਵੇਂ: "Ramesh ਦਾ ਕਿੰਨਾ ਉਧਾਰ ਬਾਕੀ ਹੈ?" · "ਇਸ ਮਹੀਨੇ ਚੌਲਾਂ ਤੇ ਕਿੰਨਾ ਮੁਨਾਫ਼ਾ?" · "ਅੱਜ ਦੀ ਵਿਕਰੀ" · "Sugar ਦਾ ਸਟਾਕ" · "ਸਭ ਤੋਂ ਵੱਡੇ ਗਾਹਕ"','e.g.: "How much does Ramesh owe?" · "Profit on rice this month?" · "Sales today" · "Sugar stock" · "Biggest customers"')+'</div><div style="display:flex;gap:6px"><input id="ask_q" placeholder="'+LX('सवाल लिखें या 🎤 दबाएं','type or tap 🎤')+'" style="flex:1;padding:10px;border:1px solid #BBDEFB;border-radius:10px;font-size:14px" onkeydown="if(event.key===\'Enter\')exAskGo()"><button onclick="startMicInput(\'ask_q\',false,this)" style="width:44px;border:none;border-radius:10px;background:#E3F2FD;font-size:18px">🎤</button></div><button onclick="exAskGo()" style="width:100%;margin-top:8px;border:none;border-radius:10px;padding:11px;background:#1565C0;color:#fff;font-weight:700">'+LX('पूछें','Ask')+'</button><div id="ask_a" style="margin-top:10px;font-size:14px;line-height:1.5"></div>'));
 }
-function exAskGo(){ var q=(document.getElementById('ask_q')||{}).value||''; var a=exAskAnswer(q), box=document.getElementById('ask_a'); if(!box) return; if(!a){ box.innerHTML='🤔 समझ नहीं आया — नाम, वस्तु या "उधार / बिक्री / मुनाफ़ा / स्टॉक / नकद / खर्च" के साथ पूछें।<br><span style="font-size:12px;color:#546E7A">Not understood — ask with a name or item plus udhaar / sales / profit / stock / cash / expense.</span>'; return; } box.innerHTML=a; try{ speakRobust(a.replace(/<br>.*$/,'').replace(/<[^>]*>/g,''), micLang()!=='en-IN'); }catch(e){} }
+function exAskGo(){ var q=(document.getElementById('ask_q')||{}).value||''; var a=exAskAnswer(q), box=document.getElementById('ask_a'); if(!box) return; if(!a){ box.innerHTML='🤔 '+exL('समझ नहीं आया — नाम, वस्तु या "उधार / बिक्री / मुनाफ़ा / स्टॉक / नकद / खर्च" के साथ पूछें।','ਸਮਝ ਨਹੀਂ ਆਇਆ — ਨਾਂ, ਵਸਤੂ ਜਾਂ "ਉਧਾਰ / ਵਿਕਰੀ / ਮੁਨਾਫ਼ਾ / ਸਟਾਕ / ਨਕਦ / ਖਰਚ" ਨਾਲ ਪੁੱਛੋ।','Not understood — ask with a name or item plus udhaar / sales / profit / stock / cash / expense.'); return; } box.innerHTML=a; try{ speakRobust(a.replace(/<br>.*$/,'').replace(/<[^>]*>/g,''), micLang()!=='en-IN'); }catch(e){} }
 // ---- trust score + suggested limit ----
 function exTrust(name){
   var k=(name||'').trim().toLowerCase(), cd=+(D.settings&&D.settings.creditDays)||30, t=td(), credit=0, mx=0, out=0, over=0;
@@ -2039,20 +2039,20 @@ function exCreditLimits(){
   var names={}; (D.debtors||[]).forEach(function(d){ names[(d.name||'').trim()]=1; }); (D.sales||[]).forEach(function(s){ var n=(s.customer||'').trim(); if(n&&!isWalkinName(n)) names[n]=1; });
   var L=D.settings.creditLimits||{};
   var h='<div style="font-size:12px;color:#37474F;margin-bottom:8px">उधार बिक्री से पहले ऐप चेतावनी देगा अगर सीमा पार हो या पुराना बकाया हो। 0 = कोई सीमा नहीं। <b>भरोसा स्कोर</b> ग्राहक के भुगतान के इतिहास से बनता है।<br>Warns before a credit sale if the limit is crossed or dues are overdue. <b>Trust score</b> comes from how the customer has paid so far.</div>'+
-   '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><b style="flex:1">सबके लिए / Default for all (₹)</b><input type="number" value="'+(+D.settings.defaultCreditLimit||0)+'" onchange="exSaveLimit(\'__default__\',this.value)" style="width:110px;padding:8px;border:1px solid #BBDEFB;border-radius:8px"></div>';
+   ('<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px"><b style="flex:1">'+LX('सबके लिए','Default for all (₹)')+'</b><input type="number" value="')+(+D.settings.defaultCreditLimit||0)+'" onchange="exSaveLimit(\'__default__\',this.value)" style="width:110px;padding:8px;border:1px solid #BBDEFB;border-radius:8px"></div>';
   Object.keys(names).sort().forEach(function(n){ var k=n.toLowerCase(), out=0; (D.debtors||[]).forEach(function(d){ if((d.name||'').trim().toLowerCase()===k) out+=(+d.amount||0); });
     var tr=exTrust(n), col=tr.score==null?'#90A4AE':tr.score>=70?'#2E7D32':tr.score>=40?'#EF6C00':'#C62828', ek=k.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-    h+='<div style="padding:7px 0;border-bottom:1px solid #eee"><div style="display:flex;gap:6px;align-items:center"><div style="flex:1"><b>'+esc(n)+'</b><div style="font-size:11px;color:#546E7A">बकाया / Owes '+exMoney(out)+' · भरोसा / Trust <b style="color:'+col+'">'+(tr.score==null?'नया / new':tr.score+'/100')+'</b></div></div><input id="cl_'+esc(ek)+'" type="number" placeholder="limit ₹" value="'+(L[k]||'')+'" onchange="exSaveLimit(\''+ek+'\',this.value)" style="width:100px;padding:8px;border:1px solid #BBDEFB;border-radius:8px"></div>'+
-      (tr.score!=null?'<div style="font-size:11.5px;margin-top:3px;color:#37474F">सुझाव / Suggested: <b>'+(tr.limit>0?exMoney(tr.limit):'केवल नकद / cash only')+'</b> <button onclick="exSaveLimit(\''+ek+'\','+tr.limit+');exCreditLimits()" style="border:none;background:#E8F5E9;border-radius:6px;padding:3px 8px;margin-left:4px">लागू करें / Use</button></div>':'')+'</div>'; });
-  exModal('🛡 Credit limit / उधार सीमा', h);
+    h+='<div style="padding:7px 0;border-bottom:1px solid #eee"><div style="display:flex;gap:6px;align-items:center"><div style="flex:1"><b>'+esc(n)+('</b><div style="font-size:11px;color:#546E7A">'+LX('बकाया','Owes')+' ')+exMoney(out)+(' · '+LX('भरोसा','Trust')+' <b style="color:')+col+'">'+(tr.score==null?(LX('नया','new')):tr.score+'/100')+'</b></div></div><input id="cl_'+esc(ek)+'" type="number" placeholder="limit ₹" value="'+(L[k]||'')+'" onchange="exSaveLimit(\''+ek+'\',this.value)" style="width:100px;padding:8px;border:1px solid #BBDEFB;border-radius:8px"></div>'+
+      (tr.score!=null?('<div style="font-size:11.5px;margin-top:3px;color:#37474F">'+LX('सुझाव','Suggested:')+' <b>')+(tr.limit>0?exMoney(tr.limit):(LX('केवल नकद','cash only')))+'</b> <button onclick="exSaveLimit(\''+ek+'\','+tr.limit+(');exCreditLimits()" style="border:none;background:#E8F5E9;border-radius:6px;padding:3px 8px;margin-left:4px">'+LX('लागू करें','Use')+'</button></div>'):'')+'</div>'; });
+  exModal(('🛡 '+LX('उधार सीमा','Credit limit')), h);
 }
 // ---- GST alerts ----
 function exGstAlert(){
   try{ var hasGst=!!((D.profile&&D.profile.gst)||gstEnabled()), t=new Date(), h='';
     if(hasGst){ var nxt=function(day){ var d=new Date(t.getFullYear(),t.getMonth(),day); if(d<new Date(t.getFullYear(),t.getMonth(),t.getDate())) d=new Date(t.getFullYear(),t.getMonth()+1,day); return d; };
-      [['GSTR-1',11],['GSTR-3B',20]].forEach(function(x){ var d=nxt(x[1]), n=Math.round((d-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/86400000); if(n<=10) h+='<div style="margin-top:6px;padding:7px 9px;border-radius:9px;background:'+(n<=3?'#FFEBEE':'#FFF8E1')+';font-size:12px">🧾 <b>'+x[0]+'</b> '+(n===0?'आज आख़िरी दिन / due today':n+' दिन में / due in '+n+' days')+' ('+d.getDate()+'/'+(d.getMonth()+1)+')</div>'; });
+      [['GSTR-1',11],['GSTR-3B',20]].forEach(function(x){ var d=nxt(x[1]), n=Math.round((d-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/86400000); if(n<=10) h+='<div style="margin-top:6px;padding:7px 9px;border-radius:9px;background:'+(n<=3?'#FFEBEE':'#FFF8E1')+';font-size:12px">🧾 <b>'+x[0]+'</b> '+(n===0?(LX('आज आख़िरी दिन','due today')):n+(' '+LX('दिन में','due in')+' ')+n+' days')+' ('+d.getDate()+'/'+(d.getMonth()+1)+')</div>'; });
     } else { var a=exAnnualTurnover(), lim=/Service/.test(typeof BIZ_TYPE!=='undefined'?BIZ_TYPE:'')?2000000:4000000, ratio=a.annual/lim;
-      if(ratio>=0.8) h='<div style="margin-top:6px;padding:7px 9px;border-radius:9px;background:'+(ratio>=1?'#FFEBEE':'#FFF8E1')+';font-size:12px">⚠️ <b>GST रजिस्ट्रेशन सीमा / registration limit:</b> अनुमानित सालाना बिक्री '+exMoney(a.annual)+' — सीमा '+exMoney(lim)+' '+(ratio>=1?'पार हो चुकी है, रजिस्टर करवाएं।':'के पास है।')+'<br><span style="color:#78909C">Estimated yearly turnover vs limit as I know it (some states/cases differ) — confirm with your CA.</span></div>'; }
+      if(ratio>=0.8) h='<div style="margin-top:6px;padding:7px 9px;border-radius:9px;background:'+(ratio>=1?'#FFEBEE':'#FFF8E1')+(';font-size:12px">⚠️ <b>'+LX('GST रजिस्ट्रेशन सीमा','registration limit:')+'</b> अनुमानित सालाना बिक्री ')+exMoney(a.annual)+' — सीमा '+exMoney(lim)+' '+(ratio>=1?'पार हो चुकी है, रजिस्टर करवाएं।':'के पास है।')+'<br><span style="color:#78909C">Estimated yearly turnover vs limit as I know it (some states/cases differ) — confirm with your CA.</span></div>'; }
     return h; }catch(e){ return ''; }
 }
 // ---- Loans & schemes matcher ----
@@ -2060,16 +2060,16 @@ function exSchemes(){
   var f=getF(), bs=getBS(), a=exAnnualTurnover(), p=D.profile||{}, ls=0; try{ ls=exLoanScore().score; }catch(e){}
   var wc=Math.round(a.annual*0.20/1000)*1000, hasU=!!p.udyam, newBiz=(p.businessStage==='new')||(p.commencementDate&&daysBetween(p.commencementDate,td())<365);
   var need=Math.max(0,Math.round(((+f.cs||0)+(+f.dr||0))*0.25)); // rough: 25% of (stock+debtors) as margin-funded gap, informational
-  var row=function(ic,t,st,txt,todo){ return '<div style="padding:9px 0;border-bottom:1px solid #eee"><div style="font-weight:800;font-size:13.5px">'+ic+' '+t+' <span style="font-size:11px;font-weight:700;color:'+(st==='good'?'#2E7D32':st==='maybe'?'#EF6C00':'#C62828')+'">'+(st==='good'?'✔ संभावित / likely fit':st==='maybe'?'? जाँचें / check':'✘ अभी नहीं / not yet')+'</span></div><div style="font-size:12px;color:#37474F;margin-top:2px">'+txt+'</div>'+(todo?'<div style="font-size:11.5px;color:#1565C0;margin-top:3px">📌 '+todo+'</div>':'')+'</div>'; };
+  var row=function(ic,t,st,txt,todo){ return '<div style="padding:9px 0;border-bottom:1px solid #eee"><div style="font-weight:800;font-size:13.5px">'+ic+' '+t+' <span style="font-size:11px;font-weight:700;color:'+(st==='good'?'#2E7D32':st==='maybe'?'#EF6C00':'#C62828')+'">'+(st==='good'?('✔ '+LX('संभावित','likely fit')):st==='maybe'?('? '+LX('जाँचें','check')):('✘ '+LX('अभी नहीं','not yet')))+'</span></div><div style="font-size:12px;color:#37474F;margin-top:2px">'+txt+'</div>'+(todo?'<div style="font-size:11.5px;color:#1565C0;margin-top:3px">📌 '+todo+'</div>':'')+'</div>'; };
   var h='<div style="font-size:11.5px;color:#B71C1C;margin-bottom:6px">सांकेतिक मार्गदर्शन — योजनाओं के नियम बदलते रहते हैं, बैंक/DIC से पक्का करें।<br>Indicative guidance only — scheme rules change; confirm with your bank / DIC.</div>'+
-   '<div style="background:#E3F2FD;border-radius:10px;padding:9px;font-size:12.5px;margin-bottom:6px">📊 अनुमानित सालाना बिक्री / Est. yearly turnover: <b>'+exMoney(a.annual)+'</b><br>🏦 कार्यशील पूंजी (टर्नओवर विधि 20%) / Working-capital (turnover method, 20%): <b>~'+exMoney(wc)+'</b><br>Loan Readiness: <b>'+ls+'/100</b></div>';
-  h+=row('🧾','Udyam Registration',hasU?'good':'bad',hasU?'Udyam नंबर दर्ज है ('+esc(p.udyam)+').':'Udyam पंजीकरण नहीं मिला। / No Udyam number in Profile.',hasU?'':'udyamregistration.gov.in पर मुफ़्त रजिस्टर करें; फिर Profile में नंबर डालें। (Register free, then add it in Profile.)');
+   ('<div style="background:#E3F2FD;border-radius:10px;padding:9px;font-size:12.5px;margin-bottom:6px">📊 '+LX('अनुमानित सालाना बिक्री','Est. yearly turnover:')+' <b>')+exMoney(a.annual)+('</b><br>🏦 '+LX('कार्यशील पूंजी (टर्नओवर विधि 20%)','Working-capital (turnover method, 20%):')+' <b>~')+exMoney(wc)+'</b><br>Loan Readiness: <b>'+ls+'/100</b></div>';
+  h+=row('🧾','Udyam Registration',hasU?'good':'bad',hasU?'Udyam नंबर दर्ज है ('+esc(p.udyam)+').':(LX('Udyam पंजीकरण नहीं मिला।','No Udyam number in Profile.')),hasU?'':'udyamregistration.gov.in पर मुफ़्त रजिस्टर करें; फिर Profile में नंबर डालें। (Register free, then add it in Profile.)');
   var mud=a.annual<=0?'Shishu':(wc<=50000?'Shishu (₹50,000 तक)':wc<=500000?'Kishore (₹50,000–5 लाख)':'Tarun (₹5–10 लाख)');
   h+=row('🤝','PM MUDRA ('+mud+')',hasU||true?'good':'maybe','छोटे गैर-कृषि कारोबार को बिना गारंटी कर्ज़। आपकी बिक्री के हिसाब से अनुमानित श्रेणी: <b>'+mud+'</b>। / Collateral-free loans for small non-farm businesses; indicative category above.','पहचान, पता, कारोबार का सबूत, बैंक स्टेटमेंट, यह ऐप का Loan Readiness पेज। (KYC, address, business proof, bank statement, the Loan Readiness page.)');
-  h+=row('🛡','CGTMSE गारंटी / collateral-free cover',(bs.loans>0||ls>=50)?'maybe':'bad','बैंक चाहे तो बिना सम्पत्ति गिरवी के कर्ज़ पर गारंटी कवर। सीमा समय-समय पर बदलती है। / Bank can take guarantee cover so no property is pledged; limits change.',ls<50?'पहले Loan Readiness 50+ करें। (Raise Loan Readiness to 50+ first.)':'बैंक से पूछें कि क्या यह कर्ज़ CGTMSE में कवर होगा। (Ask the bank to cover it.)');
-  h+=row('🏭','PMEGP (नई इकाई / new unit)',newBiz?'maybe':'bad',newBiz?'नए कारोबार के लिए सब्सिडी वाली योजना (सेवा/निर्माण)। / Subsidy-linked scheme for NEW units.':'यह योजना नई इकाइयों के लिए है; आपका कारोबार चालू दिखता है। / For new units only; yours looks established.',newBiz?'प्रोजेक्ट रिपोर्ट + आधार/पैन; kviconline.gov.in पर आवेदन। (Project report + ID; apply on the PMEGP portal.)':'');
-  h+=row('🏦','बैंक कार्यशील पूंजी (CC/OD) / Working-capital limit',ls>=60?'good':ls>=40?'maybe':'bad','टर्नओवर विधि से लगभग <b>'+exMoney(wc)+'</b> (बैंक आपके 5% मार्जिन के साथ 20% देता है)। / Roughly this much on the turnover method.',ls>=60?'बैंक को स्टॉक/देनदार सूची, GST रिटर्न, 2 साल का हिसाब दें। (Stock & debtor list, GST returns, 2 yrs accounts.)':'पहले Loan Readiness की लाल/पीली बातें सुधारें। (Fix the red/yellow points in Loan Readiness first.)');
-  h+='<button onclick="exLoanReadiness()" style="width:100%;margin-top:10px;border:none;border-radius:10px;padding:11px;background:#1565C0;color:#fff;font-weight:700">🏦 Loan Readiness देखें / open</button>';
+  h+=row('🛡',(LX('CGTMSE गारंटी','collateral-free cover')),(bs.loans>0||ls>=50)?'maybe':'bad',(LX('बैंक चाहे तो बिना सम्पत्ति गिरवी के कर्ज़ पर गारंटी कवर। सीमा समय-समय पर बदलती है।','Bank can take guarantee cover so no property is pledged; limits change.')),ls<50?'पहले Loan Readiness 50+ करें। (Raise Loan Readiness to 50+ first.)':'बैंक से पूछें कि क्या यह कर्ज़ CGTMSE में कवर होगा। (Ask the bank to cover it.)');
+  h+=row('🏭','PMEGP (नई इकाई / new unit)',newBiz?'maybe':'bad',newBiz?(LX('नए कारोबार के लिए सब्सिडी वाली योजना (सेवा/निर्माण)।','Subsidy-linked scheme for NEW units.')):(LX('यह योजना नई इकाइयों के लिए है; आपका कारोबार चालू दिखता है।','For new units only; yours looks established.')),newBiz?'प्रोजेक्ट रिपोर्ट + आधार/पैन; kviconline.gov.in पर आवेदन। (Project report + ID; apply on the PMEGP portal.)':'');
+  h+=row('🏦',(LX('बैंक कार्यशील पूंजी (CC/OD)','Working-capital limit')),ls>=60?'good':ls>=40?'maybe':'bad','टर्नओवर विधि से लगभग <b>'+exMoney(wc)+'</b> (बैंक आपके 5% मार्जिन के साथ 20% देता है)। / Roughly this much on the turnover method.',ls>=60?'बैंक को स्टॉक/देनदार सूची, GST रिटर्न, 2 साल का हिसाब दें। (Stock & debtor list, GST returns, 2 yrs accounts.)':'पहले Loan Readiness की लाल/पीली बातें सुधारें। (Fix the red/yellow points in Loan Readiness first.)');
+  h+=('<button onclick="exLoanReadiness()" style="width:100%;margin-top:10px;border:none;border-radius:10px;padding:11px;background:#1565C0;color:#fff;font-weight:700">🏦 '+LX('Loan Readiness देखें','open')+'</button>');
   exModal('🎯 '+exL('योजना व कर्ज़ मिलान','ਯੋਜਨਾ ਤੇ ਕਰਜ਼ਾ ਮਿਲਾਨ','Loans & schemes'),h);
 }
 // ---- Weekly tips ----
@@ -2084,7 +2084,7 @@ function exTips(){
   Object.keys(ec).forEach(function(c){ if(ep[c]>0&&ec[c]>=ep[c]*1.3&&ec[c]-ep[c]>=500) tips.push(['💸 <b>'+esc(c)+'</b> खर्च पिछले 30 दिन में '+M(ec[c])+' (पहले '+M(ep[c])+') — बढ़ोतरी जाँचें।','Expense '+esc(c)+' rose to '+M(ec[c])+' from '+M(ep[c])+'.']); });
   var o=exOutstanding().filter(function(x){ return x.overdue>0; }); if(o.length) tips.push(['📞 '+o.length+' ग्राहकों का '+M(o.reduce(function(s,x){return s+x.amount;},0))+' समय से ज़्यादा बाकी है — आज "किसे फ़ोन करें" देखें।','Overdue dues from '+o.length+' customers — open Who to call.']);
   var low=(D.inventory||[]).filter(function(i){ return (+i.reorderLevel||0)>0&&(+i.currentStock||0)<=(+i.reorderLevel||0); }); if(low.length) tips.push(['📦 '+low.length+' वस्तुओं का स्टॉक कम है: '+low.slice(0,4).map(function(i){return esc(i.itemName);}).join(', ')+'।','Low stock on '+low.length+' items.']);
-  var h=tips.length? tips.map(function(x){ return '<div style="padding:9px 0;border-bottom:1px solid #eee;font-size:13px">'+x[0]+'<div style="font-size:11.5px;color:#78909C;margin-top:2px">'+x[1]+'</div></div>'; }).join('') : '<div style="padding:14px;color:#2E7D32">✅ अभी कोई चिंता की बात नहीं। / Nothing needs attention right now.</div>';
+  var h=tips.length? tips.map(function(x){ return '<div style="padding:9px 0;border-bottom:1px solid #eee;font-size:13px">'+x[0]+'<div style="font-size:11.5px;color:#78909C;margin-top:2px">'+x[1]+'</div></div>'; }).join('') : ('<div style="padding:14px;color:#2E7D32">✅ '+LX('अभी कोई चिंता की बात नहीं।','Nothing needs attention right now.')+'</div>');
   exModal('💡 '+exL('इस हफ़्ते के सुझाव','ਇਸ ਹਫ਼ਤੇ ਦੇ ਸੁਝਾਅ','Tips for this week'),h);
 }
 // ---- owner WhatsApp summary ----
@@ -2097,7 +2097,7 @@ function exOwnerSummary(){
 }
 // ---- text size ----
 function exApplyZoom(){ var z=1; try{ z=+localStorage.getItem('mek_zoom')||1; }catch(e){} document.body.style.zoom=(z===1?'':z); }
-function exTextSize(){ var z=1; try{ z=+localStorage.getItem('mek_zoom')||1; }catch(e){} var nx=z===1?1.15:z===1.15?1.3:1; try{ localStorage.setItem('mek_zoom',String(nx)); }catch(e){} exApplyZoom(); toast('🔠 '+(nx===1?'सामान्य अक्षर / Normal text':nx===1.15?'बड़े अक्षर / Large text':'बहुत बड़े अक्षर / Extra large')); }
+function exTextSize(){ var z=1; try{ z=+localStorage.getItem('mek_zoom')||1; }catch(e){} var nx=z===1?1.15:z===1.15?1.3:1; try{ localStorage.setItem('mek_zoom',String(nx)); }catch(e){} exApplyZoom(); toast('🔠 '+(nx===1?(LX('सामान्य अक्षर','Normal text')):nx===1.15?(LX('बड़े अक्षर','Large text')):(LX('बहुत बड़े अक्षर','Extra large')))); }
 setTimeout(exApplyZoom,300);
 // ---- practice mode (real data is stashed and restored) ----
 function exPracticeOn(){ try{ return !!localStorage.getItem('mek_practice_'+SK); }catch(e){ return false; } }
@@ -2106,16 +2106,16 @@ function exPractice(){
   if(typeof BIZ_PREFIX!=='undefined'){ toast('Practice mode is not available here because this app holds several businesses. Use Mfg / Trading / Service / All In One for practice.','e'); return; }
   if(typeof _DEMO_DATA==='undefined'){ toast('Practice data not available','e'); return; }
   confirmDialog('प्रैक्टिस मोड में नमूना डेटा खुलेगा — आप बेझिझक एंट्री करके सीखें। आपका असली डेटा सुरक्षित रखा जाएगा और "प्रैक्टिस से बाहर" दबाने पर वापस आ जाएगा।\nPractice mode opens sample data. Your real data is kept safe and returns when you tap Exit practice.',function(){
-    try{ var snap=JSON.stringify(D); localStorage.setItem('mek_practice_'+SK,snap); if(localStorage.getItem('mek_practice_'+SK)!==snap) throw new Error('verify'); }catch(e){ try{ localStorage.removeItem('mek_practice_'+SK); }catch(x){} toast('असली डेटा सुरक्षित नहीं रख पाया, इसलिए रुका। पहले Backup लें। / Could not safely store your data — take a Backup first.','e'); return; }
-    D=migrateData(JSON.parse(JSON.stringify(_DEMO_DATA))); try{ D.profile.businessType=BIZ_TYPE; }catch(e){} try{ syncOtherAssets(); }catch(e){} sv(); go('dashboard'); renderPage(); toast('🧪 प्रैक्टिस मोड चालू / Practice mode ON');
+    try{ var snap=JSON.stringify(D); localStorage.setItem('mek_practice_'+SK,snap); if(localStorage.getItem('mek_practice_'+SK)!==snap) throw new Error('verify'); }catch(e){ try{ localStorage.removeItem('mek_practice_'+SK); }catch(x){} toast((LX('असली डेटा सुरक्षित नहीं रख पाया, इसलिए रुका। पहले Backup लें।','Could not safely store your data — take a Backup first.')),'e'); return; }
+    D=migrateData(JSON.parse(JSON.stringify(_DEMO_DATA))); try{ D.profile.businessType=BIZ_TYPE; }catch(e){} try{ syncOtherAssets(); }catch(e){} sv(); go('dashboard'); renderPage(); toast(('🧪 '+LX('प्रैक्टिस मोड चालू','Practice mode ON')));
   });
 }
 function exPracticeExit(){
   confirmDialog('प्रैक्टिस की एंट्री मिट जाएंगी और आपका असली डेटा वापस आ जाएगा। ठीक है?\nPractice entries will be discarded and your real data restored. OK?',function(){
-    try{ var s=localStorage.getItem('mek_practice_'+SK); if(!s) throw new Error('none'); D=migrateData(JSON.parse(s)); sv(); localStorage.removeItem('mek_practice_'+SK); go('dashboard'); renderPage(); toast('✅ असली डेटा वापस / Real data restored'); }catch(e){ toast('Could not restore: '+e.message,'e'); }
+    try{ var s=localStorage.getItem('mek_practice_'+SK); if(!s) throw new Error('none'); D=migrateData(JSON.parse(s)); sv(); localStorage.removeItem('mek_practice_'+SK); go('dashboard'); renderPage(); toast(('✅ '+LX('असली डेटा वापस','Real data restored'))); }catch(e){ toast('Could not restore: '+e.message,'e'); }
   });
 }
-function exPracticeBanner(){ try{ var old=document.getElementById('prac_bar'); if(old) old.remove(); if(!exPracticeOn()) return; var host=document.getElementById('pg'); if(!host) return; var d=document.createElement('div'); d.id='prac_bar'; d.style.cssText='margin:0 0 10px;padding:9px 11px;border-radius:12px;background:#FFF3E0;border:2px solid #FB8C00;font-size:13px;font-weight:700;color:#E65100'; d.innerHTML='🧪 प्रैक्टिस मोड — यह नमूना डेटा है, असली नहीं / PRACTICE MODE — sample data, not your real books <button onclick="exPracticeExit()" style="float:right;border:none;border-radius:8px;background:#E65100;color:#fff;padding:5px 9px;font-weight:700">बाहर / Exit</button>'; host.insertBefore(d,host.firstChild); }catch(e){} }
+function exPracticeBanner(){ try{ var old=document.getElementById('prac_bar'); if(old) old.remove(); if(!exPracticeOn()) return; var host=document.getElementById('pg'); if(!host) return; var d=document.createElement('div'); d.id='prac_bar'; d.style.cssText='margin:0 0 10px;padding:9px 11px;border-radius:12px;background:#FFF3E0;border:2px solid #FB8C00;font-size:13px;font-weight:700;color:#E65100'; d.innerHTML=('🧪 '+LX('प्रैक्टिस मोड — यह नमूना डेटा है, असली नहीं','PRACTICE MODE — sample data, not your real books')+' <button onclick="exPracticeExit()" style="float:right;border:none;border-radius:8px;background:#E65100;color:#fff;padding:5px 9px;font-weight:700">'+LX('बाहर','Exit')+'</button>'); host.insertBefore(d,host.firstChild); }catch(e){} }
 (function(){ var _rp3=renderPage; renderPage=function(){ var r=_rp3.apply(this,arguments); setTimeout(exPracticeBanner,40); return r; }; })();
 // ---- Today card (extended; this later definition replaces the earlier one) ----
 function todayCard(){
@@ -2124,11 +2124,11 @@ function todayCard(){
     var tile=function(ic,lab,val,col){ return '<div style="flex:1;min-width:46%;background:'+col+';border-radius:12px;padding:8px 10px"><div style="font-size:11px;color:#455A64">'+ic+' '+lab+'</div><div style="font-size:17px;font-weight:800;color:#0D2137">'+val+'</div></div>'; };
     var btn=function(lab,fn,col){ return '<button onclick="'+fn+'" style="flex:1;min-width:30%;border:none;border-radius:10px;padding:9px 3px;background:'+col+';color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1.25">'+lab+'</button>'; };
     return '<div style="margin:0 0 12px;padding:10px;background:#fff;border:1px solid #C8E6C9;border-radius:14px"><div style="font-size:14px;font-weight:800;color:#1B5E20;margin-bottom:6px">📅 '+exL('आज','ਅੱਜ','Today')+'</div>'+
-      '<div style="display:flex;flex-wrap:wrap;gap:6px">'+tile('💰','आज की बिक्री / Sales today',exMoney(x.sales),'#E8F5E9')+tile('💵','हाथ में नकद / Cash',exMoney(x.cash),'#E3F2FD')+tile('🏦','बैंक / Bank',exMoney(x.bank),'#E3F2FD')+tile('📥','लेना है / To receive',exMoney(x.owed),'#FFF8E1')+tile('📤','देना है / To pay',exMoney(x.owe),'#FFEBEE')+tile('📦','कम स्टॉक / Low stock',x.low.length+' items',x.low.length?'#FFEBEE':'#E8F5E9')+'</div>'+exGstAlert()+
+      '<div style="display:flex;flex-wrap:wrap;gap:6px">'+tile('💰',(LX('आज की बिक्री','Sales today')),exMoney(x.sales),'#E8F5E9')+tile('💵',(LX('हाथ में नकद','Cash')),exMoney(x.cash),'#E3F2FD')+tile('🏦',(LX('बैंक','Bank')),exMoney(x.bank),'#E3F2FD')+tile('📥',(LX('लेना है','To receive')),exMoney(x.owed),'#FFF8E1')+tile('📤',(LX('देना है','To pay')),exMoney(x.owe),'#FFEBEE')+tile('📦',(LX('कम स्टॉक','Low stock')),x.low.length+' items',x.low.length?'#FFEBEE':'#E8F5E9')+'</div>'+exGstAlert()+
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'+
       btn('🔊 '+exL('सुनें','ਸੁਣੋ','Speak summary'),'exSpeakSummary()','#00897B')+btn('🎙 '+exL('बोलकर बिक्री','ਬੋਲ ਕੇ ਵਿਕਰੀ','Voice sale'),'exVoiceSale()','#E65100')+btn('🗣 '+exL('बही से पूछें','ਬਹੀ ਤੋਂ ਪੁੱਛੋ','Ask my books'),'exAskBooks()','#3949AB')+
       btn('📞 '+exL('किसे फ़ोन करें','ਕਿਸ ਨੂੰ ਫ਼ੋਨ','Who to call'),'exCallList()','#C62828')+btn('🛡 '+exL('उधार सीमा','ਉਧਾਰ ਸੀਮਾ','Credit limit'),'exCreditLimits()','#6A1B9A')+btn('📦 '+exL('कम स्टॉक','ਘੱਟ ਸਟਾਕ','Low stock'),'exLowStock()','#455A64')+
-      btn('🏦 Loan Readiness','exLoanReadiness()','#1565C0')+btn('🎯 '+exL('योजनाएं','ਯੋਜਨਾਵਾਂ','Schemes'),'exSchemes()','#0277BD')+btn('💡 '+exL('सुझाव','ਸੁਝਾਅ','Tips'),'exTips()','#F9A825')+
+      btn('🏦 '+exL('लोन तैयारी','ਲੋਨ ਤਿਆਰੀ','Loan Readiness'),'exLoanReadiness()','#1565C0')+btn('🎯 '+exL('योजनाएं','ਯੋਜਨਾਵਾਂ','Schemes'),'exSchemes()','#0277BD')+btn('💡 '+exL('सुझाव','ਸੁਝਾਅ','Tips'),'exTips()','#F9A825')+
       btn('📷 '+exL('बिल फोटो','ਬਿੱਲ ਫੋਟੋ','Bill photos'),'exPhotoManager()','#00695C')+btn('📲 '+exL('मालिक सारांश','ਮਾਲਕ ਸਾਰ','Owner WhatsApp'),'exOwnerSummary()','#2E7D32')+btn('🔠 '+exL('अक्षर बड़े','ਅੱਖਰ ਵੱਡੇ','Text size'),'exTextSize()','#546E7A')+
       (typeof BIZ_PREFIX!=='undefined'&&!exPracticeOn()?'':btn('🧪 '+(exPracticeOn()?exL('प्रैक्टिस से बाहर','ਪ੍ਰੈਕਟਿਸ ਤੋਂ ਬਾਹਰ','Exit practice'):exL('प्रैक्टिस मोड','ਪ੍ਰੈਕਟਿਸ ਮੋਡ','Practice mode')),'exPractice()','#78909C'))+'</div></div>';
   }catch(e){ return ''; }
@@ -2186,33 +2186,33 @@ var QR3=(function(){
 function exUpiId(){ var b=null; try{ b=billBankDetails(); }catch(e){} return (b&&b.upi)||''; }
 function exUpiLink(amount,note){ var v=exUpiId(); if(!v) return ''; var p=D.profile||{}; return 'upi://pay?pa='+encodeURIComponent(v)+'&pn='+encodeURIComponent(p.businessName||'Shop')+(amount>0?'&am='+(Math.round(amount*100)/100):'')+'&cu=INR&tn='+encodeURIComponent(note||''); }
 (function(){
-  var _b=window.buildInvoiceBodyHtml; if(typeof _b==='function'){ window.buildInvoiceBodyHtml=function(bill){ var h=_b.apply(this,arguments); try{ var due=(+bill.total||0)-(+bill.paid||0); var link=exUpiLink(due>0?due:(+bill.total||0),'Bill '+(bill.billNo||'')); if(link){ h+='<div style="margin-top:12px;text-align:center;page-break-inside:avoid"><div style="font-size:12px;font-weight:700">📱 UPI से भुगतान करें / Scan to pay'+(due>0?' ₹'+Math.round(due*100)/100:'')+'</div>'+QR3.svg(link,150)+'<div style="font-size:11px;color:#555">'+esc(exUpiId())+'</div></div>'; } }catch(e){} return h; }; }
+  var _b=window.buildInvoiceBodyHtml; if(typeof _b==='function'){ window.buildInvoiceBodyHtml=function(bill){ var h=_b.apply(this,arguments); try{ var due=(+bill.total||0)-(+bill.paid||0); var link=exUpiLink(due>0?due:(+bill.total||0),'Bill '+(bill.billNo||'')); if(link){ h+=('<div style="margin-top:12px;text-align:center;page-break-inside:avoid"><div style="font-size:12px;font-weight:700">📱 '+LX('UPI से भुगतान करें','Scan to pay'))+(due>0?' ₹'+Math.round(due*100)/100:'')+'</div>'+QR3.svg(link,150)+'<div style="font-size:11px;color:#555">'+esc(exUpiId())+'</div></div>'; } }catch(e){} return h; }; }
   var _s=window.billShareText; if(typeof _s==='function'){ window.billShareText=function(bill){ var t=_s.apply(this,arguments); try{ var due=(+bill.total||0)-(+bill.paid||0); if(exUpiId()&&due>0) t+='\n\n📱 UPI: '+exUpiId()+' · ₹'+Math.round(due*100)/100; }catch(e){} return t; }; }
 })();
 // ---- change history ----
-function exWho(){ return window._staffMode?'Staff / स्टाफ':'Owner / मालिक'; }
+function exWho(){ return window._staffMode?(LX('स्टाफ','Staff')):(LX('मालिक','Owner')); }
 function exLog(act,desc,amt){ try{ if(!D.activityLog) D.activityLog=[]; D.activityLog.push({ts:Date.now(),who:exWho(),act:act,desc:String(desc||'').slice(0,140),amt:amt==null?null:+amt}); if(D.activityLog.length>600) D.activityLog=D.activityLog.slice(-500); sv(); }catch(e){} }
 (function(){
   function addHook(nm,arrName,label,describe){ var o=window[nm]; if(typeof o!=='function') return; window[nm]=function(){ var arr=D[arrName]||[], n0=arr.length; var r=o.apply(this,arguments); var chk=function(){ var a=D[arrName]||[]; if(a.length>n0){ var rec=a[a.length-1]; exLog(label,describe(rec),rec.totalAmount!=null?rec.totalAmount:(rec.amount!=null?rec.amount:rec.total)); return true; } return false; }; if(!chk()) setTimeout(chk,900); return r; }; }
-  addHook('addSal','sales','Sale added / बिक्री जोड़ी',function(r){ return (r.customer||'')+' · '+(r.itemName||'')+' × '+r.qty; });
-  addHook('addPur','purchases','Purchase added / खरीद जोड़ी',function(r){ return (r.supplierName||'')+' · '+(r.itemName||'')+' × '+r.qty; });
-  addHook('addExp','expenses','Expense added / खर्च जोड़ा',function(r){ return (r.category||'')+' '+(r.remarks||''); });
-  addHook('generateBill','bills','Bill made / बिल बना',function(r){ return (r.billNo||'')+' · '+(r.customer||''); });
+  addHook('addSal','sales',(LX('बिक्री जोड़ी','Sale added')),function(r){ return (r.customer||'')+' · '+(r.itemName||'')+' × '+r.qty; });
+  addHook('addPur','purchases',(LX('खरीद जोड़ी','Purchase added')),function(r){ return (r.supplierName||'')+' · '+(r.itemName||'')+' × '+r.qty; });
+  addHook('addExp','expenses',(LX('खर्च जोड़ा','Expense added')),function(r){ return (r.category||'')+' '+(r.remarks||''); });
+  addHook('generateBill','bills',(LX('बिल बना','Bill made')),function(r){ return (r.billNo||'')+' · '+(r.customer||''); });
   function delHook(nm,arrName,label,describe){ var o=window[nm]; if(typeof o!=='function') return; window[nm]=function(id){ var rec=(D[arrName]||[]).filter(function(x){return x.id===id;})[0]; var snap=rec?JSON.parse(JSON.stringify(rec)):null; var r=o.apply(this,arguments); if(snap) setTimeout(function(){ if(!(D[arrName]||[]).some(function(x){return x.id===id;})) exLog(label,describe(snap),snap.totalAmount!=null?snap.totalAmount:snap.amount); },1100); return r; }; }
-  delHook('deleteSale','sales','Sale DELETED / बिक्री मिटाई',function(r){ return (r.customer||'')+' · '+(r.itemName||'')+' × '+r.qty+' · '+(r.date||''); });
-  delHook('deletePurchase','purchases','Purchase DELETED / खरीद मिटाई',function(r){ return (r.supplierName||'')+' · '+(r.itemName||'')+' × '+r.qty+' · '+(r.date||''); });
-  delHook('deleteExpense','expenses','Expense DELETED / खर्च मिटाया',function(r){ return (r.category||'')+' · '+(r.date||''); });
+  delHook('deleteSale','sales',(LX('बिक्री मिटाई','Sale DELETED')),function(r){ return (r.customer||'')+' · '+(r.itemName||'')+' × '+r.qty+' · '+(r.date||''); });
+  delHook('deletePurchase','purchases',(LX('खरीद मिटाई','Purchase DELETED')),function(r){ return (r.supplierName||'')+' · '+(r.itemName||'')+' × '+r.qty+' · '+(r.date||''); });
+  delHook('deleteExpense','expenses',(LX('खर्च मिटाया','Expense DELETED')),function(r){ return (r.category||'')+' · '+(r.date||''); });
   function editHook(nm,arrName,label){ var o=window[nm]; if(typeof o!=='function') return; window[nm]=function(id){ var rec=(D[arrName]||[]).filter(function(x){return x.id===id;})[0]; var snap=rec?JSON.parse(JSON.stringify(rec)):null; var r=o.apply(this,arguments); setTimeout(function(){ if(!snap) return; var now=(D[arrName]||[]).filter(function(x){return x.id===id;})[0]; if(!now) return; var ch=[]; Object.keys(now).forEach(function(k){ if(typeof now[k]!=='object' && snap[k]!==now[k] && ['cogs','grossProfit','gstAmount','taxableValue'].indexOf(k)<0) ch.push(k+': '+snap[k]+' → '+now[k]); }); if(ch.length) exLog(label,ch.slice(0,4).join('; '),now.totalAmount!=null?now.totalAmount:now.amount); },1100); return r; }; }
-  editHook('saveEditSale','sales','Sale EDITED / बिक्री बदली'); editHook('saveEditPurchase','purchases','Purchase EDITED / खरीद बदली'); editHook('saveEditExpense','expenses','Expense EDITED / खर्च बदला');
+  editHook('saveEditSale','sales',(LX('बिक्री बदली','Sale EDITED'))); editHook('saveEditPurchase','purchases',(LX('खरीद बदली','Purchase EDITED'))); editHook('saveEditExpense','expenses',(LX('खर्च बदला','Expense EDITED')));
 })();
 function exHistory(){
   var a=(D.activityLog||[]).slice().reverse().slice(0,120), p=function(n){return ('0'+n).slice(-2);};
-  var h=a.length? a.map(function(x){ var d=new Date(x.ts), ds=p(d.getDate())+'/'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes()); var bad=/DELETED|EDITED/.test(x.act); return '<div style="padding:8px 0;border-bottom:1px solid #eee;font-size:12.5px"><div style="display:flex;justify-content:space-between"><b style="color:'+(bad?'#C62828':'#0D2137')+'">'+esc(x.act)+'</b><span style="color:#78909C">'+ds+'</span></div><div>'+esc(x.desc)+(x.amt!=null?' · '+exMoney(x.amt):'')+'</div><div style="color:#78909C;font-size:11px">'+esc(x.who)+'</div></div>'; }).join('') : '<div style="padding:14px;color:#546E7A">अभी कोई रिकॉर्ड नहीं — आगे की एंट्री यहाँ दिखेंगी। / No history yet — new entries will appear here.</div>';
-  exModal('🕘 '+exL('बदलाव का इतिहास','ਬਦਲਾਅ ਦਾ ਇਤਿਹਾਸ','Change history'),'<div style="font-size:11.5px;color:#546E7A;margin-bottom:6px">कौन-सी एंट्री कब और किसने जोड़ी, बदली या मिटाई। / Who added, edited or deleted what, and when.</div>'+h);
+  var h=a.length? a.map(function(x){ var d=new Date(x.ts), ds=p(d.getDate())+'/'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes()); var bad=/DELETED|EDITED/.test(x.act); return '<div style="padding:8px 0;border-bottom:1px solid #eee;font-size:12.5px"><div style="display:flex;justify-content:space-between"><b style="color:'+(bad?'#C62828':'#0D2137')+'">'+esc(x.act)+'</b><span style="color:#78909C">'+ds+'</span></div><div>'+esc(x.desc)+(x.amt!=null?' · '+exMoney(x.amt):'')+'</div><div style="color:#78909C;font-size:11px">'+esc(x.who)+'</div></div>'; }).join('') : ('<div style="padding:14px;color:#546E7A">'+LX('अभी कोई रिकॉर्ड नहीं — आगे की एंट्री यहाँ दिखेंगी।','No history yet — new entries will appear here.')+'</div>');
+  exModal('🕘 '+exL('बदलाव का इतिहास','ਬਦਲਾਅ ਦਾ ਇਤਿਹਾਸ','Change history'),('<div style="font-size:11.5px;color:#546E7A;margin-bottom:6px">'+LX('कौन-सी एंट्री कब और किसने जोड़ी, बदली या मिटाई।','Who added, edited or deleted what, and when.')+'</div>')+h);
 }
 // ---- expiry tracking ----
-function exExpiryScan(){ try{ var pg=document.getElementById('pg'); if(curPg!=='purchase'||!pg||document.getElementById('ex_exp_wrap')) return; var btn=pg.querySelector('button[onclick^="addPur"]'); if(!btn) return; var w=document.createElement('div'); w.id='ex_exp_wrap'; w.style.cssText='margin:8px 0'; w.innerHTML='<label style="font-size:12px;color:#455A64;font-weight:600">⏳ एक्सपायरी तारीख (दवा/खाद्य/डेयरी) / Expiry date (optional)</label><input type="date" id="pu_exp" style="width:100%;padding:10px;border:1px solid #CFD8DC;border-radius:8px;box-sizing:border-box;margin-top:3px">'; btn.parentNode.insertBefore(w,btn); }catch(e){} }
-(function(){ var o=window.addPur; if(typeof o==='function'){ window.addPur=function(){ var ex=(document.getElementById('pu_exp')||{}).value||'', n0=(D.purchases||[]).length; var r=o.apply(this,arguments); var chk=function(){ if(ex && (D.purchases||[]).length>n0){ var rec=D.purchases[D.purchases.length-1]; if(!D.batches) D.batches=[]; D.batches.push({id:uid(),purchaseId:rec.id,itemId:rec.itemId,itemName:rec.itemName,qty:+rec.qty||0,expiry:ex,date:rec.date}); sv(); toast('⏳ एक्सपायरी दर्ज / Expiry noted: '+ex); ex=''; return true; } return !ex; }; if(!chk()) setTimeout(chk,900); return r; }; }
+function exExpiryScan(){ try{ var pg=document.getElementById('pg'); if(curPg!=='purchase'||!pg||document.getElementById('ex_exp_wrap')) return; var btn=pg.querySelector('button[onclick^="addPur"]'); if(!btn) return; var w=document.createElement('div'); w.id='ex_exp_wrap'; w.style.cssText='margin:8px 0'; w.innerHTML=('<label style="font-size:12px;color:#455A64;font-weight:600">⏳ '+LX('एक्सपायरी तारीख (दवा/खाद्य/डेयरी)','Expiry date (optional)')+'</label><input type="date" id="pu_exp" style="width:100%;padding:10px;border:1px solid #CFD8DC;border-radius:8px;box-sizing:border-box;margin-top:3px">'); btn.parentNode.insertBefore(w,btn); }catch(e){} }
+(function(){ var o=window.addPur; if(typeof o==='function'){ window.addPur=function(){ var ex=(document.getElementById('pu_exp')||{}).value||'', n0=(D.purchases||[]).length; var r=o.apply(this,arguments); var chk=function(){ if(ex && (D.purchases||[]).length>n0){ var rec=D.purchases[D.purchases.length-1]; if(!D.batches) D.batches=[]; D.batches.push({id:uid(),purchaseId:rec.id,itemId:rec.itemId,itemName:rec.itemName,qty:+rec.qty||0,expiry:ex,date:rec.date}); sv(); toast(('⏳ '+LX('एक्सपायरी दर्ज','Expiry noted:')+' ')+ex); ex=''; return true; } return !ex; }; if(!chk()) setTimeout(chk,900); return r; }; }
   var _rp4=renderPage; renderPage=function(){ var r=_rp4.apply(this,arguments); setTimeout(exExpiryScan,70); return r; }; })();
 function exExpiryList(){
   var pid={}; (D.purchases||[]).forEach(function(p){ pid[p.id]=1; }); var by={};
@@ -2223,25 +2223,25 @@ function exExpiryList(){
   out.sort(function(a,b){ return a.expiry<b.expiry?-1:1; }); return out;
 }
 function exExpiry(){
-  var l=exExpiryList(), h=l.length? l.map(function(x){ var col=x.days<0?'#C62828':x.days<=30?'#EF6C00':'#2E7D32'; return '<div style="padding:8px 0;border-bottom:1px solid #eee"><div style="display:flex;justify-content:space-between"><b>'+esc(x.name)+'</b><b style="color:'+col+'">'+(x.days<0?'⛔ एक्सपायर / expired '+(-x.days)+' दिन':x.days===0?'आज / today':x.days+' दिन / days')+'</b></div><div style="font-size:12px;color:#546E7A">'+fmtQtyConv(x.qty)+' '+esc(x.unit)+' · '+x.expiry+'</div></div>'; }).join('') : '<div style="padding:14px;color:#546E7A">कोई एक्सपायरी दर्ज नहीं। खरीद करते समय "एक्सपायरी तारीख" भरें।<br>No expiry recorded. Fill "Expiry date" when you enter a purchase.</div>';
-  exModal('⏳ '+exL('एक्सपायरी','ਮਿਆਦ ਖ਼ਤਮ','Expiry tracker'),'<div style="font-size:11.5px;color:#546E7A;margin-bottom:6px">पहले एक्सपायर होने वाला माल पहले बेचें (FEFO)। बचा हुआ स्टॉक अंदाज़े से बैचों में बाँटा गया है।<br>Sell earliest-expiry first. Remaining stock is allocated to batches by estimate.</div>'+h);
+  var l=exExpiryList(), h=l.length? l.map(function(x){ var col=x.days<0?'#C62828':x.days<=30?'#EF6C00':'#2E7D32'; return '<div style="padding:8px 0;border-bottom:1px solid #eee"><div style="display:flex;justify-content:space-between"><b>'+esc(x.name)+'</b><b style="color:'+col+'">'+(x.days<0?('⛔ '+LX('एक्सपायर','expired')+' ')+(-x.days)+' '+LX('दिन','days'):x.days===0?LX('आज','today'):x.days+(' '+LX('दिन','days')))+'</b></div><div style="font-size:12px;color:#546E7A">'+fmtQtyConv(x.qty)+' '+esc(x.unit)+' · '+x.expiry+'</div></div>'; }).join('') : '<div style="padding:14px;color:#546E7A">'+exL('कोई एक्सपायरी दर्ज नहीं। खरीद करते समय "एक्सपायरी तारीख" भरें।','ਕੋਈ ਮਿਆਦ ਦਰਜ ਨਹੀਂ। ਖਰੀਦ ਕਰਦੇ ਸਮੇਂ "ਮਿਆਦ ਪੁੱਗਣ ਦੀ ਤਾਰੀਖ਼" ਭਰੋ।','No expiry recorded. Fill "Expiry date" while purchasing.')+'<br>No expiry recorded. Fill "Expiry date" when you enter a purchase.</div>';
+  exModal('⏳ '+exL('एक्सपायरी','ਮਿਆਦ ਖ਼ਤਮ','Expiry tracker'),'<div style="font-size:11.5px;color:#546E7A;margin-bottom:6px">'+exL('पहले एक्सपायर होने वाला माल पहले बेचें (FEFO)। बचा हुआ स्टॉक अंदाज़े से बैचों में बाँटा गया है।','ਪਹਿਲਾਂ ਮਿਆਦ ਪੁੱਗਣ ਵਾਲਾ ਮਾਲ ਪਹਿਲਾਂ ਵੇਚੋ (FEFO)। ਬਚਿਆ ਸਟਾਕ ਅੰਦਾਜ਼ੇ ਨਾਲ ਬੈਚਾਂ ਵਿੱਚ ਵੰਡਿਆ ਗਿਆ ਹੈ।','Sell earliest-expiry first. Remaining stock is allocated to batches by estimate.')+'</div>'+h);
 }
 function exExpiryCount(){ try{ return exExpiryList().filter(function(x){ return x.days<=30; }).length; }catch(e){ return 0; } }
 // ---- staff mode ----
 function exStaffOk(pg){ return ['sales','dailyregister','inventory','debtcred','returns'].indexOf(pg)>=0; }
 (function(){ try{ window._staffMode=!!localStorage.getItem('mek_staff_'+SK); }catch(e){ window._staffMode=false; }
-  var _go=window.go; if(typeof _go==='function'){ window.go=function(pg){ if(window._staffMode && !exStaffOk(pg) && pg!=='dashboard'){ toast('🔒 यह केवल मालिक के लिए है / Owner only','e'); return; } return _go.apply(this,arguments); }; }
-  ['deleteSale','deletePurchase','deleteExpense','deleteBill','deleteItem','deleteInventoryItem','saveEditSale','saveEditPurchase','saveEditExpense','clearAllData','loadDemoData','loadDemoForPractice','resetAllData'].forEach(function(nm){ var o=window[nm]; if(typeof o!=='function') return; window[nm]=function(){ if(window._staffMode){ toast('🔒 स्टाफ यह नहीं कर सकता — मालिक से कहें / Staff cannot do this — ask the owner','e'); return; } return o.apply(this,arguments); }; });
+  var _go=window.go; if(typeof _go==='function'){ window.go=function(pg){ if(window._staffMode && !exStaffOk(pg) && pg!=='dashboard'){ toast(('🔒 '+LX('यह केवल मालिक के लिए है','Owner only')),'e'); return; } return _go.apply(this,arguments); }; }
+  ['deleteSale','deletePurchase','deleteExpense','deleteBill','deleteItem','deleteInventoryItem','saveEditSale','saveEditPurchase','saveEditExpense','clearAllData','loadDemoData','loadDemoForPractice','resetAllData'].forEach(function(nm){ var o=window[nm]; if(typeof o!=='function') return; window[nm]=function(){ if(window._staffMode){ toast(('🔒 '+LX('स्टाफ यह नहीं कर सकता — मालिक से कहें','Staff cannot do this — ask the owner')),'e'); return; } return o.apply(this,arguments); }; });
 })();
 function exStaffOn(){
   if(!(D.security&&D.security.pinEnabled&&D.security.pinHash)){ exModal('👥 Staff mode','<div style="padding:10px;font-size:13px">पहले मालिक का PIN लगाएं (Data/Profile → PIN lock), ताकि स्टाफ मोड से बाहर सिर्फ़ मालिक आ सके।<br>First set your owner PIN (PIN lock), so only the owner can leave Staff mode.</div>'); return; }
-  confirmDialog('स्टाफ मोड चालू करें? स्टाफ केवल बिक्री, डेली रजिस्टर, स्टॉक देखना, उधार और रिटर्न कर सकेगा; मुनाफ़ा, नकद, रिपोर्ट, सेटिंग और डिलीट बंद रहेंगे। बाहर आने के लिए मालिक का PIN चाहिए।\nTurn on Staff mode? Staff can sell, use the daily register, view stock, udhaar and returns — not profit, cash, reports, settings or delete. Owner PIN is needed to exit.',function(){ window._staffMode=true; try{ localStorage.setItem('mek_staff_'+SK,'1'); }catch(e){} exLog('Staff mode ON / स्टाफ मोड चालू','',null); _go2('sales'); toast('👥 स्टाफ मोड चालू / Staff mode ON'); });
+  confirmDialog('स्टाफ मोड चालू करें? स्टाफ केवल बिक्री, डेली रजिस्टर, स्टॉक देखना, उधार और रिटर्न कर सकेगा; मुनाफ़ा, नकद, रिपोर्ट, सेटिंग और डिलीट बंद रहेंगे। बाहर आने के लिए मालिक का PIN चाहिए।\nTurn on Staff mode? Staff can sell, use the daily register, view stock, udhaar and returns — not profit, cash, reports, settings or delete. Owner PIN is needed to exit.',function(){ window._staffMode=true; try{ localStorage.setItem('mek_staff_'+SK,'1'); }catch(e){} exLog((LX('स्टाफ मोड चालू','Staff mode ON')),'',null); _go2('sales'); toast(('👥 '+LX('स्टाफ मोड चालू','Staff mode ON'))); });
 }
 function _go2(p){ try{ curPg=p; renderPage(); }catch(e){} }
 function exStaffOff(){
-  var pin=window.prompt('मालिक का PIN डालें / Enter owner PIN'); if(pin==null) return;
-  if(simpleHash(String(pin).trim())!==D.security.pinHash){ toast('❌ गलत PIN / Wrong PIN','e'); return; }
-  window._staffMode=false; try{ localStorage.removeItem('mek_staff_'+SK); }catch(e){} exLog('Staff mode OFF / स्टाफ मोड बंद','',null); go('dashboard'); toast('✅ मालिक मोड / Owner mode');
+  var pin=window.prompt((LX('मालिक का PIN डालें','Enter owner PIN'))); if(pin==null) return;
+  if(simpleHash(String(pin).trim())!==D.security.pinHash){ toast(('❌ '+LX('गलत PIN','Wrong PIN')),'e'); return; }
+  window._staffMode=false; try{ localStorage.removeItem('mek_staff_'+SK); }catch(e){} exLog((LX('स्टाफ मोड बंद','Staff mode OFF')),'',null); go('dashboard'); toast(('✅ '+LX('मालिक मोड','Owner mode')));
 }
 (function(){ var _rp5=renderPage; renderPage=function(){ if(window._staffMode && !exStaffOk(curPg) && curPg!=='dashboard') curPg='sales'; return _rp5.apply(this,arguments); }; })();
 // ---- encrypted backup ----
@@ -2251,22 +2251,22 @@ function exKey(pass,salt){ return crypto.subtle.importKey('raw',new TextEncoder(
 function exEncrypt(text,pass){ var salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12)); return exKey(pass,salt).then(function(k){ return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(text)); }).then(function(ct){ return JSON.stringify({mek:1,s:exB64(salt),i:exB64(iv),d:exB64(ct)}); }); }
 function exDecrypt(json,pass){ var o=JSON.parse(json); if(!o||o.mek!==1) return Promise.reject(new Error('not a ME Khata encrypted backup')); return exKey(pass,exUnb64(o.s)).then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM',iv:exUnb64(o.i)},k,exUnb64(o.d)); }).then(function(pt){ return new TextDecoder().decode(pt); }); }
 function exBackupModal(){
-  exModal('🔐 '+exL('सुरक्षित बैकअप','ਸੁਰੱਖਿਅਤ ਬੈਕਅੱਪ','Encrypted backup'),'<div style="font-size:12px;color:#37474F;margin-bottom:8px">पासवर्ड से बंद बैकअप फ़ाइल — फोन खो जाए तो भी बिना पासवर्ड कोई नहीं खोल सकता। <b>पासवर्ड भूले तो फ़ाइल कभी नहीं खुलेगी।</b><br>A password-locked backup file. Nobody can open it without the password — and neither can we if you forget it.</div>'+
-   '<input id="eb_p1" type="password" placeholder="पासवर्ड / Password (6+)" style="width:100%;padding:10px;border:1px solid #BBDEFB;border-radius:8px;box-sizing:border-box;margin-bottom:6px"><input id="eb_p2" type="password" placeholder="फिर से / Repeat" style="width:100%;padding:10px;border:1px solid #BBDEFB;border-radius:8px;box-sizing:border-box;margin-bottom:8px"><button onclick="exBackupMake()" style="width:100%;border:none;border-radius:10px;padding:11px;background:#2E7D32;color:#fff;font-weight:700">⬇ बैकअप बनाएं / Create backup</button>'+
-   '<hr style="margin:14px 0;border:none;border-top:1px solid #eee"><div style="font-weight:700;font-size:13px;margin-bottom:4px">♻ रीस्टोर / Restore</div><input id="eb_f" type="file" style="width:100%;margin-bottom:6px"><input id="eb_p3" type="password" placeholder="पासवर्ड / Password" style="width:100%;padding:10px;border:1px solid #BBDEFB;border-radius:8px;box-sizing:border-box;margin-bottom:8px"><button onclick="exBackupRestore()" style="width:100%;border:none;border-radius:10px;padding:11px;background:#C62828;color:#fff;font-weight:700">♻ रीस्टोर करें / Restore (current data is replaced)</button><div id="eb_msg" style="margin-top:8px;font-size:12.5px"></div>');
+  exModal('🔐 '+exL('सुरक्षित बैकअप','ਸੁਰੱਖਿਅਤ ਬੈਕਅੱਪ','Encrypted backup'),'<div style="font-size:12px;color:#37474F;margin-bottom:8px">'+exL('पासवर्ड से बंद बैकअप फ़ाइल — बिना पासवर्ड कोई नहीं खोल सकता। <b>पासवर्ड भूले तो फ़ाइल कभी नहीं खुलेगी।</b>','ਪਾਸਵਰਡ ਨਾਲ ਬੰਦ ਬੈਕਅੱਪ ਫ਼ਾਈਲ — ਬਿਨਾਂ ਪਾਸਵਰਡ ਕੋਈ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਦਾ। <b>ਪਾਸਵਰਡ ਭੁੱਲੇ ਤਾਂ ਫ਼ਾਈਲ ਕਦੇ ਨਹੀਂ ਖੁੱਲ੍ਹੇਗੀ।</b>','A password-locked backup file. Nobody can open it without the password — and neither can we if you forget it. <b>If you forget the password the file can never be opened.</b>')+'</div>'+
+   ('<input id="eb_p1" type="password" placeholder="'+LX('पासवर्ड','Password (6+)')+'" style="width:100%;padding:10px;border:1px solid #BBDEFB;border-radius:8px;box-sizing:border-box;margin-bottom:6px"><input id="eb_p2" type="password" placeholder="'+LX('फिर से','Repeat')+'" style="width:100%;padding:10px;border:1px solid #BBDEFB;border-radius:8px;box-sizing:border-box;margin-bottom:8px"><button onclick="exBackupMake()" style="width:100%;border:none;border-radius:10px;padding:11px;background:#2E7D32;color:#fff;font-weight:700">⬇ '+LX('बैकअप बनाएं','Create backup')+'</button>')+
+   ('<hr style="margin:14px 0;border:none;border-top:1px solid #eee"><div style="font-weight:700;font-size:13px;margin-bottom:4px">♻ '+LX('रीस्टोर','Restore')+'</div><input id="eb_f" type="file" style="width:100%;margin-bottom:6px"><input id="eb_p3" type="password" placeholder="'+LX('पासवर्ड','Password')+'" style="width:100%;padding:10px;border:1px solid #BBDEFB;border-radius:8px;box-sizing:border-box;margin-bottom:8px"><button onclick="exBackupRestore()" style="width:100%;border:none;border-radius:10px;padding:11px;background:#C62828;color:#fff;font-weight:700">♻ '+LX('रीस्टोर करें','Restore (current data is replaced)')+'</button><div id="eb_msg" style="margin-top:8px;font-size:12.5px"></div>'));
 }
-function exBackupMake(){ var a=document.getElementById('eb_p1').value, b=document.getElementById('eb_p2').value, m=document.getElementById('eb_msg'); if(a.length<6){ m.textContent='⚠ कम से कम 6 अक्षर / at least 6 characters'; return; } if(a!==b){ m.textContent='⚠ पासवर्ड मेल नहीं खाते / passwords differ'; return; }
-  if(!window.crypto||!crypto.subtle){ m.textContent='⚠ यह ब्राउज़र एन्क्रिप्शन नहीं देता (https पता चाहिए) / needs https address'; return; }
-  exEncrypt(JSON.stringify(D),a).then(function(j){ var bl=new Blob([j],{type:'application/octet-stream'}), url=URL.createObjectURL(bl), el=document.createElement('a'); el.href=url; el.download='ME-Khata-'+((D.profile&&D.profile.businessName)||'backup').replace(/[^A-Za-z0-9]+/g,'-')+'-'+td()+'.mekenc'; document.body.appendChild(el); el.click(); setTimeout(function(){ document.body.removeChild(el); URL.revokeObjectURL(url); },500); m.innerHTML='✅ बन गया — फ़ाइल डाउनलोड हुई। इसे WhatsApp/Drive पर सुरक्षित रखें। / Created — keep the file safe.'; try{ D.settings.lastBackup=td(); sv(); }catch(e){} }).catch(function(e){ m.textContent='⚠ '+e.message; });
+function exBackupMake(){ var a=document.getElementById('eb_p1').value, b=document.getElementById('eb_p2').value, m=document.getElementById('eb_msg'); if(a.length<6){ m.textContent=('⚠ '+LX('कम से कम 6 अक्षर','at least 6 characters')); return; } if(a!==b){ m.textContent=('⚠ '+LX('पासवर्ड मेल नहीं खाते','passwords differ')); return; }
+  if(!window.crypto||!crypto.subtle){ m.textContent=('⚠ '+LX('यह ब्राउज़र एन्क्रिप्शन नहीं देता (https पता चाहिए)','needs https address')); return; }
+  exEncrypt(JSON.stringify(D),a).then(function(j){ var bl=new Blob([j],{type:'application/octet-stream'}), url=URL.createObjectURL(bl), el=document.createElement('a'); el.href=url; el.download='ME-Khata-'+((D.profile&&D.profile.businessName)||'backup').replace(/[^A-Za-z0-9]+/g,'-')+'-'+td()+'.mekenc'; document.body.appendChild(el); el.click(); setTimeout(function(){ document.body.removeChild(el); URL.revokeObjectURL(url); },500); m.innerHTML=('✅ '+LX('बन गया — फ़ाइल डाउनलोड हुई। इसे WhatsApp/Drive पर सुरक्षित रखें।','Created — keep the file safe.')); try{ D.settings.lastBackup=td(); sv(); }catch(e){} }).catch(function(e){ m.textContent='⚠ '+e.message; });
 }
-function exBackupRestore(){ var f=(document.getElementById('eb_f').files||[])[0], pw=document.getElementById('eb_p3').value, m=document.getElementById('eb_msg'); if(!f||!pw){ m.textContent='⚠ फ़ाइल और पासवर्ड चुनें / choose file and password'; return; }
+function exBackupRestore(){ var f=(document.getElementById('eb_f').files||[])[0], pw=document.getElementById('eb_p3').value, m=document.getElementById('eb_msg'); if(!f||!pw){ m.textContent=('⚠ '+LX('फ़ाइल और पासवर्ड चुनें','choose file and password')); return; }
   var fr=new FileReader(); fr.onload=function(){ exDecrypt(fr.result,pw).then(function(txt){ var nd=JSON.parse(txt); if(!nd||!nd.profile) throw new Error('not valid data');
-      confirmDialogHtml('इस बैकअप से अभी का सारा डेटा बदल जाएगा (अभी वाला एक कॉपी में रखा जाएगा)। जारी रखें?<br>Replace current data with this backup? (Current data is kept as a safety copy.)','हाँ, रीस्टोर / Yes','नहीं / No',function(){ try{ localStorage.setItem('mek_prerestore_'+SK,JSON.stringify(D)); }catch(e){} D=migrateData(nd); sv(); document.getElementById('ex_modal')&&document.getElementById('ex_modal').remove(); go('dashboard'); renderPage(); toast('✅ रीस्टोर हो गया / Restored'); }); }).catch(function(e){ m.textContent='❌ नहीं खुला — गलत पासवर्ड या खराब फ़ाइल / could not open: wrong password or bad file'; }); };
+      confirmDialogHtml('इस बैकअप से अभी का सारा डेटा बदल जाएगा (अभी वाला एक कॉपी में रखा जाएगा)। जारी रखें?<br>Replace current data with this backup? (Current data is kept as a safety copy.)',(LX('हाँ, रीस्टोर','Yes')),(LX('नहीं','No')),function(){ try{ localStorage.setItem('mek_prerestore_'+SK,JSON.stringify(D)); }catch(e){} D=migrateData(nd); sv(); document.getElementById('ex_modal')&&document.getElementById('ex_modal').remove(); go('dashboard'); renderPage(); toast(('✅ '+LX('रीस्टोर हो गया','Restored'))); }); }).catch(function(e){ m.textContent=('❌ '+LX('नहीं खुला — गलत पासवर्ड या खराब फ़ाइल','could not open: wrong password or bad file')); }); };
   fr.readAsText(f); }
 // ---- Today card additions: row + staff-mode restriction (replaces the earlier definition) ----
 function todayCard3(){
   var btn=function(lab,fn,col){ return '<button onclick="'+fn+'" style="flex:1;min-width:30%;border:none;border-radius:10px;padding:9px 3px;background:'+col+';color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1.25">'+lab+'</button>'; };
-  if(window._staffMode){ return '<div style="margin:0 0 12px;padding:10px;background:#fff;border:2px solid #FB8C00;border-radius:14px"><div style="font-weight:800;color:#E65100;margin-bottom:6px">👥 स्टाफ मोड / Staff mode</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+btn('💰 बिक्री / Sell',"go('sales')",'#2E7D32')+btn('📒 डेली रजिस्टर / Daily register',"go('dailyregister')",'#1565C0')+btn('📦 स्टॉक / Stock',"go('inventory')",'#455A64')+btn('🔓 मालिक मोड / Owner mode','exStaffOff()','#C62828')+'</div></div>'; }
+  if(window._staffMode){ return ('<div style="margin:0 0 12px;padding:10px;background:#fff;border:2px solid #FB8C00;border-radius:14px"><div style="font-weight:800;color:#E65100;margin-bottom:6px">👥 '+LX('स्टाफ मोड','Staff mode')+'</div><div style="display:flex;flex-wrap:wrap;gap:6px">')+btn(('💰 '+LX('बिक्री','Sell')),"go('sales')",'#2E7D32')+btn(('📒 '+LX('डेली रजिस्टर','Daily register')),"go('dailyregister')",'#1565C0')+btn(('📦 '+LX('स्टॉक','Stock')),"go('inventory')",'#455A64')+btn(('🔓 '+LX('मालिक मोड','Owner mode')),'exStaffOff()','#C62828')+'</div></div>'; }
   var h=todayCard(); var ec=exExpiryCount();
   var extra='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px;padding:0 10px">'+btn('⏳ '+exL('एक्सपायरी','ਮਿਆਦ','Expiry')+(ec?' ('+ec+')':''),'exExpiry()',ec?'#C62828':'#6D4C41')+btn('🕘 '+exL('इतिहास','ਇਤਿਹਾਸ','History'),'exHistory()','#37474F')+btn('🔐 '+exL('सुरक्षित बैकअप','ਸੁਰੱਖਿਅਤ ਬੈਕਅੱਪ','Secure backup'),'exBackupModal()','#00695C')+btn('👥 '+exL('स्टाफ मोड','ਸਟਾਫ ਮੋਡ','Staff mode'),'exStaffOn()','#EF6C00')+'</div>';
   return h+extra;
@@ -2371,7 +2371,7 @@ function fgSpeechVoice(lang){
 }
 function fgEffLang(){ var l=fgLang(); if(l==='pa'&&!fgSpeechVoice('pa')) return 'hi'; return l; }
 function fgSpeak(text){
-  try{ if(!('speechSynthesis' in window)){ toast('इस फ़ोन/ब्राउज़र में आवाज़ नहीं चलती / Voice not supported here','e'); return; }
+  try{ if(!('speechSynthesis' in window)){ toast((LX('इस फ़ोन/ब्राउज़र में आवाज़ नहीं चलती','Voice not supported here')),'e'); return; }
     window.speechSynthesis.cancel(); var L=fgEffLang();
     setTimeout(function(){ try{ var u=new SpeechSynthesisUtterance(text), v=fgSpeechVoice(L); if(v){ u.voice=v; u.lang=v.lang; } else u.lang=L==='hi'?'hi-IN':L==='pa'?'pa-IN':'en-IN'; u.rate=0.92; window._fgUtt=u; window.speechSynthesis.speak(u); }catch(e){} },70); }catch(e){}
 }
@@ -2398,7 +2398,7 @@ function fgDecorate(el){
   if(a.parentElement&&a.parentElement.style&&a.parentElement.style.display==='flex'&&a.parentElement.children.length<=3&&!a.parentElement.classList.contains('fg')) a=a.parentElement;
   var d=document.createElement('div'); d.className='fg-h'; d.dataset.for=el.id;
   d.style.cssText='display:flex;align-items:flex-start;gap:6px;margin:3px 0 9px;padding:4px 6px;background:#FFFDE7;border-left:3px solid #F9A825;border-radius:6px;font-size:11.5px;line-height:1.4;color:#37474F';
-  d.innerHTML='<div style="flex:1"><span class="fg-t"></span><div class="fg-s" style="margin-top:2px;font-weight:700"></div></div><button type="button" class="fg-b" title="Listen / सुनें" style="flex:none;border:none;border-radius:50%;width:30px;height:30px;background:#FFE082;font-size:15px;cursor:pointer;padding:0">🔊</button>';
+  d.innerHTML=('<div style="flex:1"><span class="fg-t"></span><div class="fg-s" style="margin-top:2px;font-weight:700"></div></div><button type="button" class="fg-b" title="'+LX('सुनें','Listen')+'" style="flex:none;border:none;border-radius:50%;width:30px;height:30px;background:#FFE082;font-size:15px;cursor:pointer;padding:0">🔊</button>');
   d.querySelector('.fg-b').onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); fgSpeak(fgSay('guide',el)); };
   a.insertAdjacentElement('afterend',d); fgFill(el);
 }
@@ -2417,14 +2417,14 @@ function fgAuto(){ try{ return localStorage.getItem('mek_fg_auto')!=='0'; }catch
 function fgChip(){
   var c=document.getElementById('fg_chip'); if(!c){ c=document.createElement('button'); c.id='fg_chip'; c.type='button'; c.style.cssText='position:fixed;left:8px;bottom:104px;z-index:900;border:none;border-radius:16px;padding:6px 10px;font-size:12px;font-weight:700;background:#F9A825;color:#3E2723;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:pointer';
     c.onclick=function(){ var on=!fgAuto(); try{ localStorage.setItem('mek_fg_auto',on?'1':'0'); }catch(e){} fgChip(); if(on) fgSpeak(fgLang()==='en'?'Voice guide is on. I will tell you what to fill and read back what you fill.':fgLang()==='pa'?'ਆਵਾਜ਼ ਗਾਈਡ ਚਾਲੂ ਹੈ। ਮੈਂ ਦੱਸਾਂਗਾ ਕਿ ਕੀ ਭਰਨਾ ਹੈ ਅਤੇ ਜੋ ਭਰੋਗੇ ਉਹ ਪੜ੍ਹ ਕੇ ਸੁਣਾਵਾਂਗਾ।':'आवाज़ गाइड चालू है। मैं बताऊंगा कि क्या भरना है और जो भरेंगे वह पढ़कर सुनाऊंगा।'); else try{ window.speechSynthesis.cancel(); }catch(e){} }; document.body.appendChild(c); }
-  var L=fgLang(), tx=(fgAuto()?'🔊 ':'🔇 ')+(L==='en'?'Voice guide ':L==='pa'?'ਆਵਾਜ਼ ਗਾਈਡ ':'आवाज़ गाइड ')+(fgAuto()?'ON':'OFF'); if(c.textContent!==tx) c.textContent=tx;
+  var L=fgLang(), tx=(fgAuto()?'🔊 ':'🔇 ')+(L==='en'?'Voice guide ':L==='pa'?'ਆਵਾਜ਼ ਗਾਈਡ ':'आवाज़ गाइड ')+(fgAuto()?exL('चालू','ਚਾਲੂ','ON'):exL('बंद','ਬੰਦ','OFF')); if(c.textContent!==tx) c.textContent=tx;
   var dp=document.querySelector('.fg-h')?'block':'none'; if(c.style.display!==dp) c.style.display=dp;
 }
 function fgReadBtn(){
   var pg=document.getElementById('pg'); if(!pg) return; var has=pg.querySelectorAll('.fg-h').length>=2; var b=document.getElementById('fg_readbar');
   if(!has){ if(b) b.remove(); return; } if(b&&b.parentElement===pg) { return; } if(b) b.remove();
   b=document.createElement('div'); b.id='fg_readbar'; b.style.cssText='margin:0 0 10px;display:flex;gap:6px';
-  b.innerHTML='<button type="button" onclick="fgReadForm()" style="flex:1;border:none;border-radius:10px;padding:10px;background:#F9A825;color:#3E2723;font-weight:800;font-size:13px;cursor:pointer">🔊 फ़ॉर्म सुनें — क्या भरना है / क्या भरा है<br><span style="font-weight:600;font-size:11px">Read this form — what to fill / what is filled</span></button>';
+  b.innerHTML='<button type="button" onclick="fgReadForm()" style="flex:1;border:none;border-radius:10px;padding:10px;background:#F9A825;color:#3E2723;font-weight:800;font-size:13px;cursor:pointer">'+exL('🔊 फ़ॉर्म सुनें — क्या भरना है / क्या भरा है','🔊 ਫ਼ਾਰਮ ਸੁਣੋ — ਕੀ ਭਰਨਾ ਹੈ / ਕੀ ਭਰਿਆ ਹੈ','🔊 Read this form — what to fill / what is filled')+'</button>';
   pg.insertBefore(b,pg.firstChild);
 }
 function fgScope(){ var o=document.getElementById('wiz-overlay'); if(o&&o.offsetParent!==null) return o; var m=document.querySelectorAll('[id$="Overlay"],[id$="overlay"],.modal'); for(var i=m.length-1;i>=0;i--){ if(m[i].offsetParent!==null&&m[i].querySelector('.fg-h')) return m[i]; } return document.getElementById('pg'); }
@@ -2492,7 +2492,7 @@ function exBigApply(){
   var lv=exBigLevel(); var b=document.body; b.classList.toggle('mek-big',lv>0); b.classList.toggle('mek-huge',lv>1);
   var c=document.getElementById('big_chip'); if(!c){ c=document.createElement('button'); c.id='big_chip'; c.type='button'; c.onclick=exBigCycle; c.setAttribute('aria-label','Big text'); c.style.cssText='border:none;border-radius:18px;padding:8px 12px;background:#E65100;color:#fff;font-size:13px;font-weight:800;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;pointer-events:auto'; document.body.appendChild(c); }
   exChipRow();
-  c.textContent=lv===0?'🔠 बड़े अक्षर':lv===1?'🔠 और बड़े':'🔠 सामान्य'; c.title='Big text / बड़े अक्षर / ਵੱਡੇ ਅੱਖਰ';
+  c.textContent=lv===0?exL('🔠 बड़े अक्षर','🔠 ਵੱਡੇ ਅੱਖਰ','🔠 Big text'):lv===1?exL('🔠 और बड़े','🔠 ਹੋਰ ਵੱਡੇ','🔠 Bigger'):exL('🔠 सामान्य','🔠 ਆਮ','🔠 Normal'); c.title=exL('बड़े अक्षर','ਵੱਡੇ ਅੱਖਰ','Big text');
   if(!document.getElementById('big_css')){ var s=document.createElement('style'); s.id='big_css'; s.textContent=
    'body.mek-big button:not(.fg-b):not([title="Speak to fill this field"]):not(#big_chip):not(#mic_chip):not(#fg_chip){min-height:46px;font-size:15px !important}'+
    'body.mek-big input,body.mek-big select,body.mek-big textarea{min-height:46px;font-size:17px !important;padding:11px 10px !important}'+
@@ -2509,10 +2509,10 @@ function exChipRow(){
   }catch(e){} }
 setInterval(exChipRow,1200);
 function exBigCycle(){ var lv=(exBigLevel()+1)%3; try{ localStorage.setItem('mek_zoom',String(lv===0?1:lv===1?1.2:1.4)); }catch(e){} exApplyZoom(); exBigApply();
-  var msg=lv===0?'सामान्य अक्षर / Normal text':lv===1?'बड़े अक्षर और बड़े बटन / Big text and big buttons':'बहुत बड़े अक्षर / Extra big text'; try{ toast('🔠 '+msg); }catch(e){}
+  var msg=lv===0?exL('सामान्य अक्षर','ਆਮ ਅੱਖਰ','Normal text'):lv===1?exL('बड़े अक्षर और बड़े बटन','ਵੱਡੇ ਅੱਖਰ ਅਤੇ ਵੱਡੇ ਬਟਨ','Big text and big buttons'):exL('बहुत बड़े अक्षर','ਬਹੁਤ ਵੱਡੇ ਅੱਖਰ','Extra big text'); try{ toast('🔠 '+msg); }catch(e){}
   try{ if(typeof fgAuto==='function'&&fgAuto()) fgSpeak(lv===0?(fgLang()==='en'?'Normal text.':fgLang()==='pa'?'ਆਮ ਅੱਖਰ।':'सामान्य अक्षर।'):(fgLang()==='en'?'Big text on.':fgLang()==='pa'?'ਵੱਡੇ ਅੱਖਰ ਚਾਲੂ।':'बड़े अक्षर चालू।')); }catch(e){} }
 function exTextSize(){ exBigCycle(); }
-(function(){ var _fs=window.fgSpeak; if(typeof _fs==='function'){ window.fgSpeak=function(t){ try{ if(fgLang()==='pa'&&fgEffLang()==='hi'&&!window._paWarned){ window._paWarned=1; toast('ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਪੰਜਾਬੀ ਆਵਾਜ਼ ਨਹੀਂ ਹੈ — ਹਿੰਦੀ ਵਿੱਚ ਬੋਲ ਰਿਹਾ ਹਾਂ। ਫ਼ੋਨ ਦੀ Text-to-speech ਸੈਟਿੰਗ ਵਿੱਚ Punjabi ਡਾਊਨਲੋਡ ਕਰੋ। / No Punjabi voice on this phone — speaking Hindi. Install Punjabi in phone Text-to-speech settings.'); } }catch(e){} return _fs.apply(this,arguments); }; } })();
+(function(){ var _fs=window.fgSpeak; if(typeof _fs==='function'){ window.fgSpeak=function(t){ try{ if(fgLang()==='pa'&&fgEffLang()==='hi'&&!window._paWarned){ window._paWarned=1; toast('ਇਸ ਫ਼ੋਨ ਵਿੱਚ ਪੰਜਾਬੀ ਆਵਾਜ਼ ਨਹੀਂ ਹੈ — ਹਿੰਦੀ ਵਿੱਚ ਬੋਲ ਰਿਹਾ ਹਾਂ। ਫ਼ੋਨ ਦੀ Text-to-speech ਸੈਟਿੰਗ ਵਿੱਚ Punjabi ਡਾਊਨਲੋਡ ਕਰੋ।'); } }catch(e){} return _fs.apply(this,arguments); }; } })();
 setTimeout(exBigApply,400); setInterval(function(){ if(!document.getElementById('big_chip')) exBigApply(); },3000);
 
 // ===== EXTRAS 5: Scheme finder + bank-criteria check + bank-ready loan file =====
@@ -2698,6 +2698,49 @@ function lpMake(){
    '<div style="font-size:11.5px;color:#546E7A">'+lpT('Take the printed file with the documents listed inside (KYC, Udyam, GST, ITR, bank statements).','छपी फ़ाइल के साथ अंदर लिखे दस्तावेज़ (KYC, Udyam, GST, ITR, बैंक स्टेटमेंट) ले जाएं।','ਛਪੀ ਫ਼ਾਈਲ ਨਾਲ ਅੰਦਰ ਲਿਖੇ ਦਸਤਾਵੇਜ਼ (KYC, Udyam, GST, ITR, ਬੈਂਕ ਸਟੇਟਮੈਂਟ) ਲੈ ਜਾਓ।')+'</div>');
 }
 function lpOpen(){ var w=window.open('','_blank'); if(!w){ toast('Allow pop-ups, or use Download','e'); return; } w.document.write(window._lpHtml); w.document.close(); }
+
+// ===== EXTRAS 6: ONE language at a time (English / हिन्दी / ਪੰਜਾਬੀ) everywhere =====
+var EH_PA = {sales:'ਵਿਕਰੀ ਕਰੋ',production:'ਮਾਲ ਦੀ ਖਪਤ / ਉਤਪਾਦਨ',purchase:'ਮਾਲ ਖਰੀਦਿਆ',expenses:'ਖਰਚਾ ਲਿਖੋ',cashbank:'ਨਕਦ / ਬੈਂਕ',debtcred:'ਉਧਾਰ ਲੈਣ-ਦੇਣ',reports:'ਅੱਜ ਦਾ ਹਿਸਾਬ',aiadvisor:'ਪੁੱਛੋ (AI)',help:'ਮਦਦ',consumption:'ਖਪਤ',bizmanager:'ਕਾਰੋਬਾਰ ਪ੍ਰਬੰਧਕ',interunit:'ਇਕਾਈਆਂ ਵਿਚਕਾਰ ਤਬਾਦਲਾ'};
+var PA_MAP = {"पहली बार सेटअप": "ਪਹਿਲੀ ਵਾਰ ਸੈੱਟਅੱਪ", "व्यवसाय का नाम": "ਕਾਰੋਬਾਰ ਦਾ ਨਾਮ", "मालिक का नाम": "ਮਾਲਕ ਦਾ ਨਾਮ", "संस्था का प्रकार": "ਸੰਸਥਾ ਦੀ ਕਿਸਮ", "ट्रस्ट": "ਟਰੱਸਟ", "शुरुआती पूंजी (₹)": "ਸ਼ੁਰੂਆਤੀ ਪੂੰਜੀ (₹)", "यह पूंजी कहाँ है?": "ਇਹ ਪੂੰਜੀ ਕਿੱਥੇ ਹੈ?", "Bank का नाम": "ਬੈਂਕ ਦਾ ਨਾਮ", "या खुद नाम टाइप करें:": "ਜਾਂ ਆਪ ਨਾਮ ਲਿਖੋ:", "अगले Steps": "ਅਗਲੇ ਕਦਮ", "क्या करना है?": "ਕੀ ਕਰਨਾ ਹੈ?", "बटन दबाएं — ऐप खुद पूछता जाएगा।": "ਬਟਨ ਦਬਾਓ — ਐਪ ਆਪ ਪੁੱਛਦੀ ਜਾਵੇਗੀ।", "कृपया जाँचें": "ਕਿਰਪਾ ਕਰਕੇ ਜਾਂਚੋ", "ऊपर की बात सुधारकर दोबारा सेव करें।": "ਉੱਪਰ ਦੀ ਗੱਲ ਠੀਕ ਕਰਕੇ ਦੁਬਾਰਾ ਸੇਵ ਕਰੋ।", "ठीक करें": "ਠੀਕ ਕਰੋ", "मात्रा": "ਮਾਤਰਾ", "इस ब्राउज़र में बोलकर भरना नहीं चलता — Chrome में खोलें।": "ਇਸ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਬੋਲ ਕੇ ਭਰਨਾ ਨਹੀਂ ਚੱਲਦਾ — Chrome ਵਿੱਚ ਖੋਲ੍ਹੋ।", "माइक की अनुमति बंद है — ब्राउज़र की साइट सेटिंग में माइक चालू करें।": "ਮਾਈਕ ਦੀ ਇਜਾਜ਼ਤ ਬੰਦ ਹੈ — ਬ੍ਰਾਊਜ਼ਰ ਦੀ ਸਾਈਟ ਸੈਟਿੰਗ ਵਿੱਚ ਮਾਈਕ ਚਾਲੂ ਕਰੋ।", "आवाज़ नहीं सुनी — फिर बोलें।": "ਆਵਾਜ਼ ਨਹੀਂ ਸੁਣੀ — ਫਿਰ ਬੋਲੋ।", "माइक शुरू नहीं हुआ — फिर दबाएं।": "ਮਾਈਕ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋਇਆ — ਫਿਰ ਦਬਾਓ।", "बोलकर भरें": "ਬੋਲ ਕੇ ਭਰੋ", "आज की बिक्री": "ਅੱਜ ਦੀ ਵਿਕਰੀ", "हाथ में नकद": "ਹੱਥ ਵਿੱਚ ਨਕਦ", "बैंक": "ਬੈਂਕ", "लेना है": "ਲੈਣਾ ਹੈ", "देना है": "ਦੇਣਾ ਹੈ", "कम स्टॉक": "ਘੱਟ ਸਟਾਕ", "सुनें": "ਸੁਣੋ", "बोलकर बिक्री": "ਬੋਲ ਕੇ ਵਿਕਰੀ", "किसे फ़ोन करें": "ਕਿਸਨੂੰ ਫ਼ੋਨ ਕਰੀਏ", "बिल फोटो": "ਬਿੱਲ ਦੀਆਂ ਫ਼ੋਟੋਆਂ", "सब वस्तुओं का स्टॉक ठीक है": "ਸਾਰੀਆਂ ਵਸਤਾਂ ਦਾ ਸਟਾਕ ਠੀਕ ਹੈ", "किसी का बकाया नहीं": "ਕਿਸੇ ਦਾ ਬਕਾਇਆ ਨਹੀਂ", "सबसे ज़रूरी पहले (रकम × देरी)": "ਸਭ ਤੋਂ ਜ਼ਰੂਰੀ ਪਹਿਲਾਂ (ਰਕਮ × ਦੇਰੀ)", "दिन देर": "ਦਿਨ ਦੇਰੀ", "दिन पुराना": "ਦਿਨ ਪੁਰਾਣਾ", "सबके लिए": "ਸਭ ਲਈ", "बकाया": "ਬਕਾਇਆ", "उधार सीमा": "ਉਧਾਰ ਸੀਮਾ", "दिन से ज़्यादा पुराना है।": "ਦਿਨ ਤੋਂ ਵੱਧ ਪੁਰਾਣਾ ਹੈ।", "फिर भी उधार देना है?": "ਫਿਰ ਵੀ ਉਧਾਰ ਦੇਣਾ ਹੈ?", "हाँ, दें": "ਹਾਂ, ਦਿਓ", "रुकें": "ਰੁਕੋ", "अच्छा — बैंक 1.33 या ज़्यादा चाहता है": "ਚੰਗਾ — ਬੈਂਕ 1.33 ਜਾਂ ਵੱਧ ਚਾਹੁੰਦਾ ਹੈ", "बढ़ाएं: उधार वसूलें, छोटा कर्ज़ चुकाएं": "ਵਧਾਓ: ਉਧਾਰ ਵਸੂਲੋ, ਛੋਟਾ ਕਰਜ਼ਾ ਮੋੜੋ", "ठीक": "ਠੀਕ", "कर्ज़ पूंजी के मुक़ाबले ज़्यादा है": "ਕਰਜ਼ਾ ਪੂੰਜੀ ਦੇ ਮੁਕਾਬਲੇ ਵੱਧ ਹੈ", "मुनाफ़ा सही है": "ਮੁਨਾਫ਼ਾ ਠੀਕ ਹੈ", "मुनाफ़ा कम या घाटा — खर्च घटाएं, मार्जिन बढ़ाएं": "ਮੁਨਾਫ਼ਾ ਘੱਟ ਜਾਂ ਘਾਟਾ — ਖਰਚ ਘਟਾਓ, ਮਾਰਜਿਨ ਵਧਾਓ", "उधार वसूली": "ਉਧਾਰ ਵਸੂਲੀ", "वसूली तेज़ है": "ਵਸੂਲੀ ਤੇਜ਼ ਹੈ", "पैसा देर से आ रहा है — रिमाइंडर भेजें": "ਪੈਸਾ ਦੇਰ ਨਾਲ ਆ ਰਿਹਾ ਹੈ — ਰਿਮਾਈਂਡਰ ਭੇਜੋ", "60 दिन से पुराना बकाया": "60 ਦਿਨ ਤੋਂ ਪੁਰਾਣਾ ਬਕਾਇਆ", "कोई बड़ा पुराना बकाया नहीं": "ਕੋਈ ਵੱਡਾ ਪੁਰਾਣਾ ਬਕਾਇਆ ਨਹੀਂ", "पुराना बकाया बैंक को चिंता देता है": "ਪੁਰਾਣਾ ਬਕਾਇਆ ਬੈਂਕ ਨੂੰ ਚਿੰਤਾ ਦਿੰਦਾ ਹੈ", "मालिक की निकासी": "ਮਾਲਕ ਦੀ ਨਿਕਾਸੀ", "निकासी मुनाफ़े से कम": "ਨਿਕਾਸੀ ਮੁਨਾਫ਼ੇ ਤੋਂ ਘੱਟ", "निजी निकासी ज़्यादा है — धंधे का पैसा अलग रखें": "ਨਿੱਜੀ ਨਿਕਾਸੀ ਵੱਧ ਹੈ — ਕਾਰੋਬਾਰ ਦਾ ਪੈਸਾ ਵੱਖਰਾ ਰੱਖੋ", "बैलेंस शीट": "ਬੈਲੈਂਸ ਸ਼ੀਟ", "मिलती है": "ਮਿਲਦੀ ਹੈ", "फ़र्क़ है — Day Close में ठीक करें": "ਫ਼ਰਕ ਹੈ — Day Close ਵਿੱਚ ਠੀਕ ਕਰੋ", "पिछले 30 दिन की एंट्री": "ਪਿਛਲੇ 30 ਦਿਨ ਦੀਆਂ ਐਂਟਰੀਆਂ", "हिसाब नियमित है": "ਹਿਸਾਬ ਨਿਯਮਤ ਹੈ", "रोज़ एंट्री करें — बैंक को नियमित हिसाब चाहिए": "ਰੋਜ਼ ਐਂਟਰੀ ਕਰੋ — ਬੈਂਕ ਨੂੰ ਨਿਯਮਤ ਹਿਸਾਬ ਚਾਹੀਦਾ ਹੈ", "बैंक के लिए तैयार": "ਬੈਂਕ ਲਈ ਤਿਆਰ", "थोड़ा सुधार चाहिए": "ਥੋੜ੍ਹਾ ਸੁਧਾਰ ਚਾਹੀਦਾ ਹੈ", "अभी तैयार नहीं": "ਹਾਲੇ ਤਿਆਰ ਨਹੀਂ", "Print — बैंक को देने के लिए": "ਪ੍ਰਿੰਟ — ਬੈਂਕ ਨੂੰ ਦੇਣ ਲਈ", "बोलिए": "ਬੋਲੋ", "जैसे": "ਜਿਵੇਂ", "वस्तु नहीं मिली": "ਵਸਤੂ ਨਹੀਂ ਮਿਲੀ", "सुना": "ਸੁਣਿਆ", "ग्राहक": "ਗਾਹਕ", "सही है? Record करें?": "ਠੀਕ ਹੈ? ਦਰਜ ਕਰੀਏ?", "हाँ, Record करें": "ਹਾਂ, ਦਰਜ ਕਰੋ", "नहीं": "ਨਹੀਂ", "बिल पढ़ रहे हैं": "ਬਿੱਲ ਪੜ੍ਹ ਰਹੇ ਹਾਂ", "फोटो तैयार हो रहा है…": "ਫ਼ੋਟੋ ਤਿਆਰ ਹੋ ਰਹੀ ਹੈ…", "भाषा": "ਭਾਸ਼ਾ", "बिल पढ़ें": "ਬਿੱਲ ਪੜ੍ਹੋ", "बिना पढ़े, खुद भरूंगा": "ਬਿਨਾਂ ਪੜ੍ਹੇ, ਆਪ ਭਰਾਂਗਾ", "फोटो नहीं खुला": "ਫ਼ੋਟੋ ਨਹੀਂ ਖੁੱਲ੍ਹੀ", "रीडर डाउनलोड हो रहा है (पहली बार, इंटरनेट चाहिए)…": "ਰੀਡਰ ਡਾਊਨਲੋਡ ਹੋ ਰਿਹਾ ਹੈ (ਪਹਿਲੀ ਵਾਰ, ਇੰਟਰਨੈੱਟ ਚਾਹੀਦਾ ਹੈ)…", "नहीं मिला": "ਨਹੀਂ ਮਿਲਿਆ", "जो पढ़ा गया वह जाँचें — गलती हो सकती है।": "ਜੋ ਪੜ੍ਹਿਆ ਗਿਆ ਉਹ ਜਾਂਚੋ — ਗਲਤੀ ਹੋ ਸਕਦੀ ਹੈ।", "पार्टी": "ਪਾਰਟੀ", "तारीख": "ਤਾਰੀਖ਼", "बिल नं": "ਬਿੱਲ ਨੰ.", "कुल": "ਕੁੱਲ", "GST से पहले": "GST ਤੋਂ ਪਹਿਲਾਂ", "वस्तुएं": "ਵਸਤਾਂ", "पढ़ा हुआ पूरा टेक्स्ट": "ਪੜ੍ਹਿਆ ਹੋਇਆ ਪੂਰਾ ਟੈਕਸਟ", "फ़ॉर्म में भरें": "ਫ਼ਾਰਮ ਵਿੱਚ ਭਰੋ", "बिल से मिला": "ਬਿੱਲ ਤੋਂ ਮਿਲਿਆ", "भर दिया — जाँचकर Save करें": "ਭਰ ਦਿੱਤਾ — ਜਾਂਚ ਕੇ ਸੇਵ ਕਰੋ", "वस्तु और मात्रा जाँचें।": "ਵਸਤੂ ਅਤੇ ਮਾਤਰਾ ਜਾਂਚੋ।", "बिल का फोटो तैयार": "ਬਿੱਲ ਦੀ ਫ਼ੋਟੋ ਤਿਆਰ", "हटाएं": "ਹਟਾਓ", "सबूत के लिए फोटो रखें": "ਸਬੂਤ ਲਈ ਫ਼ੋਟੋ ਰੱਖੋ", "बिल का फोटो खींचें": "ਬਿੱਲ ਦੀ ਫ਼ੋਟੋ ਖਿੱਚੋ", "फोटो सुरक्षित": "ਫ਼ੋਟੋ ਸੁਰੱਖਿਅਤ", "फोटो सेव नहीं हुआ": "ਫ਼ੋਟੋ ਸੇਵ ਨਹੀਂ ਹੋਈ", "फोटो मिटा दिया गया": "ਫ਼ੋਟੋ ਮਿਟਾ ਦਿੱਤੀ ਗਈ", "लोड हो रहा है…": "ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…", "फोटो": "ਫ਼ੋਟੋਆਂ", "ये केवल इसी फोन में हैं और बैकअप फ़ाइल में नहीं जाते।": "ਇਹ ਸਿਰਫ਼ ਇਸੇ ਫ਼ੋਨ ਵਿੱਚ ਹਨ ਅਤੇ ਬੈਕਅੱਪ ਫ਼ਾਈਲ ਵਿੱਚ ਨਹੀਂ ਜਾਂਦੀਆਂ।", "3 महीने से पुराने": "3 ਮਹੀਨੇ ਤੋਂ ਪੁਰਾਣੇ", "6 महीने": "6 ਮਹੀਨੇ", "1 साल": "1 ਸਾਲ", "सभी": "ਸਾਰੇ", "मिटाएं": "ਮਿਟਾਓ", "कोई फोटो रखा नहीं है।": "ਕੋਈ ਫ਼ੋਟੋ ਰੱਖੀ ਨਹੀਂ ਹੈ।", "वापस": "ਵਾਪਸ", "यह फोटो मिटाएं? एंट्री बनी रहेगी।": "ਇਹ ਫ਼ੋਟੋ ਮਿਟਾਉਣੀ ਹੈ? ਐਂਟਰੀ ਬਣੀ ਰਹੇਗੀ।", "चुनी हुई फोटो मिटाएं?": "ਚੁਣੀਆਂ ਹੋਈਆਂ ਫ਼ੋਟੋਆਂ ਮਿਟਾਉਣੀਆਂ ਹਨ?", "पिछले महीने": "ਪਿਛਲਾ ਮਹੀਨਾ", "इस महीने": "ਇਸ ਮਹੀਨੇ", "पिछले 7 दिन": "ਪਿਛਲੇ 7 ਦਿਨ", "इस वित्त वर्ष": "ਇਸ ਵਿੱਤ ਸਾਲ", "अब तक": "ਹੁਣ ਤੱਕ", "शुद्ध लाभ (खर्च के बाद)": "ਸ਼ੁੱਧ ਲਾਭ (ਖਰਚ ਤੋਂ ਬਾਅਦ)", "सवाल लिखें या 🎤 दबाएं": "ਸਵਾਲ ਲਿਖੋ ਜਾਂ 🎤 ਦਬਾਓ", "पूछें": "ਪੁੱਛੋ", "भरोसा": "ਭਰੋਸਾ", "नया": "ਨਵਾਂ", "सुझाव": "ਸੁਝਾਅ", "केवल नकद": "ਸਿਰਫ਼ ਨਕਦ", "लागू करें": "ਲਾਗੂ ਕਰੋ", "आज आख़िरी दिन": "ਅੱਜ ਆਖ਼ਰੀ ਦਿਨ", "दिन में": "ਦਿਨ ਵਿੱਚ", "GST रजिस्ट्रेशन सीमा": "GST ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਸੀਮਾ", "संभावित": "ਸੰਭਾਵਿਤ", "जाँचें": "ਜਾਂਚੋ", "अभी नहीं": "ਹਾਲੇ ਨਹੀਂ", "अनुमानित सालाना बिक्री": "ਅਨੁਮਾਨਿਤ ਸਾਲਾਨਾ ਵਿਕਰੀ", "कार्यशील पूंजी (टर्नओवर विधि 20%)": "ਕਾਰਜਸ਼ੀਲ ਪੂੰਜੀ (ਟਰਨਓਵਰ ਵਿਧੀ 20%)", "Udyam पंजीकरण नहीं मिला।": "Udyam ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਨਹੀਂ ਮਿਲੀ।", "CGTMSE गारंटी": "CGTMSE ਗਾਰੰਟੀ", "बैंक चाहे तो बिना सम्पत्ति गिरवी के कर्ज़ पर गारंटी कवर। सीमा समय-समय पर बदलती है।": "ਬੈਂਕ ਚਾਹੇ ਤਾਂ ਬਿਨਾਂ ਜਾਇਦਾਦ ਗਿਰਵੀ ਦੇ ਕਰਜ਼ੇ ਤੇ ਗਾਰੰਟੀ ਕਵਰ। ਸੀਮਾ ਸਮੇਂ-ਸਮੇਂ ਤੇ ਬਦਲਦੀ ਹੈ।", "नए कारोबार के लिए सब्सिडी वाली योजना (सेवा/निर्माण)।": "ਨਵੇਂ ਕਾਰੋਬਾਰ ਲਈ ਸਬਸਿਡੀ ਵਾਲੀ ਯੋਜਨਾ (ਸੇਵਾ/ਨਿਰਮਾਣ)।", "यह योजना नई इकाइयों के लिए है; आपका कारोबार चालू दिखता है।": "ਇਹ ਯੋਜਨਾ ਨਵੀਆਂ ਇਕਾਈਆਂ ਲਈ ਹੈ; ਤੁਹਾਡਾ ਕਾਰੋਬਾਰ ਚਾਲੂ ਦਿਸਦਾ ਹੈ।", "बैंक कार्यशील पूंजी (CC/OD)": "ਬੈਂਕ ਕਾਰਜਸ਼ੀਲ ਪੂੰਜੀ (CC/OD)", "Loan Readiness देखें": "ਲੋਨ ਤਿਆਰੀ ਦੇਖੋ", "अभी कोई चिंता की बात नहीं।": "ਹੁਣੇ ਕੋਈ ਚਿੰਤਾ ਦੀ ਗੱਲ ਨਹੀਂ।", "सामान्य अक्षर": "ਆਮ ਅੱਖਰ", "बड़े अक्षर": "ਵੱਡੇ ਅੱਖਰ", "बहुत बड़े अक्षर": "ਬਹੁਤ ਵੱਡੇ ਅੱਖਰ", "असली डेटा सुरक्षित नहीं रख पाया, इसलिए रुका। पहले Backup लें।": "ਅਸਲੀ ਡਾਟਾ ਸੁਰੱਖਿਅਤ ਨਹੀਂ ਰੱਖ ਸਕਿਆ, ਇਸ ਲਈ ਰੁਕਿਆ। ਪਹਿਲਾਂ ਬੈਕਅੱਪ ਲਓ।", "प्रैक्टिस मोड चालू": "ਪ੍ਰੈਕਟਿਸ ਮੋਡ ਚਾਲੂ", "असली डेटा वापस": "ਅਸਲੀ ਡਾਟਾ ਵਾਪਸ", "प्रैक्टिस मोड — यह नमूना डेटा है, असली नहीं": "ਪ੍ਰੈਕਟਿਸ ਮੋਡ — ਇਹ ਨਮੂਨਾ ਡਾਟਾ ਹੈ, ਅਸਲੀ ਨਹੀਂ", "बाहर": "ਬਾਹਰ", "UPI से भुगतान करें": "UPI ਨਾਲ ਭੁਗਤਾਨ ਕਰੋ", "स्टाफ": "ਸਟਾਫ਼", "मालिक": "ਮਾਲਕ", "बिक्री जोड़ी": "ਵਿਕਰੀ ਜੋੜੀ", "खरीद जोड़ी": "ਖਰੀਦ ਜੋੜੀ", "खर्च जोड़ा": "ਖਰਚ ਜੋੜਿਆ", "बिल बना": "ਬਿੱਲ ਬਣਿਆ", "बिक्री मिटाई": "ਵਿਕਰੀ ਮਿਟਾਈ", "खरीद मिटाई": "ਖਰੀਦ ਮਿਟਾਈ", "खर्च मिटाया": "ਖਰਚ ਮਿਟਾਇਆ", "बिक्री बदली": "ਵਿਕਰੀ ਬਦਲੀ", "खरीद बदली": "ਖਰੀਦ ਬਦਲੀ", "खर्च बदला": "ਖਰਚ ਬਦਲਿਆ", "अभी कोई रिकॉर्ड नहीं — आगे की एंट्री यहाँ दिखेंगी।": "ਹਾਲੇ ਕੋਈ ਰਿਕਾਰਡ ਨਹੀਂ — ਅਗਲੀਆਂ ਐਂਟਰੀਆਂ ਇੱਥੇ ਦਿਸਣਗੀਆਂ।", "कौन-सी एंट्री कब और किसने जोड़ी, बदली या मिटाई।": "ਕਿਹੜੀ ਐਂਟਰੀ ਕਦੋਂ ਅਤੇ ਕਿਸਨੇ ਜੋੜੀ, ਬਦਲੀ ਜਾਂ ਮਿਟਾਈ।", "एक्सपायरी तारीख (दवा/खाद्य/डेयरी)": "ਮਿਆਦ ਪੁੱਗਣ ਦੀ ਤਾਰੀਖ਼ (ਦਵਾਈ/ਖਾਣ-ਪੀਣ/ਡੇਅਰੀ)", "एक्सपायरी दर्ज": "ਮਿਆਦ ਦਰਜ", "एक्सपायर": "ਮਿਆਦ ਪੁੱਗ ਗਈ", "दिन": "ਦਿਨ", "यह केवल मालिक के लिए है": "ਇਹ ਸਿਰਫ਼ ਮਾਲਕ ਲਈ ਹੈ", "स्टाफ यह नहीं कर सकता — मालिक से कहें": "ਸਟਾਫ਼ ਇਹ ਨਹੀਂ ਕਰ ਸਕਦਾ — ਮਾਲਕ ਨੂੰ ਕਹੋ", "स्टाफ मोड चालू": "ਸਟਾਫ਼ ਮੋਡ ਚਾਲੂ", "मालिक का PIN डालें": "ਮਾਲਕ ਦਾ PIN ਪਾਓ", "गलत PIN": "ਗਲਤ PIN", "स्टाफ मोड बंद": "ਸਟਾਫ਼ ਮੋਡ ਬੰਦ", "मालिक मोड": "ਮਾਲਕ ਮੋਡ", "पासवर्ड": "ਪਾਸਵਰਡ", "फिर से": "ਫਿਰ ਤੋਂ", "बैकअप बनाएं": "ਬੈਕਅੱਪ ਬਣਾਓ", "रीस्टोर": "ਰੀਸਟੋਰ", "रीस्टोर करें": "ਰੀਸਟੋਰ ਕਰੋ", "कम से कम 6 अक्षर": "ਘੱਟੋ-ਘੱਟ 6 ਅੱਖਰ", "पासवर्ड मेल नहीं खाते": "ਪਾਸਵਰਡ ਮੇਲ ਨਹੀਂ ਖਾਂਦੇ", "यह ब्राउज़र एन्क्रिप्शन नहीं देता (https पता चाहिए)": "ਇਹ ਬ੍ਰਾਊਜ਼ਰ ਇਨਕ੍ਰਿਪਸ਼ਨ ਨਹੀਂ ਦਿੰਦਾ (https ਪਤਾ ਚਾਹੀਦਾ ਹੈ)", "बन गया — फ़ाइल डाउनलोड हुई। इसे WhatsApp/Drive पर सुरक्षित रखें।": "ਬਣ ਗਿਆ — ਫ਼ਾਈਲ ਡਾਊਨਲੋਡ ਹੋਈ। ਇਸਨੂੰ WhatsApp/Drive ਤੇ ਸੁਰੱਖਿਅਤ ਰੱਖੋ।", "फ़ाइल और पासवर्ड चुनें": "ਫ਼ਾਈਲ ਅਤੇ ਪਾਸਵਰਡ ਚੁਣੋ", "हाँ, रीस्टोर": "ਹਾਂ, ਰੀਸਟੋਰ", "रीस्टोर हो गया": "ਰੀਸਟੋਰ ਹੋ ਗਿਆ", "नहीं खुला — गलत पासवर्ड या खराब फ़ाइल": "ਨਹੀਂ ਖੁੱਲ੍ਹਿਆ — ਗਲਤ ਪਾਸਵਰਡ ਜਾਂ ਖਰਾਬ ਫ਼ਾਈਲ", "स्टाफ मोड": "ਸਟਾਫ਼ ਮੋਡ", "बिक्री": "ਵਿਕਰੀ", "डेली रजिस्टर": "ਡੇਲੀ ਰਜਿਸਟਰ", "स्टॉक": "ਸਟਾਕ", "इस फ़ोन/ब्राउज़र में आवाज़ नहीं चलती": "ਇਸ ਫ਼ੋਨ/ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਆਵਾਜ਼ ਨਹੀਂ ਚੱਲਦੀ"};
+var PAGES_PA = {"dashboard": "ਡੈਸ਼ਬੋਰਡ", "profile": "ਪ੍ਰੋਫ਼ਾਈਲ", "dailyregister": "ਰੋਜ਼ਾਨਾ ਰਜਿਸਟਰ", "capital": "ਪੂੰਜੀ/ਕਰਜ਼ਾ", "inventory": "ਸਟਾਕ", "production": "ਉਤਪਾਦਨ", "purchase": "ਖਰੀਦ", "sales": "ਵਿਕਰੀ", "returns": "ਵਿਕਰੀ/ਖਰੀਦ ਵਾਪਸੀ", "journal": "ਜਰਨਲ ਵਾਊਚਰ", "debtcred": "ਦੇਣਦਾਰ ਅਤੇ ਲੈਣਦਾਰ", "ledgerstmt": "ਖਾਤਾ ਵੇਰਵਾ", "stockstmt": "ਸਟਾਕ ਵੇਰਵਾ", "monthlystmt": "ਮਹੀਨਾਵਾਰ ਵੇਰਵੇ", "expenses": "ਖਰਚ", "cashbank": "ਨਕਦ/ਬੈਂਕ", "emi": "EMI", "bankcalc": "ਬੈਂਕ ਕੈਲਕੂਲੇਟਰ", "recon": "ਬੈਂਕ ਮਿਲਾਨ", "financials": "ਵਿੱਤੀ ਹਾਲਤ", "projections": "ਅਨੁਮਾਨ", "analytics": "ਵਿਸ਼ਲੇਸ਼ਣ", "reports": "ਰਿਪੋਰਟਾਂ", "data": "ਡਾਟਾ", "help": "ਮਦਦ", "loanassess": "ਬੈਂਕ ਕਰਜ਼ਾ ਮੁਲਾਂਕਣ", "cma": "CMA ਡਾਟਾ", "reminders": "ਭੁਗਤਾਨ ਰਿਮਾਈਂਡਰ", "margin": "ਮਾਰਜਿਨ ਸੈਟਿੰਗ", "gstmodule": "GST ਮੌਡਿਊਲ", "partycodes": "ਪਾਰਟੀ ਕੋਡ", "hsnmaster": "HSN/SAC ਮਾਸਟਰ", "incometax": "ਆਮਦਨ ਕਰ", "template": "ਡਾਟਾ ਟੈਂਪਲੇਟ", "aiadvisor": "AI ਸਲਾਹਕਾਰ", "healthcheck": "ਸਿਹਤ ਜਾਂਚ", "training": "ਸਿਖਲਾਈ", "consumption": "ਖਪਤ", "bizmanager": "ਕਾਰੋਬਾਰ ਪ੍ਰਬੰਧਕ", "interunit": "ਇਕਾਈਆਂ ਵਿਚਕਾਰ ਤਬਾਦਲਾ"};
+var PAGES_HI_X = {"returns": "बिक्री/खरीद वापसी", "journal": "जर्नल वाउचर", "debtcred": "देनदार और लेनदार", "stockstmt": "स्टॉक विवरण", "bankcalc": "बैंक कैलकुलेटर", "cma": "CMA डेटा"};
+function mekLang(){ var l=''; try{ l=localStorage.getItem('mek_mic_lang')||''; }catch(e){} if(l==='en'||l==='hi'||l==='pa') return l; return window._hi?'hi':'en'; }
+function LX(hi,en){ var l=mekLang(); return l==='en'?en:(l==='pa'?((window.PA_MAP&&PA_MAP[hi])||hi):hi); }
+function exL(hi,pa,en){ var l=mekLang(); return l==='en'?en:l==='pa'?pa:hi; }
+function fgLang(){ return mekLang(); }
+window.t=function(key){ var l=mekLang(); var m=l==='pa'?PAGES_PA:l==='hi'?(PAGES_HI[key]?PAGES_HI:PAGES_HI_X):PAGES_EN; return m[key]||PAGES_EN[key]||key; };
+function mekLangLabel(l){ return l==='en'?'EN':l==='hi'?'हि':'ਪੰ'; }
+function mekLangApplyChrome(){ var l=mekLang(); window._hi=(l!=='en'); window._helpLang=(l==='en'?'en':'hi'); var lb=document.getElementById('lb'); if(lb){ lb.textContent=mekLangLabel(l); lb.title='English / हिन्दी / ਪੰਜਾਬੀ'; } try{ document.documentElement.lang=(l==='en'?'en':l==='hi'?'hi':'pa'); }catch(e){} }
+function setMekLang(l,silent){
+  if(l!=='en'&&l!=='hi'&&l!=='pa') l='en';
+  try{ localStorage.setItem('mek_mic_lang',l); localStorage.setItem('mek_tut_lang',l); }catch(e){}
+  mekLangApplyChrome();
+  try{ var rb=document.getElementById('fg_readbar'); if(rb) rb.remove(); }catch(e){}
+  try{ var mm=document.getElementById('ex_modal'); if(mm) mm.remove(); }catch(e){}
+  try{ buildNav(); }catch(e){}
+  try{ micChip(); }catch(e){} try{ exBigApply(); }catch(e){}
+  try{ renderPage(); }catch(e){}
+  try{ fgRefresh(); fgChip(); fgReadBtn(); }catch(e){}
+  if(!silent){ try{ toast('🗣 '+(l==='en'?'English':l==='hi'?'हिन्दी':'ਪੰਜਾਬੀ')); }catch(e){} try{ fgSpeak(l==='en'?'English selected.':l==='hi'?'हिन्दी चुनी गई।':'ਪੰਜਾਬੀ ਚੁਣੀ ਗਈ।'); }catch(e){} }
+}
+window.toggleHi=function(){ var c=mekLang(); setMekLang(c==='en'?'hi':c==='hi'?'pa':'en'); };
+function micCycleLang(){ var c=mekLang(); setMekLang(c==='en'?'hi':c==='hi'?'pa':'en'); }
+window.fgSetLang=function(l){ setMekLang(l); };
+(function(){
+  // label of each box shown in the chosen language (original English kept to restore and to match rules)
+  var _fr=window.fgRule; if(typeof _fr==='function'){ window.fgRule=function(label,el){ try{ if(el&&el.dataset&&el.dataset.fgl) label=el.dataset.fgl; }catch(e){} return _fr.call(this,label,el); }; }
+  function findLabel(el){ var lab=null; if(el.id){ try{ lab=document.querySelector('label[for="'+el.id+'"]'); }catch(e){} }
+    if(!lab){ var n=el; for(var i=0;i<3&&n&&n.parentElement;i++){ n=n.parentElement; var ls=n.querySelectorAll(':scope > label'); for(var j=0;j<ls.length;j++){ if(ls[j].compareDocumentPosition(el)&4) lab=ls[j]; } if(lab||n.id==='pg') break; } }
+    return lab; }
+  window.exLabelLoc=function(el){ var L=mekLang(); var lab=findLabel(el); if(!lab||lab.children.length>0) return;
+    if(lab.dataset.fgo===undefined){ lab.dataset.fgo=lab.textContent; el.dataset.fgl=(typeof fgClean==='function'?fgClean(lab.textContent):lab.textContent); }
+    var orig=lab.dataset.fgo; if(L==='en'){ if(lab.textContent!==orig) lab.textContent=orig; return; }
+    var r=fgRule(el.dataset.fgl||'',el); var nm=fgPick(r,'name',L); if(!nm||/^(this field|यह खाना|ਇਹ ਖਾਨਾ)/i.test(nm)) return;
+    var star=/\*\s*$/.test(orig)?' *':''; var tx=nm+star; if(lab.textContent!==tx) lab.textContent=tx; };
+  var _d=window.fgDecorate; if(typeof _d==='function'){ window.fgDecorate=function(el){ var r=_d.apply(this,arguments); try{ if(el&&el.dataset&&el.dataset.fg) exLabelLoc(el); }catch(e){} return r; }; }
+  setTimeout(function(){ mekLangApplyChrome(); try{ micChip(); }catch(e){} },300);
+  setInterval(function(){ var lb=document.getElementById('lb'); if(lb&&lb.textContent!==mekLangLabel(mekLang())) mekLangApplyChrome(); },1500);
+})();
 function speakRobust(text, hi, onStart, onError){
   try{
     window.speechSynthesis.cancel();
@@ -3186,7 +3229,7 @@ function pgHealthCheck(){
   // ── Header ──
   h+='<div style="background:linear-gradient(135deg,#1B5E20,#2E7D32);color:#fff;border-radius:12px;padding:14px;margin-bottom:10px">';
   h+='<div style="font-size:16px;font-weight:800">🏥 Accounting Health Check</div>';
-  h+='<div style="font-size:11px;opacity:.85;margin-top:2px">Automatically verifies your books | सभी entries की जाँच</div>';
+  h+='<div style="font-size:11px;opacity:.85;margin-top:2px">'+exL('आपकी किताबों की अपने आप जाँच','ਤੁਹਾਡੀਆਂ ਕਿਤਾਬਾਂ ਦੀ ਆਪਣੇ ਆਪ ਜਾਂਚ','Automatically verifies your books')+'</div>';
   h+='</div>';
 
   // ── Run Button ──
@@ -3209,7 +3252,7 @@ function pgHealthCheck(){
       '9. ✅ No duplicate bill numbers<br>'+
       '10. ✅ No expired stock in hand<br><br>'+
       '<span style="color:#2E7D32;font-weight:700">Target: 90%+ score = Healthy Books ✅</span><br>'+
-      '<span style="color:#546E7A;font-size:10px">Hindi: ऊपर दिए 10 checks automatically होते हैं। 90%+ score = किताबें सही हैं।</span>'+
+      '<span style="color:#546E7A;font-size:10px">'+exL('ऊपर के 10 चेक अपने आप होते हैं। 90%+ स्कोर = किताबें सही हैं।','ਉੱਪਰ ਦੇ 10 ਚੈੱਕ ਆਪਣੇ ਆਪ ਹੁੰਦੇ ਹਨ। 90%+ ਸਕੋਰ = ਕਿਤਾਬਾਂ ਠੀਕ ਹਨ।','The 10 checks above run automatically. 90%+ score = books are healthy.')+'</span>'+
       '</div>'
     );
     return h;
@@ -6826,16 +6869,14 @@ function pgCap(){
         ('<div class="fg"><label>Amount to ADD now (₹)</label><input id="c_new" type="number" value="" placeholder="e.g. 50000" style="width:100%;padding:9px;border-radius:8px;border:2px solid #2E7D32;font-size:14px;box-sizing:border-box"></div>'+
          '<div style="font-size:11px;color:#2E7D32;margin-bottom:8px">✅ This is the NEW amount being introduced right now (not the running total). Current business total so far: <b>'+fc((D.capital.initialCapital||0)+(D.capital.additionalCapital||0))+'</b></div>')
         : ('<div class="fg">'+
-          '<label style="font-weight:700;color:#1565C0;font-size:13px">💰 Initial Capital (₹) — शुरुआती पूंजी</label>'+
+          '<label style="font-weight:700;color:#1565C0;font-size:13px">💰 '+exL('शुरुआती पूंजी (₹)','ਸ਼ੁਰੂਆਤੀ ਪੂੰਜੀ (₹)','Initial Capital (₹)')+'</label>'+
           '<input id="c_i" type="number" value="'+(D.capital.initialCapital||0)+'" placeholder="e.g. 100000" style="width:100%;padding:10px;border-radius:8px;border:2px solid #1565C0;font-size:16px;font-weight:700;box-sizing:border-box">'+
-          '<div style="font-size:11px;color:#546E7A;margin-top:3px;margin-bottom:10px">Money invested when business was STARTED. Enter once — do not change later.<br>'+
-          '<span style="color:#E65100">व्यवसाय शुरू करते समय जो पैसा लगाया — एक बार डालें, बाद में नहीं बदलें।</span></div>'+
+          '<div style="font-size:11px;color:#546E7A;margin-top:3px;margin-bottom:10px">'+exL('व्यवसाय शुरू करते समय जो पैसा लगाया — एक बार डालें, बाद में नहीं बदलें।','ਕਾਰੋਬਾਰ ਸ਼ੁਰੂ ਕਰਦੇ ਸਮੇਂ ਜੋ ਪੈਸਾ ਲਾਇਆ — ਇੱਕ ਵਾਰ ਪਾਓ, ਬਾਅਦ ਵਿੱਚ ਨਾ ਬਦਲੋ।','Money invested when business was STARTED. Enter once — do not change later.')+'</div>'+
           '</div>'+
           '<div class="fg">'+
-          '<label style="font-weight:700;color:#2E7D32;font-size:13px">➕ Additional Capital (₹) — बाद में लगाई पूंजी</label>'+
+          '<label style="font-weight:700;color:#2E7D32;font-size:13px">➕ '+exL('बाद में लगाई पूंजी (₹)','ਬਾਅਦ ਵਿੱਚ ਲਾਈ ਪੂੰਜੀ (₹)','Additional Capital (₹)')+'</label>'+
           '<input id="c_a" type="number" value="'+(D.capital.additionalCapital||0)+'" placeholder="e.g. 50000" style="width:100%;padding:10px;border-radius:8px;border:2px solid #2E7D32;font-size:16px;font-weight:700;box-sizing:border-box">'+
-          '<div style="font-size:11px;color:#546E7A;margin-top:3px;margin-bottom:4px">Extra money added to business AFTER it started. Add new amount here (app adds to running total).<br>'+
-          '<span style="color:#E65100">व्यवसाय शुरू होने के बाद जो नई पूंजी डाली — यहाँ नई राशि डालें (app जोड़ता जाएगा)।</span></div>'+
+          '<div style="font-size:11px;color:#546E7A;margin-top:3px;margin-bottom:4px">'+exL('व्यवसाय शुरू होने के बाद जो नई पूंजी डाली — यहाँ नई राशि डालें (कुल अपने आप जुड़ता जाएगा)।','ਕਾਰੋਬਾਰ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਬਾਅਦ ਜੋ ਨਵੀਂ ਪੂੰਜੀ ਪਾਈ — ਇੱਥੇ ਨਵੀਂ ਰਕਮ ਪਾਓ (ਕੁੱਲ ਆਪਣੇ ਆਪ ਜੁੜਦਾ ਜਾਵੇਗਾ)।','Extra money added to business AFTER it started. Add new amount here (app adds to running total).')+'</div>'+
           '</div>'
         )
       )+
@@ -7560,9 +7601,8 @@ function pgInv(){
   var hasImported = D.inventory.some(function(r){return (r.importedStock||0)>0;});
   var h='<div class="sg">'+sc('Items',D.inventory.length,'#1565C0','')+sc('Stock Value',fc(tv),'#2E7D32','')+'</div>';
   h+='<div style="background:#E8F5E9;border-left:4px solid #2E7D32;border-radius:8px;padding:10px;margin-bottom:8px">'+
-    '<b style="font-size:12px;color:#2E7D32">ℹ️ Inventory is OPTIONAL for new business</b><br>'+
-    '<span style="font-size:11px;color:#37474F">You can directly go to <b>Purchase</b> and use "+ New Item" to add items while purchasing. Stock updates automatically.<br>'+
-    'नई business में Inventory पहले add करना जरूरी नहीं। Purchase में "+ New Item" से item add करें — stock automatic update होगा।</span>'+
+    '<b style="font-size:12px;color:#2E7D32">ℹ️ '+exL('नए कारोबार के लिए स्टॉक सूची वैकल्पिक है','ਨਵੇਂ ਕਾਰੋਬਾਰ ਲਈ ਸਟਾਕ ਸੂਚੀ ਵਿਕਲਪਕ ਹੈ','Inventory is OPTIONAL for new business')+'</b><br>'+
+    '<span style="font-size:11px;color:#37474F">'+exL('नई इकाई में पहले स्टॉक सूची भरना ज़रूरी नहीं। खरीद में "+ नया आइटम" से वस्तु जोड़ें — स्टॉक अपने आप बढ़ेगा।','ਨਵੀਂ ਇਕਾਈ ਵਿੱਚ ਪਹਿਲਾਂ ਸਟਾਕ ਸੂਚੀ ਭਰਨੀ ਜ਼ਰੂਰੀ ਨਹੀਂ। ਖਰੀਦ ਵਿੱਚ "+ ਨਵੀਂ ਵਸਤੂ" ਨਾਲ ਵਸਤੂ ਜੋੜੋ — ਸਟਾਕ ਆਪਣੇ ਆਪ ਵਧੇਗਾ।','You can directly go to Purchase and use "+ New Item" to add items while purchasing. Stock updates automatically.')+'</span>'+
   '</div>';
   h+=card('Add Item',
       g2(inp('Item Name','iv_n','text',''),sl('Unit','iv_u',['Kg','Quintal','Gram','Ton','Litre','No.','Metre','Box','Dozen','Piece','Packet','Bag'],'No.'))+
@@ -23973,7 +24013,7 @@ function showWizStep(step){
   var overlay = document.createElement('div');
   overlay.id = 'wiz-overlay';
   overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;z-index:99999;overflow-y:auto;-webkit-overflow-scrolling:touch';
-  overlay.innerHTML = '<div style="background:#FFF8E1;border-bottom:3px solid #FFA000;padding:8px 16px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:1"><span style="font-size:20px">📋</span><div><div style="font-size:12px;font-weight:800;color:#E65100">FIRST-TIME SETUP GUIDE / पहली बार सेटअप</div><div style="font-size:10px;color:#5D4037">Filling this helps the app work better. You can also fill/edit later in Profile & Capital menus.</div><div style="font-size:10px;color:#5D4037">यह भरने से app बेहतर काम करता है। बाद में Profile & Capital menu में भी कर सकते हैं।</div></div></div>' + wizStepHtml(step);
+  overlay.innerHTML = ('<div style="background:#FFF8E1;border-bottom:3px solid #FFA000;padding:8px 16px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:1"><span style="font-size:20px">📋</span><div><div style="font-size:12px;font-weight:800;color:#E65100">'+LX('पहली बार सेटअप','FIRST-TIME SETUP GUIDE')+'</div><div style="font-size:10px;color:#5D4037">Filling this helps the app work better. You can also fill/edit later in Profile & Capital menus.</div><div style="font-size:10px;color:#5D4037">यह भरने से app बेहतर काम करता है। बाद में Profile & Capital menu में भी कर सकते हैं।</div></div></div>') + wizStepHtml(step);
   document.body.appendChild(overlay);
   _wiz.step = step;
 }
@@ -24033,12 +24073,12 @@ function wizStepHtml(step){
     '<div style="font-size:12px;color:#546E7A;margin-bottom:14px">Step 1 of 4 — Business Profile</div>' +
 
     '<div style="margin-bottom:12px">' +
-      '<label style="display:block;font-size:12px;font-weight:700;color:#1565C0;margin-bottom:4px">🏢 व्यवसाय का नाम / Business Name *</label>' +
+      ('<label style="display:block;font-size:12px;font-weight:700;color:#1565C0;margin-bottom:4px">🏢 '+LX('व्यवसाय का नाम','Business Name *')+'</label>') +
       '<input id="wiz_bname" type="text" value="' + (_wiz.data.name||'') + '" placeholder="जैसे: Sharma Kirana Store" style="width:100%;padding:12px;border:2px solid #1565C0;border-radius:10px;font-size:15px;box-sizing:border-box" oninput="_wiz.data.name=this.value">' +
     '</div>' +
 
     '<div style="margin-bottom:12px">' +
-      '<label style="display:block;font-size:12px;font-weight:700;color:#1565C0;margin-bottom:4px">👤 मालिक का नाम / Owner Name *</label>' +
+      ('<label style="display:block;font-size:12px;font-weight:700;color:#1565C0;margin-bottom:4px">👤 '+LX('मालिक का नाम','Owner Name *')+'</label>') +
       '<input id="wiz_owner" type="text" value="' + (_wiz.data.owner||'') + '" placeholder="जैसे: Ramesh Kumar" style="width:100%;padding:12px;border:2px solid #1565C0;border-radius:10px;font-size:15px;box-sizing:border-box" oninput="_wiz.data.owner=this.value">' +
     '</div>' +
 
@@ -24048,14 +24088,14 @@ function wizStepHtml(step){
     '</div>' +
 
     '<div style="margin-bottom:12px">' +
-      '<label style="display:block;font-size:12px;font-weight:700;color:#1565C0;margin-bottom:6px">🏛️ संस्था का प्रकार / Constitution *</label>' +
+      ('<label style="display:block;font-size:12px;font-weight:700;color:#1565C0;margin-bottom:6px">🏛️ '+LX('संस्था का प्रकार','Constitution *')+'</label>') +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
       [['Individual','👤 Sole Proprietorship<br><span style="font-size:10px;color:#546E7A">एकल मालिक</span>'],
        ['Partnership','🤝 Partnership<br><span style="font-size:10px;color:#546E7A">साझेदारी</span>'],
        ['Private Limited','🏢 Pvt Ltd Company<br><span style="font-size:10px;color:#546E7A">प्राइवेट लिमिटेड</span>'],
        ['LLP','⚖️ LLP<br><span style="font-size:10px;color:#546E7A">Limited Liability</span>'],
        ['HUF','👨‍👩‍👧 HUF<br><span style="font-size:10px;color:#546E7A">हिंदू अविभाजित</span>'],
-       ['Trust / NGO','🕌 Trust/NGO<br><span style="font-size:10px;color:#546E7A">ट्रस्ट / NGO</span>'],
+       ['Trust / NGO',('🕌 Trust/NGO<br><span style="font-size:10px;color:#546E7A">'+LX('ट्रस्ट','NGO')+'</span>')],
       ].map(function(c){
         var sel = _wiz.data.constitution===c[0];
         return '<div onclick="wizSetConstitution(\'' + c[0] + '\')" style="border:2px solid ' + (sel?'#1565C0':'#E0E0E0') + ';border-radius:10px;padding:10px;cursor:pointer;background:' + (sel?'#E3F2FD':'#fff') + ';text-align:center;font-size:12px;font-weight:' + (sel?'700':'400') + ';color:' + (sel?'#1565C0':'#37474F') + '">' + c[1] + '</div>';
@@ -24088,12 +24128,12 @@ function wizStepHtml(step){
     '<div style="background:#E8F5E9;border-radius:8px;padding:10px;margin-bottom:14px;font-size:12px;color:#2E7D32">✅ <b>ध्यान दें:</b> यह वह राशि है जो आपने व्यवसाय शुरू करने के लिए लगाई है (Cash + Bank + Stock मिलाकर)।</div>' +
 
     '<div style="margin-bottom:12px">' +
-      '<label style="display:block;font-size:12px;font-weight:700;color:#1565C0;margin-bottom:4px">💵 शुरुआती पूंजी (₹) / Initial Capital *</label>' +
+      ('<label style="display:block;font-size:12px;font-weight:700;color:#1565C0;margin-bottom:4px">💵 '+LX('शुरुआती पूंजी (₹)','Initial Capital *')+'</label>') +
       '<input id="wiz_capital" type="number" value="' + (_wiz.data.capital||'') + '" placeholder="जैसे: 100000" style="width:100%;padding:12px;border:2px solid #1565C0;border-radius:10px;font-size:18px;font-weight:700;box-sizing:border-box" oninput="_wiz.data.capital=+this.value">' +
     '</div>' +
 
     '<div style="margin-bottom:12px">' +
-      '<label style="display:block;font-size:12px;font-weight:700;color:#1565C0;margin-bottom:6px">💰 यह पूंजी कहाँ है? / Where is this capital?</label>' +
+      ('<label style="display:block;font-size:12px;font-weight:700;color:#1565C0;margin-bottom:6px">💰 '+LX('यह पूंजी कहाँ है?','Where is this capital?')+'</label>') +
       '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">' +
       [['cash','💵 Cash में','पूरी नकद में'],
        ['bank','🏦 Bank में','पूरी बैंक में'],
@@ -24129,7 +24169,7 @@ function wizStepHtml(step){
     '<div style="background:#E3F2FD;border-radius:8px;padding:10px;margin-bottom:14px;font-size:12px;color:#1565C0">ℹ️ आपके Bank का नाम और Account Number डालें। यह Payment Reminders और Cash Book में use होगा।</div>' +
 
     '<div style="margin-bottom:12px">' +
-      '<label style="display:block;font-size:12px;font-weight:700;color:#1565C0;margin-bottom:4px">🏦 Bank का नाम / Bank Name *</label>' +
+      ('<label style="display:block;font-size:12px;font-weight:700;color:#1565C0;margin-bottom:4px">🏦 '+LX('Bank का नाम','Bank Name *')+'</label>') +
       '<select id="wiz_bankname" style="width:100%;padding:12px;border:2px solid #1565C0;border-radius:10px;font-size:14px;box-sizing:border-box" onchange="_wiz.data.bankName=this.value">' +
       ['State Bank of India','Punjab National Bank','Bank of Baroda','Canara Bank','Bank of India','Union Bank of India','Central Bank of India','HDFC Bank','ICICI Bank','Axis Bank','Kotak Mahindra Bank','IndusInd Bank','UCO Bank','Indian Bank','Bank of Maharashtra','Other Bank'].map(function(b){
         return '<option value="' + b + '" ' + (_wiz.data.bankName===b?'selected':'') + '>' + b + '</option>';
@@ -24138,7 +24178,7 @@ function wizStepHtml(step){
     '</div>' +
 
     '<div style="margin-bottom:10px">' +
-      '<label style="display:block;font-size:11px;font-weight:700;color:#546E7A;margin-bottom:4px">✏️ Or type bank name manually / या खुद नाम टाइप करें:</label>' +
+      ('<label style="display:block;font-size:11px;font-weight:700;color:#546E7A;margin-bottom:4px">✏️ '+LX('या खुद नाम टाइप करें:','Or type bank name manually')+'</label>') +
       '<input id="wiz_bankname_custom" type="text" placeholder="e.g. Grameen Bank, NKGSB Bank..." style="width:100%;padding:10px;border:1px solid #BBDEFB;border-radius:8px;font-size:13px;box-sizing:border-box" oninput="_wiz.data.bankName=this.value||document.getElementById(\'wiz_bankname\').value">' +
     '</div>' +
 
@@ -24188,7 +24228,7 @@ function wizStepHtml(step){
     '</div>' +
 
     '<div style="background:#E3F2FD;border-radius:12px;padding:14px;margin-bottom:16px">' +
-      '<div style="font-weight:700;font-size:14px;color:#1565C0;margin-bottom:10px">📋 अगले Steps / What to do next:</div>' +
+      ('<div style="font-weight:700;font-size:14px;color:#1565C0;margin-bottom:10px">📋 '+LX('अगले Steps','What to do next:')+'</div>') +
       (isNew ?
         '<div style="font-size:13px;color:#37474F;line-height:2">' +
           '<b style="color:#1565C0">Step 1:</b> Inventory → अपने items/माल डालें <span style="font-size:10px;color:#E65100">(Rice, Oil जैसे items — नाम, unit, category)</span><br>' +
@@ -24735,7 +24775,7 @@ function tutorialPromoCard(){
   var hidden=false; try{ hidden=localStorage.getItem('mek_tut_hide')==='1'; }catch(e){}
   if(hidden) return '';
   var b='style="border:none;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:700;color:#fff;background:#1565C0;cursor:pointer;margin:3px 4px 0 0"';
-  return '<div class="al ali" style="margin-bottom:10px"><div class="alt">🎬 New here? Watch the step-by-step video — नए हैं? स्टेप-बाय-स्टेप वीडियो देखें — ਨਵੇਂ ਹੋ? ਵੀਡੀਓ ਵੇਖੋ</div>'+
+  return '<div class="al ali" style="margin-bottom:10px"><div class="alt">🎬 '+exL('नए हैं? स्टेप-बाय-स्टेप वीडियो देखें','ਨਵੇਂ ਹੋ? ਕਦਮ-ਦਰ-ਕਦਮ ਵੀਡੀਓ ਵੇਖੋ','New here? Watch the step-by-step video')+'</div>'+
     '<p style="margin:4px 0 6px">How to start from zero and enter your data: profile, capital, loans, stock, purchase, sales, expenses, bills and daily backup.</p>'+
     '<button '+b+' onclick="showTutorialVideo(\'en\')">▶ English</button>'+
     '<button '+b+' onclick="showTutorialVideo(\'hi\')">▶ हिन्दी</button>'+
