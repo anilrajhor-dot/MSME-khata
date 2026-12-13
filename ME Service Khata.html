@@ -4647,6 +4647,12 @@ function analyseStockTurnover(){
 
 function smartAIAnswer(question){
   var q=question.toLowerCase();
+  if(/(initial|additional|opening|shuruati|shuruaati|pehli|baad ki|extra|aur|more|naya|new|add).{0,25}(capital|poonji|punji|pooji)|(capital|poonji|punji|pooji).{0,25}(initial|additional|refus|reject|not allow|only once|ek baar|dubara|again|second|change|edit|badal|add)|capital.{0,20}(entry|kaise|how)|(पूंजी|पूँजी|ਪੂੰਜੀ)/.test(q)){
+    return '<b>'+exL('🔒 शुरुआती और बाद की पूंजी','🔒 ਸ਼ੁਰੂਆਤੀ ਅਤੇ ਬਾਅਦ ਦੀ ਪੂੰਜੀ','🔒 Initial vs Additional Capital')+'</b><br>'+exL(
+      '• <b>Initial Capital सिर्फ़ एक बार</b> — proprietor के लिए एक बार, partnership/company में हर partner के लिए एक बार।<br>• उसके बाद Initial Capital में और जोड़ना या बदलना मना है; ऐप संदेश दिखाता है।<br>• बाद में लगाया हुआ पैसा <b>Additional Capital</b> में डालें (Capital/Loans → Capital; partners के लिए Capital type = Additional)।<br>• Additional Capital तभी चलेगी जब Initial Capital दर्ज हो चुकी हो।',
+      '• <b>ਸ਼ੁਰੂਆਤੀ ਪੂੰਜੀ ਸਿਰਫ਼ ਇੱਕ ਵਾਰ</b> — ਮਾਲਕ ਲਈ ਇੱਕ ਵਾਰ, ਭਾਈਵਾਲੀ/ਕੰਪਨੀ ਵਿੱਚ ਹਰ ਭਾਈਵਾਲ ਲਈ ਇੱਕ ਵਾਰ।<br>• ਉਸ ਤੋਂ ਬਾਅਦ Initial Capital ਵਿੱਚ ਹੋਰ ਜੋੜਨਾ ਜਾਂ ਬਦਲਣਾ ਮਨ੍ਹਾ ਹੈ; ਐਪ ਸੁਨੇਹਾ ਦਿਖਾਉਂਦੀ ਹੈ।<br>• ਬਾਅਦ ਵਿੱਚ ਲਾਇਆ ਪੈਸਾ <b>Additional Capital</b> ਵਿੱਚ ਪਾਓ (Capital/Loans → Capital; ਭਾਈਵਾਲਾਂ ਲਈ Capital type = Additional)।<br>• Additional Capital ਤਾਂ ਹੀ ਚੱਲੇਗੀ ਜਦੋਂ Initial Capital ਦਰਜ ਹੋ ਚੁੱਕੀ ਹੋਵੇ।',
+      '• <b>Initial Capital can be entered only once</b> — once for a proprietor, once per partner in a partnership/company.<br>• After that the app refuses any more entry or change in Initial Capital and shows a message.<br>• Money put in later goes in <b>Additional Capital</b> (Capital/Loans → Capital; for partners choose Capital type = Additional).<br>• Additional Capital works only after Initial Capital is recorded.');
+  }
   if(/bank file|bank ready|bank-ready|loan file|loan proposal|scheme finder|eligib|standup|stand-up|svanidhi|vishwakarma|pmegp|mudra|cgtmse|yojana|yojna|loan kaise|karz|kitna loan/.test(q)){
     return '<b>🎯 Yojana khojak aur bank-ready file</b><br>1) Dashboard par <b>Yojanaein / Schemes</b> dabayein.<br>2) Loan ka maksad, rakam, mahine, byaj, shreni (mahila/SC-ST), gaon ya shahar, naya ya chalu kaam bharein.<br>3) <b>Find my schemes</b> dabayein — har yojana par ✅ fit, 🟡 shayad, ⛔ nahin, aur wajah milti hai (Mudra, PMEGP, Stand-Up India, SVANidhi, Vishwakarma, DAY-NRLM SHG, CGTMSE, bank CC/term loan).<br>4) Niche bank ki sharton ki jaanch hoti hai: profile/PAN/Udyam, hisaab balanced, 3 mahine ki entries, ghata nahin, DSCR 1.25+. Jab <b>sabhi zaroori jaanch ✅</b> ho tabhi <b>bank-ready file</b> banti hai (print/PDF, .html, .csv). Warna lal baatein ठीक karne ki list aur <b>Fix now</b> button milte hain.<br><i>Niyam yaad se hain — bank ya portal se pakka karein.</i>';
   }
@@ -6706,10 +6712,14 @@ function pgCap(){
                  (pt.share?' ('+pt.share+'%)':'')+'</option>';
         }).join('');
       inlineCapDropdown = '<div class="fg"><label>Introduced By (this partner\'s share auto-updates above)</label>'+
-        '<select id="c_partner" style="width:100%;padding:9px;border-radius:8px;border:2px solid #CE93D8;font-size:13px;box-sizing:border-box;background:#F3E5F5">'+
+        '<select id="c_partner" onchange="capPartnerChanged()" style="width:100%;padding:9px;border-radius:8px;border:2px solid #CE93D8;font-size:13px;box-sizing:border-box;background:#F3E5F5">'+
         capPOpts+'</select>'+
         '<div style="font-size:10px;color:#6A1B9A;margin-top:4px">📌 Select the partner here, then enter the amount being added below, then tap Save Capital.</div>'+
-        '</div>';
+        '</div>'+
+        '<div class="fg"><label>'+exL('पूंजी का प्रकार','ਪੂੰਜੀ ਦੀ ਕਿਸਮ','Capital type')+'</label>'+
+        '<select id="c_kind" style="width:100%;padding:9px;border-radius:8px;border:2px solid #CE93D8;font-size:13px;box-sizing:border-box;background:#F3E5F5">'+
+        '<option value="initial">'+exL('शुरुआती पूंजी (हर पार्टनर के लिए सिर्फ़ एक बार)','ਸ਼ੁਰੂਆਤੀ ਪੂੰਜੀ (ਹਰ ਭਾਈਵਾਲ ਲਈ ਸਿਰਫ਼ ਇੱਕ ਵਾਰ)','Initial Capital (only once per partner)')+'</option>'+
+        '<option value="additional">'+exL('बाद में लगाई पूंजी (Additional)','ਬਾਅਦ ਵਿੱਚ ਲਾਈ ਪੂੰਜੀ (Additional)','Additional Capital (after the first entry)')+'</option></select></div>';
     }
     h+=card('Capital',partnerCapHTML+
       inlineCapDropdown+
@@ -6718,7 +6728,7 @@ function pgCap(){
          '<div style="font-size:11px;color:#2E7D32;margin-bottom:8px">✅ This is the NEW amount being introduced right now (not the running total). Current business total so far: <b>'+fc((D.capital.initialCapital||0)+(D.capital.additionalCapital||0))+'</b></div>')
         : ('<div class="fg">'+
           '<label style="font-weight:700;color:#1565C0;font-size:13px">💰 '+exL('शुरुआती पूंजी (₹)','ਸ਼ੁਰੂਆਤੀ ਪੂੰਜੀ (₹)','Initial Capital (₹)')+'</label>'+
-          '<input id="c_i" type="number" value="'+(D.capital.initialCapital||0)+'" placeholder="e.g. 100000" style="width:100%;padding:10px;border-radius:8px;border:2px solid #1565C0;font-size:16px;font-weight:700;box-sizing:border-box">'+
+          '<input id="c_i" type="number" value="'+(D.capital.initialCapital||0)+'" '+((+D.capital.initialCapital||0)>0?'readonly onclick="capInitLockMsg()" title="Locked" ':'')+'placeholder="e.g. 100000" style="width:100%;padding:10px;border-radius:8px;border:2px solid #1565C0;font-size:16px;font-weight:700;box-sizing:border-box">'+
           '<div style="font-size:11px;color:#546E7A;margin-top:3px;margin-bottom:10px">'+exL('व्यवसाय शुरू करते समय जो पैसा लगाया — एक बार डालें, बाद में नहीं बदलें।','ਕਾਰੋਬਾਰ ਸ਼ੁਰੂ ਕਰਦੇ ਸਮੇਂ ਜੋ ਪੈਸਾ ਲਾਇਆ — ਇੱਕ ਵਾਰ ਪਾਓ, ਬਾਅਦ ਵਿੱਚ ਨਾ ਬਦਲੋ।','Money invested when business was STARTED. Enter once — do not change later.')+'</div>'+
           '</div>'+
           '<div class="fg">'+
@@ -7140,6 +7150,9 @@ function deleteDrawing(id){
   });
 }
 
+function capInitLockMsg(){ try{ toast('🔒 '+exL('शुरुआती पूंजी पहले ही दर्ज हो चुकी है — इसमें और जोड़ या बदलाव नहीं हो सकता। अब नई पूंजी "बाद में लगाई पूंजी (Additional Capital)" में डालें।','ਸ਼ੁਰੂਆਤੀ ਪੂੰਜੀ ਪਹਿਲਾਂ ਹੀ ਦਰਜ ਹੋ ਚੁੱਕੀ ਹੈ — ਇਸ ਵਿੱਚ ਹੋਰ ਜੋੜ ਜਾਂ ਬਦਲਾਅ ਨਹੀਂ ਹੋ ਸਕਦਾ। ਹੁਣ ਨਵੀਂ ਪੂੰਜੀ "ਬਾਅਦ ਵਿੱਚ ਲਾਈ ਪੂੰਜੀ (Additional Capital)" ਵਿੱਚ ਪਾਓ।','Initial Capital is already recorded and cannot be added to or changed. Now add any new capital in "Additional Capital".'),'e'); }catch(e){} }
+function capPartnerHasInit(pid){ var c=D.capital||{}; return !!((c.partnerInit&&c.partnerInit[pid]) || ((c.partnerCapital&&c.partnerCapital[pid])||0)>0); }
+function capPartnerChanged(){ try{ var p=gv('c_partner'), k=document.getElementById('c_kind'); if(k&&p) k.value=capPartnerHasInit(p)?'additional':'initial'; }catch(e){} }
 function saveCap(){
   if(!requireTBPosted()) return;
   var partners = D.profile.partners||[];
@@ -7155,6 +7168,11 @@ function saveCap(){
     delta = gvn('c_new');
     if(delta===0){ toast('Enter the amount to add','e'); return; }
     if(!capPartnerId){ toast('Please select which partner/director/member is introducing this capital','e'); return; }
+    var capKind = gv('c_kind')||'initial';
+    var capHasInit = capPartnerHasInit(capPartnerId);
+    if(delta>0 && capKind==='initial' && capHasInit){ capInitLockMsg(); return; }
+    if(delta>0 && capKind==='additional' && !capHasInit){ toast(exL('पहले इस पार्टनर की शुरुआती पूंजी दर्ज करें, फिर बाद की पूंजी जोड़ें।','ਪਹਿਲਾਂ ਇਸ ਭਾਈਵਾਲ ਦੀ ਸ਼ੁਰੂਆਤੀ ਪੂੰਜੀ ਦਰਜ ਕਰੋ, ਫਿਰ ਬਾਅਦ ਦੀ ਪੂੰਜੀ ਜੋੜੋ।','First record this partner\'s Initial Capital, then add Additional Capital.'),'e'); return; }
+    if(delta<0) capKind='additional';
     if(capPartnerId){
       var cpp=(D.profile.partners||[]).find(function(p){return p.id===capPartnerId;});
       if(cpp) capPartnerName=cpp.name;
@@ -7166,14 +7184,15 @@ function saveCap(){
     } else if(delta<0 && mode!=='none'){
       postCB(mode,'payment',-delta,capPartnerName||'Owner','Capital Reduced'+(capPartnerName?' by '+capPartnerName:''),td());
     }
-    D.capital.initialCapital = (D.capital.initialCapital||0) + (delta>0?delta:0);
-    if(delta<0) D.capital.additionalCapital = (D.capital.additionalCapital||0) + delta;
+    if(capKind==='additional'){ D.capital.additionalCapital = (D.capital.additionalCapital||0) + delta; }
+    else { D.capital.initialCapital = (D.capital.initialCapital||0) + (delta>0?delta:0); if(delta>0){ if(!D.capital.partnerInit) D.capital.partnerInit={}; D.capital.partnerInit[capPartnerId]=true; } }
   } else {
     // Original flow for Individual/Sole Proprietorship - unchanged
     var oldInit = D.capital.initialCapital||0;
     var oldAdd = D.capital.additionalCapital||0;
     var newInit = gvn('c_i');
     var newAdd = gvn('c_a');
+    if(oldInit>0 && Math.abs(newInit-oldInit)>0.004){ capInitLockMsg(); renderPage(); return; }
     var deltaInit = newInit - oldInit;
     var deltaAdd = newAdd - oldAdd;
     delta = deltaInit + deltaAdd;
@@ -15991,11 +16010,11 @@ function pgHelp(){
     bi('1. Getting Started — Profile & Setup', '1. शुरुआत करें — प्रोफाइल और सेटअप'),
     bi(
       '<p><b>Step 1:</b> Go to <b>Profile</b> and fill in Business Name, Owner Name, Mobile Number, Address, Business Type, and Constitution (Individual / Partnership / SHG).</p>' +
-      '<p><b>Step 2:</b> Go to <b>Capital / Loans → Capital</b> and enter your Initial Capital — the money you put into the business.</p>' +
+      '<p><b>Step 2:</b> Go to <b>Capital / Loans → Capital</b> and enter your Initial Capital — the money you put into the business. (Initial Capital is allowed only once; later money goes in Additional Capital.)</p>' +
       '<p><b>New Business:</b> No Trial Balance needed. Just enter capital and start recording transactions.</p>' +
       '<p><b>Existing Business:</b> Go to <b>Data → Opening Trial Balance</b> and enter all opening balances (cash, bank, stock, debtors, loans, creditors, capital) as on your start date. Once it tallies, tap <b>Post to Books</b>.</p>',
       '<p><b>चरण 1:</b> <b>Profile</b> में जाएं और Business Name, Owner Name, Mobile, Address, Business Type और Constitution भरें।</p>' +
-      '<p><b>चरण 2:</b> <b>Capital / Loans → Capital</b> में जाकर अपनी Initial Capital (शुरुआती पूंजी) डालें।</p>' +
+      '<p><b>चरण 2:</b> <b>Capital / Loans → Capital</b> में जाकर अपनी Initial Capital (शुरुआती पूंजी) डालें। (यह सिर्फ़ एक बार; बाद का पैसा Additional Capital में।)</p>' +
       '<p><b>नया व्यवसाय:</b> Trial Balance की ज़रूरत नहीं। सीधे लेन-देन दर्ज करना शुरू करें।</p>' +
       '<p><b>पुराना व्यवसाय:</b> <b>Data → Opening Trial Balance</b> में जाएं और शुरुआत की तारीख के सभी बैलेंस (नकद, बैंक, स्टॉक, देनदार, कर्ज, लेनदार, पूंजी) दर्ज करें। जब Tally दिखे तब <b>Post to Books</b> दबाएं।</p>'
     ), true
@@ -16174,6 +16193,7 @@ function pgHelp(){
     bi('10. Partners/Directors, Capital, Editing Entries & Annual Tax Updates', '10. Partners/Directors, Capital, Entries Edit करना और सालाना Tax Update'),
     bi(
       '<p><b>Partnership / Company / SHG Setup:</b> Go to Profile → Constitution → select Partnership, Private Limited Company, SHG, etc. A purple "Partners / Directors / Members" box appears — tap + Add Partner, enter Name, Role, Share %, PAN, DIN/Aadhar, then tap Save Profile. The labels change automatically (Partners for Partnership/LLP, Directors for Companies, Office Bearers for SHG/JLG).</p>' +
+      '<p><b>🔒 Initial vs Additional Capital (important rule):</b> Initial Capital can be entered only ONCE — for a proprietor one time, for a partnership/company once for each partner. After that the app refuses any more entry or change in Initial Capital and shows a message. Any later money you put in must be recorded as <b>Additional Capital</b> (proprietor: Additional Capital box; partners: choose Capital type = Additional). Additional Capital can be entered only after Initial Capital is recorded.</p>' +
       '<p><b>Adding Capital per Partner:</b> Go to Capital/Loans → Capital. Select the partner\'s name from "Introduced By", then type the amount in "Amount to ADD now (₹)" — this is always the NEW amount being introduced right now, never the running total. Tap Save Capital. The purple summary box updates automatically and shows each partner\'s running total — do not edit those numbers directly.</p>' +
       '<p><b>Drawings by a Specific Partner:</b> Go to Capital/Loans → Drawings. Select the partner under "Withdrawn By" before entering the amount, so withdrawals are tracked per person.</p>' +
       '<p><b>Profit Sharing on Balance Sheet:</b> If partners have a Share % set in Profile, the Balance Sheet automatically splits Net Profit/Loss between them in proportion to their share.</p>' +
@@ -16182,6 +16202,7 @@ function pgHelp(){
       '<p><b>Uploading Data for an Existing Business (Excel):</b> Go to the <b>Data Template</b> menu (in the top scrollable menu bar, near Help) to download the template directly — choose either the .xlsx version (5 separate sheets, recommended) or the .csv version (single file, works on any device). Or, go to Data → Opening Trial Balance, where the same .xlsx template can also be downloaded. Either way, you get a ready-made file with 5 sections: Trial Balance, Inventory, Fixed Assets, Loans, and Partners. Fill in only the sheets you need — add or delete rows freely, exactly like any spreadsheet, to match however many items, debtors, creditors, assets, loans or partners you actually have. Each sheet has its own instructions at the bottom explaining the columns and warning you not to repeat the same item in two different sheets (which would double-count it). Once filled, save the file and upload it using the file picker below the template button. The app will show how many rows it imported from each sheet. After upload, always check Financials → Balance Sheet to confirm Total Assets equals Total Liabilities before continuing — if a Trial Balance "capital" row was left blank or wrong, the sheet will not tally and you can go back to Edit Trial Balance to correct it.</p>' +
       '<p><b>Income Tax Rates Change Every Year:</b> Income Tax slab rates, rebate limits and deduction caps (80C, 80D etc.) are revised almost every year in the Union Budget. This app keeps the current year\'s rates pre-filled for the latest known Assessment Year. If you select a future AY that has not yet been updated, the app automatically uses the most recent available year\'s rates and clearly shows which year\'s rules were applied, so your calculation never breaks — but please verify against the latest Budget announcement for full accuracy, or ask the developer to update the rates for the new year.</p>',
       '<p><b>Partnership / Company / SHG Setup:</b> Profile → Constitution में जाएं → Partnership, Private Limited Company, SHG आदि चुनें। एक purple "Partners / Directors / Members" box दिखेगा — + Add Partner दबाएं, Name, Role, Share %, PAN, DIN/Aadhar भरें, फिर Save Profile दबाएं। Labels अपने आप बदल जाते हैं (Partnership के लिए Partners, Company के लिए Directors, SHG के लिए Office Bearers)।</p>' +
+      '<p><b>🔒 Initial और Additional Capital (ज़रूरी नियम):</b> Initial Capital सिर्फ़ एक बार दर्ज हो सकती है — proprietor के लिए एक बार, partnership/company में हर partner के लिए एक बार। इसके बाद Initial Capital में कोई और एंट्री या बदलाव नहीं होगा, ऐप संदेश दिखाएगा। बाद में जो भी पैसा लगाएं वह <b>Additional Capital</b> में दर्ज करें (proprietor: Additional Capital वाला खाना; partners: Capital type = Additional चुनें)। Additional Capital तभी दर्ज होगी जब Initial Capital दर्ज हो चुकी हो।</p>' +
       '<p><b>हर Partner की Capital जोड़ना:</b> Capital/Loans → Capital में जाएं। "Introduced By" में partner का नाम चुनें, फिर "Amount to ADD now (₹)" में राशि लिखें — यह हमेशा अभी जोड़ी जा रही NEW राशि है, total नहीं। Save Capital दबाएं। Purple summary box अपने आप update हो जाता है और हर partner का running total दिखाता है — इन numbers को सीधे edit न करें।</p>' +
       '<p><b>किसी एक Partner की Drawings:</b> Capital/Loans → Drawings में जाएं। राशि डालने से पहले "Withdrawn By" में partner चुनें, ताकि निकासी हर व्यक्ति के नाम से track हो।</p>' +
       '<p><b>Balance Sheet पर Profit Sharing:</b> अगर Profile में partners का Share % set है, तो Balance Sheet अपने आप Net Profit/Loss को उनके हिस्से के अनुसार बांट देता है।</p>' +
@@ -24192,9 +24213,9 @@ function tutChapters(){
 
   add('capital','💰',['capital','overview'],'Capital/Loans',
     {en:'Initial Capital',hi:'शुरुआती पूंजी',pa:'ਸ਼ੁਰੂਆਤੀ ਪੂੰਜੀ'},
-    {en:'Step two: open Capital or Loans and go to Initial Capital. Enter the money you have put into the business, and choose whether it is kept in cash or in the bank. If you add more money later, use Additional Capital.',
-     hi:'दूसरा कदम: Capital/Loans खोलें और Initial Capital में वह रकम लिखें जो आपने व्यवसाय में लगाई है। चुनें कि यह रकम नकद में है या बैंक में। बाद में और पैसा लगाएं तो Additional Capital में लिखें।',
-     pa:'ਦੂਜਾ ਕਦਮ: Capital/Loans ਖੋਲ੍ਹੋ ਅਤੇ Initial Capital ਵਿੱਚ ਉਹ ਰਕਮ ਲਿਖੋ ਜੋ ਤੁਸੀਂ ਕਾਰੋਬਾਰ ਵਿੱਚ ਲਾਈ ਹੈ। ਚੁਣੋ ਕਿ ਇਹ ਰਕਮ ਨਕਦ ਵਿੱਚ ਹੈ ਜਾਂ ਬੈਂਕ ਵਿੱਚ। ਬਾਅਦ ਵਿੱਚ ਹੋਰ ਪੈਸਾ ਲਾਓ ਤਾਂ Additional Capital ਵਿੱਚ ਲਿਖੋ।'},
+    {en:'Step two: open Capital or Loans and go to Initial Capital. Enter the money you have put into the business, and choose whether it is kept in cash or in the bank. Initial Capital can be entered only once. If you add more money later, use Additional Capital.',
+     hi:'दूसरा कदम: Capital/Loans खोलें और Initial Capital में वह रकम लिखें जो आपने व्यवसाय में लगाई है। चुनें कि यह रकम नकद में है या बैंक में। Initial Capital सिर्फ़ एक बार दर्ज होती है। बाद में और पैसा लगाएं तो Additional Capital में लिखें।',
+     pa:'ਦੂਜਾ ਕਦਮ: Capital/Loans ਖੋਲ੍ਹੋ ਅਤੇ Initial Capital ਵਿੱਚ ਉਹ ਰਕਮ ਲਿਖੋ ਜੋ ਤੁਸੀਂ ਕਾਰੋਬਾਰ ਵਿੱਚ ਲਾਈ ਹੈ। ਚੁਣੋ ਕਿ ਇਹ ਰਕਮ ਨਕਦ ਵਿੱਚ ਹੈ ਜਾਂ ਬੈਂਕ ਵਿੱਚ। Initial Capital ਸਿਰਫ਼ ਇੱਕ ਵਾਰ ਦਰਜ ਹੁੰਦੀ ਹੈ। ਬਾਅਦ ਵਿੱਚ ਹੋਰ ਪੈਸਾ ਲਾਓ ਤਾਂ Additional Capital ਵਿੱਚ ਲਿਖੋ।'},
     [['Initial Capital (₹)','5,00,000'],['Kept in','Bank']],'Save');
 
   add('loans','🏦',['capital','addloan'],'Capital/Loans › Add Loan',
