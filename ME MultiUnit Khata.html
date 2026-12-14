@@ -1480,8 +1480,10 @@ function exLoanReadiness(){
   var col=r.score>=75?'#2E7D32':r.score>=50?'#EF6C00':'#C62828', tag=r.score>=75?(LX('बैंक के लिए तैयार','Bank-ready')):r.score>=50?(LX('थोड़ा सुधार चाहिए','Needs some work')):(LX('अभी तैयार नहीं','Not ready yet'));
   var h='<div style="text-align:center;margin:6px 0 10px"><div style="display:inline-block;width:110px;height:110px;border-radius:55px;border:8px solid '+col+';line-height:94px;font-size:34px;font-weight:800;color:'+col+'">'+r.score+'</div><div style="font-weight:800;color:'+col+';margin-top:4px">'+tag+'</div><div style="font-size:11px;color:#78909C">'+exL('100 में से · सांकेतिक, बैंक की मंज़ूरी नहीं','100 ਵਿੱਚੋਂ · ਸੰਕੇਤਕ, ਬੈਂਕ ਦੀ ਮਨਜ਼ੂਰੀ ਨਹੀਂ','out of 100 · indicative, not a sanction')+'</div></div>';
   r.rows.forEach(function(x){ h+='<div style="padding:7px 0;border-bottom:1px solid #eee"><div style="font-weight:700;font-size:13px">'+(x.ok?'✅':x.mid?'🟡':'⚠️')+' '+x.label+'</div><div style="font-size:12px;color:#455A64;margin-left:22px">'+x.txt+'</div></div>'; });
+  h+=ofBox('ready',undefined,true);
   h+=('<button onclick="exLoanPrint()" style="width:100%;margin-top:12px;border:none;border-radius:10px;padding:12px;background:#1565C0;color:#fff;font-weight:700;font-size:14px;cursor:pointer">🖨 '+LX('Print — बैंक को देने के लिए','PDF')+'</button>');
   exModal('🏦 '+exL('लोन तैयारी','ਲੋਨ ਤਿਆਰੀ','Loan Readiness'), h);
+  try{ var _c=ofCalc(ofDefaultApplied()); if(_c.applied>0&&!_c.ok){ var _k2='r'+Math.round(_c.total)+':'+Math.round(_c.applied); if(window._ofSpokeR!==_k2){ window._ofSpokeR=_k2; ofSpeak(_c); } } }catch(e){}
 }
 function exLoanPrint(){
   var r=exLoanScore(), f=getF(), bs=getBS(), p=D.profile||{};
@@ -2291,6 +2293,14 @@ function lpChecks(a,m,sc){
   C(nu||m.npA>=0,'Business is not running at a loss','कारोबार घाटे में नहीं है','ਕਾਰੋਬਾਰ ਘਾਟੇ ਵਿੱਚ ਨਹੀਂ ਹੈ',['Reduce costs or raise margin; banks avoid loss-making units','खर्च घटाएं या मार्जिन बढ़ाएं; बैंक घाटे वाली इकाई से बचते हैं','ਖਰਚ ਘਟਾਓ ਜਾਂ ਮਾਰਜਿਨ ਵਧਾਓ; ਬੈਂਕ ਘਾਟੇ ਵਾਲੀ ਇਕਾਈ ਤੋਂ ਬਚਦੇ ਹਨ'],'reports');
   if(m.term&&!nu) C(m.dscr>=1.25,'Repayment strength (DSCR) is '+(Math.round(m.dscr*100)/100)+' — banks want 1.25 or more','चुकाने की ताकत (DSCR) '+(Math.round(m.dscr*100)/100)+' है — बैंक 1.25 या ज़्यादा चाहते हैं','ਮੋੜਨ ਦੀ ਤਾਕਤ (DSCR) '+(Math.round(m.dscr*100)/100)+' ਹੈ — ਬੈਂਕ 1.25 ਜਾਂ ਵੱਧ ਚਾਹੁੰਦੇ ਹਨ',['Lower the loan amount or extend the tenure, then check again','कर्ज़ की रकम घटाएं या अवधि बढ़ाएं, फिर दोबारा जाँचें','ਕਰਜ਼ੇ ਦੀ ਰਕਮ ਘਟਾਓ ਜਾਂ ਮਿਆਦ ਵਧਾਓ, ਫਿਰ ਦੁਬਾਰਾ ਜਾਂਚੋ'],'');
   C(m.amt>0,'Loan amount is entered','कर्ज़ की रकम भरी है','ਕਰਜ਼ੇ ਦੀ ਰਕਮ ਭਰੀ ਹੈ',['Enter the loan amount','कर्ज़ की रकम भरें','ਕਰਜ਼ੇ ਦੀ ਰਕਮ ਭਰੋ'],'');
+  try{ window._ofLast=null; var ofPct=(sc&&['mudra','svanidhi','vishwakarma','shg'].indexOf(sc.k)>=0)?0:(sc&&sc.k==='pmegp'?((a.cat==='woman'||a.cat==='scst'||a.cat==='minority')?5:10):OF_MIN_PCT);
+    if(ofPct>0&&m.amt>0){ var oc=ofCalc(m.amt,ofPct); window._ofLast=oc; var orr=Math.round(oc.ratio*10)/10;
+      C(oc.ok,'Own funds are '+orr+'% of the loan applied (minimum '+ofPct+'%) — own capital + profit + interest-free unsecured loans = '+lpM(oc.total),
+        'अपने फंड माँगे गए लोन के '+orr+'% हैं (कम से कम '+ofPct+'%) — अपनी पूंजी + मुनाफ़ा + बिना ब्याज का अनसिक्योर्ड लोन = '+lpM(oc.total),
+        'ਆਪਣੇ ਫੰਡ ਮੰਗੇ ਲੋਨ ਦੇ '+orr+'% ਹਨ (ਘੱਟੋ-ਘੱਟ '+ofPct+'%) — ਆਪਣੀ ਪੂੰਜੀ + ਮੁਨਾਫ਼ਾ + ਬਿਨਾਂ ਵਿਆਜ ਦਾ ਅਣਸਿਕਿਓਰਡ ਲੋਨ = '+lpM(oc.total),
+        ['On present own funds only '+lpM(oc.maxLoan)+' can be given. Add capital of '+lpM(oc.addCap)+' (Capital/Loans → Capital → Additional Capital) to take the full loan.',
+         'मौजूदा अपने फंड पर सिर्फ़ '+lpM(oc.maxLoan)+' तक का लोन मिल सकता है। पूरा लोन लेने के लिए '+lpM(oc.addCap)+' और पूंजी डालें (Capital/Loans → Capital → Additional Capital)।',
+         'ਮੌਜੂਦਾ ਆਪਣੇ ਫੰਡ ਤੇ ਸਿਰਫ਼ '+lpM(oc.maxLoan)+' ਤੱਕ ਦਾ ਲੋਨ ਮਿਲ ਸਕਦਾ ਹੈ। ਪੂਰਾ ਲੋਨ ਲੈਣ ਲਈ '+lpM(oc.addCap)+' ਹੋਰ ਪੂੰਜੀ ਪਾਓ (Capital/Loans → Capital → Additional Capital)।'],'capital'); } }catch(e){}
   if(sc) C(sc.st!=='bad','Scheme "'+sc.name+'" fits your answers','योजना "'+sc.name+'" आपके उत्तरों से मेल खाती है','ਯੋਜਨਾ "'+sc.name+'" ਤੁਹਾਡੇ ਉੱਤਰਾਂ ਨਾਲ ਮੇਲ ਖਾਂਦੀ ਹੈ',['Choose a scheme marked green or yellow','हरे या पीले निशान वाली योजना चुनें','ਹਰੇ ਜਾਂ ਪੀਲੇ ਨਿਸ਼ਾਨ ਵਾਲੀ ਯੋਜਨਾ ਚੁਣੋ'],'');
   var gstReq=m.at.annual>(m.kind==='svc'?2000000:4000000);
   W(!gstReq||!!p.gst,'GST registration present (needed above ₹40 lakh goods / ₹20 lakh services)','GST पंजीकरण है (₹40 लाख माल / ₹20 लाख सेवा से ऊपर ज़रूरी)','GST ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਹੈ (₹40 ਲੱਖ ਮਾਲ / ₹20 ਲੱਖ ਸੇਵਾ ਤੋਂ ਉੱਪਰ ਜ਼ਰੂਰੀ)');
@@ -2343,6 +2353,7 @@ function lpShow(a){
   if(ch.pass&&sc) h+='<button onclick="lpMake()" style="width:100%;margin-top:12px;border:none;border-radius:12px;padding:14px;background:#2E7D32;color:#fff;font-weight:800;font-size:15px;cursor:pointer">🏦 '+lpT('All required checks passed — make the bank-ready file','सभी ज़रूरी जाँच पास — बैंक के लिए तैयार फ़ाइल बनाएं','ਸਾਰੀਆਂ ਲੋੜੀਂਦੀਆਂ ਜਾਂਚਾਂ ਪਾਸ — ਬੈਂਕ ਲਈ ਤਿਆਰ ਫ਼ਾਈਲ ਬਣਾਓ')+'</button>';
   else h+='<div style="margin-top:12px;padding:10px;background:#FFF3E0;border-radius:10px;font-size:12.5px;color:#BF360C">⛔ '+lpT('The bank-ready file is made only after every required check is ✅. Fix the red items above, then come back.','बैंक के लिए तैयार फ़ाइल तभी बनती है जब हर ज़रूरी जाँच ✅ हो। ऊपर लाल बातें ठीक करें, फिर लौटें।','ਬੈਂਕ ਲਈ ਤਿਆਰ ਫ਼ਾਈਲ ਤਦ ਹੀ ਬਣਦੀ ਹੈ ਜਦ ਹਰ ਲੋੜੀਂਦੀ ਜਾਂਚ ✅ ਹੋਵੇ। ਉੱਪਰ ਲਾਲ ਗੱਲਾਂ ਠੀਕ ਕਰੋ, ਫਿਰ ਮੁੜੋ।')+'</div><button onclick="lpGap()" style="width:100%;margin-top:8px;border:none;border-radius:10px;padding:11px;background:#EF6C00;color:#fff;font-weight:700;cursor:pointer">📋 '+lpT('Download the to-do list (gap report)','सुधार सूची (गैप रिपोर्ट) डाउनलोड करें','ਸੁਧਾਰ ਸੂਚੀ (ਗੈਪ ਰਿਪੋਰਟ) ਡਾਊਨਲੋਡ ਕਰੋ')+'</button>';
   exModal('🎯 '+lpT('Schemes and bank check','योजनाएं और बैंक जाँच','ਯੋਜਨਾਵਾਂ ਅਤੇ ਬੈਂਕ ਜਾਂਚ'),h);
+  try{ var _o=window._ofLast; if(_o&&!_o.ok&&_o.applied>0){ var _k=Math.round(_o.total)+':'+Math.round(_o.applied)+':'+_o.pct; if(window._ofSpoke!==_k){ window._ofSpoke=_k; ofSpeak(_o); } } }catch(e){}
 }
 function lpDownload(name,html,mime){ try{ var bl=new Blob([html],{type:mime||'text/html'}), u=URL.createObjectURL(bl), el=document.createElement('a'); el.href=u; el.download=name; document.body.appendChild(el); el.click(); setTimeout(function(){ document.body.removeChild(el); URL.revokeObjectURL(u); },600); }catch(e){ toast('Download failed: '+e.message,'e'); } }
 function lpCss(){ return '<style>body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0;padding:22px;font-size:13px;line-height:1.45}h1{font-size:20px;margin:0 0 2px}h2{font-size:14px;background:#0D47A1;color:#fff;padding:5px 8px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:4px 0}td,th{border:1px solid #999;padding:5px 7px;text-align:left;vertical-align:top}th{background:#E3F2FD}.r{text-align:right}.ok{color:#1B5E20;font-weight:700}.no{color:#B71C1C;font-weight:700}.small{font-size:11px;color:#555}.box{border:1px solid #999;padding:8px;margin:6px 0}@media print{h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}.noprint{display:none}}</style>'; }
@@ -2440,6 +2451,65 @@ window.fgSetLang=function(l){ setMekLang(l); };
   setTimeout(function(){ mekLangApplyChrome(); try{ micChip(); }catch(e){} },300);
   setInterval(function(){ var lb=document.getElementById('lb'); if(lb&&lb.textContent!==mekLangLabel(mekLang())) mekLangApplyChrome(); },1500);
 })();
+
+// ===== EXTRAS 7: Own-funds (promoter margin) test — own funds must be at least 25% of loan limit applied =====
+var OF_MIN_PCT = 25;
+function ofIsQuasi(l){ try{ if(l.quasiEquity) return true; var inf=(typeof INFORMAL_LOAN_TYPES!=='undefined'&&INFORMAL_LOAN_TYPES.indexOf(l.loanType)>=0)&&l.loanType!=='Supplier Credit'; return !!(inf && !(+l.rate>0)); }catch(e){ return false; } }
+function ofDefaultApplied(){
+  D.ownFunds=D.ownFunds||{}; var la=D.loanAssessment||{}, v=(+la.ccLimit||0)+(+la.tlAmount||0);
+  if(+D.ownFunds.applied>0) return +D.ownFunds.applied;
+  if(v>0) return v;
+  var lp=(D.loanPack&&D.loanPack.ans&&+D.loanPack.ans.amount)||0; return lp;
+}
+function ofCalc(applied, minPct){
+  var f=getF(), pct=(+minPct>0)?+minPct:OF_MIN_PCT, cap=(+f.cap||0), prof=Math.max(0,(+f.np||0)), q=0;
+  (D.loans||[]).forEach(function(l){ if(ofIsQuasi(l)) q+=(+l.outstandingBalance||0); });
+  var own=cap+prof, total=own+q, ap=Math.max(0,+applied||0), ratio=ap>0?total/ap*100:0, need=ap*pct/100;
+  return {cap:cap,profit:prof,quasi:q,own:own,total:total,applied:ap,pct:pct,ratio:ratio,need:need,
+    ok:ap>0?total>=need-0.5:true, maxLoan:total*100/pct, addCap:Math.max(0,need-total)};
+}
+function ofFmt(n){ return '₹ '+Math.round(+n||0).toLocaleString('en-IN'); }
+function ofText(c,forSpeech){
+  var r=Math.round(c.ratio*10)/10, m=function(x){ return forSpeech?('rupees '+Math.round(x)):ofFmt(x); }, mh=function(x){ return forSpeech?('रुपये '+Math.round(x)):ofFmt(x); };
+  if(!(c.applied>0)){
+    return exL('आपके अपने फंड '+mh(c.total)+' हैं। '+c.pct+'% मार्जिन पर इनसे '+mh(c.maxLoan)+' तक का लोन मिल सकता है।',
+      'ਤੁਹਾਡੇ ਆਪਣੇ ਫੰਡ '+mh(c.total)+' ਹਨ। '+c.pct+'% ਮਾਰਜਿਨ ਤੇ ਇਨ੍ਹਾਂ ਨਾਲ '+mh(c.maxLoan)+' ਤੱਕ ਦਾ ਲੋਨ ਮਿਲ ਸਕਦਾ ਹੈ।',
+      'Your own funds are '+m(c.total)+'. At a '+c.pct+'% margin, a loan up to '+m(c.maxLoan)+' can be given.');
+  }
+  if(c.ok){
+    return exL('अपने फंड लोन के '+r+'% हैं (कम से कम '+c.pct+'% चाहिए) — ठीक है। मौजूदा फंड पर '+mh(c.maxLoan)+' तक का लोन मिल सकता है।',
+      'ਆਪਣੇ ਫੰਡ ਲੋਨ ਦੇ '+r+'% ਹਨ (ਘੱਟੋ-ਘੱਟ '+c.pct+'% ਚਾਹੀਦੇ ਹਨ) — ਠੀਕ ਹੈ। ਮੌਜੂਦਾ ਫੰਡ ਤੇ '+mh(c.maxLoan)+' ਤੱਕ ਦਾ ਲੋਨ ਮਿਲ ਸਕਦਾ ਹੈ।',
+      'Own funds are '+r+'% of the loan applied (minimum '+c.pct+'%) — OK. On present own funds a loan up to '+m(c.maxLoan)+' can be given.');
+  }
+  return exL('सावधान! अपने फंड सिर्फ़ '+r+'% हैं, जबकि लोन के कम से कम '+c.pct+'% चाहिए। मौजूदा अपने फंड पर सिर्फ़ '+mh(c.maxLoan)+' तक का लोन दिया जा सकता है। माँगा हुआ पूरा लोन लेने के लिए '+mh(c.addCap)+' और पूंजी डालें।',
+    'ਸਾਵਧਾਨ! ਆਪਣੇ ਫੰਡ ਸਿਰਫ਼ '+r+'% ਹਨ, ਜਦਕਿ ਲੋਨ ਦੇ ਘੱਟੋ-ਘੱਟ '+c.pct+'% ਚਾਹੀਦੇ ਹਨ। ਮੌਜੂਦਾ ਆਪਣੇ ਫੰਡ ਤੇ ਸਿਰਫ਼ '+mh(c.maxLoan)+' ਤੱਕ ਦਾ ਲੋਨ ਦਿੱਤਾ ਜਾ ਸਕਦਾ ਹੈ। ਮੰਗਿਆ ਪੂਰਾ ਲੋਨ ਲੈਣ ਲਈ '+mh(c.addCap)+' ਹੋਰ ਪੂੰਜੀ ਪਾਓ।',
+    'Warning! Own funds are only '+r+'% of the loan applied; at least '+c.pct+'% is needed. On present own funds a loan of only '+m(c.maxLoan)+' can be given. To get the full loan applied, add capital of '+m(c.addCap)+'.');
+}
+function ofSpeak(c){ try{ if(typeof c==='number'||!c) c=ofCalc(ofDefaultApplied()); if('speechSynthesis' in window) fgSpeak(ofText(c,true)); }catch(e){} }
+function ofSpeakBtn(){ var e=document.getElementById('of_applied'), v=e?(+e.value||0):0; ofSpeak(ofCalc(v||window._ofCtx||ofDefaultApplied())); }
+function ofSetApplied(){ var e=document.getElementById('of_applied'); if(!e) return; D.ownFunds=D.ownFunds||{}; D.ownFunds.applied=Math.max(0,+e.value||0); sv(); var _m=document.getElementById('ex_modal'); if(_m&&_m.contains(e)&&typeof exLoanReadiness==='function'){ exLoanReadiness(); } else renderPage(); try{ var c=ofCalc(D.ownFunds.applied); if(!c.ok) ofSpeak(c); }catch(x){} }
+function ofBox(where, appliedOverride, editable){
+  var ap=(appliedOverride!==undefined&&appliedOverride!==null)?appliedOverride:ofDefaultApplied(); window._ofCtx=ap; var c=ofCalc(ap), bad=(c.applied>0&&!c.ok), col=bad?'#C62828':(c.applied>0?'#2E7D32':'#546E7A'), bg=bad?'#FFEBEE':(c.applied>0?'#E8F5E9':'#ECEFF1');
+  var pctTxt=c.applied>0?(Math.round(c.ratio*10)/10)+'%':'—';
+  var h='<div id="of_box" data-of="'+(bad?'bad':'ok')+'" style="border:2px solid '+col+';background:'+bg+';border-radius:12px;padding:10px;margin:8px 0">'+
+   '<div style="font-weight:800;color:'+col+';font-size:13px">'+(bad?'⚠️ ':'🏦 ')+exL('अपने फंड की जाँच (लोन का कम से कम '+c.pct+'%)','ਆਪਣੇ ਫੰਡ ਦੀ ਜਾਂਚ (ਲੋਨ ਦਾ ਘੱਟੋ-ਘੱਟ '+c.pct+'%)','Own-funds check (at least '+c.pct+'% of loan applied)')+'</div>'+
+   '<div style="display:flex;align-items:center;gap:10px;margin:6px 0"><div style="font-size:30px;font-weight:900;color:'+col+'">'+pctTxt+'</div><div style="font-size:11.5px;color:#37474F;flex:1">'+
+   exL('अपने फंड','ਆਪਣੇ ਫੰਡ','Own funds')+' <b>'+ofFmt(c.total)+'</b> ÷ '+exL('लोन माँगा','ਲੋਨ ਮੰਗਿਆ','loan applied')+' <b>'+(c.applied>0?ofFmt(c.applied):'—')+'</b></div></div>'+
+   '<div style="font-size:11px;color:#455A64;margin-bottom:4px">'+exL('पूंजी','ਪੂੰਜੀ','Capital')+' '+ofFmt(c.cap)+' + '+exL('जमा मुनाफ़ा','ਜਮ੍ਹਾਂ ਮੁਨਾਫ਼ਾ','Profit')+' '+ofFmt(c.profit)+' + '+exL('बिना ब्याज का अनसिक्योर्ड लोन','ਬਿਨਾਂ ਵਿਆਜ ਦਾ ਅਣਸਿਕਿਓਰਡ ਲੋਨ','Unsecured interest-free loan')+' '+ofFmt(c.quasi)+'</div>'+
+   '<div style="font-size:12.5px;font-weight:'+(bad?'800':'600')+';color:'+(bad?'#B71C1C':'#1B5E20')+'">'+ofText(c,false)+'</div>';
+  if(editable){
+    h+='<div style="display:flex;gap:6px;margin-top:8px;align-items:center"><input id="of_applied" type="number" inputmode="decimal" value="'+(ap||'')+'" placeholder="'+exL('माँगा गया लोन (₹)','ਮੰਗਿਆ ਲੋਨ (₹)','Loan limit applied (₹)')+'" style="flex:1;padding:8px;border:1px solid #90A4AE;border-radius:8px;font-size:14px;box-sizing:border-box">'+
+      '<button onclick="ofSetApplied()" style="border:none;border-radius:8px;padding:9px 12px;background:#1565C0;color:#fff;font-weight:700;cursor:pointer">'+exL('जाँचें','ਜਾਂਚੋ','Check')+'</button>'+
+      '<button onclick="ofSpeakBtn()" style="border:none;border-radius:8px;padding:9px 12px;background:#6A1B9A;color:#fff;font-weight:700;cursor:pointer">🔊</button></div>';
+  } else {
+    h+='<div style="margin-top:6px"><button onclick="ofSpeakBtn()" style="border:none;border-radius:8px;padding:7px 12px;background:#6A1B9A;color:#fff;font-weight:700;cursor:pointer">🔊 '+exL('सुनें','ਸੁਣੋ','Listen')+'</button></div>';
+  }
+  return h+'</div>';
+}
+function ofAfterLoan(loan){
+  if(!loan||!ofIsQuasi(loan)) return;
+  var c=ofCalc(ofDefaultApplied()); if(c.applied>0&&!c.ok){ toast('⚠️ '+ofText(c,false).replace(/<[^>]+>/g,''),'e'); ofSpeak(c); }
+}
 
 function paToDev(t){ try{ var out='',s=String(t),i,c,n; for(i=0;i<s.length;i++){ c=s.charCodeAt(i);
   if(c===0x0A71){ n=s.charCodeAt(i+1); if(n>=0x0A15&&n<=0x0A39){ out+=String.fromCharCode(n-0x100+0)+'्'; } continue; }
@@ -4484,6 +4554,14 @@ function analyseStockTurnover(){
 
 function smartAIAnswer(question){
   var q=question.toLowerCase();
+  if(/own fund|own contribution|margin|25 ?%|promoter|apna paisa|apne fund|apne paise|kitna loan|how much loan|loan mil|loan milega|loan limit|कितना लोन|अपने फंड|अपना पैसा|ਆਪਣੇ ਫੰਡ|ਕਿੰਨਾ ਲੋਨ/.test(q)&&!/discount|selling|gross margin|profit margin|margin%/.test(q)){
+    var _oc=ofCalc(ofDefaultApplied());
+    return '<b>🏦 '+exL('अपने फंड की जाँच — लोन का कम से कम 25%','ਆਪਣੇ ਫੰਡ ਦੀ ਜਾਂਚ — ਲੋਨ ਦਾ ਘੱਟੋ-ਘੱਟ 25%','Own-funds check — at least 25% of the loan')+'</b><br>'+
+      exL('• अपने फंड = पूंजी + जमा मुनाफ़ा + बिना ब्याज का अनसिक्योर्ड लोन।<br>• लोन-सीमा का कम से कम 25% अपने फंड होने चाहिए, वरना अनुपात लाल दिखता है और ऐप बोलकर बताता है।<br>• मौजूदा फंड पर अधिकतम लोन = अपने फंड ÷ 25%; डालने वाली पूंजी = 25% × लोन − अपने फंड।<br>',
+          '• ਆਪਣੇ ਫੰਡ = ਪੂੰਜੀ + ਜਮ੍ਹਾਂ ਮੁਨਾਫ਼ਾ + ਬਿਨਾਂ ਵਿਆਜ ਦਾ ਅਣਸਿਕਿਓਰਡ ਲੋਨ।<br>• ਲੋਨ-ਹੱਦ ਦੇ ਘੱਟੋ-ਘੱਟ 25% ਆਪਣੇ ਫੰਡ ਹੋਣੇ ਚਾਹੀਦੇ ਹਨ, ਨਹੀਂ ਤਾਂ ਅਨੁਪਾਤ ਲਾਲ ਦਿਸਦਾ ਹੈ ਅਤੇ ਐਪ ਬੋਲ ਕੇ ਦੱਸਦੀ ਹੈ।<br>• ਮੌਜੂਦਾ ਫੰਡ ਤੇ ਵੱਧ ਤੋਂ ਵੱਧ ਲੋਨ = ਆਪਣੇ ਫੰਡ ÷ 25%; ਪਾਉਣ ਵਾਲੀ ਪੂੰਜੀ = 25% × ਲੋਨ − ਆਪਣੇ ਫੰਡ।<br>',
+          '• Own funds = capital + retained profit + interest-free unsecured loans.<br>• Own funds must be at least 25% of the loan limit; otherwise the ratio turns red and the app speaks a warning.<br>• Maximum loan on present funds = own funds ÷ 25%; capital to add = 25% × loan − own funds.<br>')+
+      '<b>'+exL('अभी की स्थिति:','ਹੁਣ ਦੀ ਸਥਿਤੀ:','Right now:')+'</b> '+ofText(_oc,false)+'<br>'+exL('देखें: Capital/Loans → Capital, Loan Readiness, CMA Data।','ਵੇਖੋ: Capital/Loans → Capital, Loan Readiness, CMA Data।','See: Capital/Loans → Capital, Loan Readiness, CMA Data.');
+  }
   if(/(initial|additional|opening|shuruati|shuruaati|pehli|baad ki|extra|aur|more|naya|new|add).{0,25}(capital|poonji|punji|pooji)|(capital|poonji|punji|pooji).{0,25}(initial|additional|refus|reject|not allow|only once|ek baar|dubara|again|second|change|edit|badal|add)|capital.{0,20}(entry|kaise|how)|(पूंजी|पूँजी|ਪੂੰਜੀ)/.test(q)){
     return '<b>'+exL('🔒 शुरुआती और बाद की पूंजी','🔒 ਸ਼ੁਰੂਆਤੀ ਅਤੇ ਬਾਅਦ ਦੀ ਪੂੰਜੀ','🔒 Initial vs Additional Capital')+'</b><br>'+exL(
       '• <b>Initial Capital सिर्फ़ एक बार</b> — proprietor के लिए एक बार, partnership/company में हर partner के लिए एक बार।<br>• उसके बाद Initial Capital में और जोड़ना या बदलना मना है; ऐप संदेश दिखाता है।<br>• बाद में लगाया हुआ पैसा <b>Additional Capital</b> में डालें (Capital/Loans → Capital; partners के लिए Capital type = Additional)।<br>• Additional Capital तभी चलेगी जब Initial Capital दर्ज हो चुकी हो।',
@@ -6545,6 +6623,7 @@ function pgCap(){
         '<option value="initial">'+exL('शुरुआती पूंजी (हर पार्टनर के लिए सिर्फ़ एक बार)','ਸ਼ੁਰੂਆਤੀ ਪੂੰਜੀ (ਹਰ ਭਾਈਵਾਲ ਲਈ ਸਿਰਫ਼ ਇੱਕ ਵਾਰ)','Initial Capital (only once per partner)')+'</option>'+
         '<option value="additional">'+exL('बाद में लगाई पूंजी (Additional)','ਬਾਅਦ ਵਿੱਚ ਲਾਈ ਪੂੰਜੀ (Additional)','Additional Capital (after the first entry)')+'</option></select></div>';
     }
+    h+=ofBox('cap',undefined,true);
     h+=card('Capital',partnerCapHTML+
       inlineCapDropdown+
       (isMultiOwner ?
@@ -7215,6 +7294,7 @@ function addLoan(){
   sv();window._captab='overview';renderPage();
   toast(undrawn ? 'Loan recorded as sanctioned (not yet drawn) - it will not appear on the Balance Sheet until drawn.' : 'Loan added!');
   announceEntry('Loan added: '+b+', amount rupees '+Math.round(loanAmt)+'.', b+' से loan जोड़ा गया, रुपये '+Math.round(loanAmt)+'।');
+  try{ ofAfterLoan(loan); }catch(e){}
 }
 // Record a drawdown against a previously "sanctioned, not yet drawn" loan: activates it on the Balance Sheet
 function drawdownLoan(id){
@@ -16060,6 +16140,7 @@ function pgHelp(){
     bi('10. Partners/Directors, Capital, Editing Entries & Annual Tax Updates', '10. Partners/Directors, Capital, Entries Edit करना और सालाना Tax Update'),
     bi(
       '<p><b>Partnership / Company / SHG Setup:</b> Go to Profile → Constitution → select Partnership, Private Limited Company, SHG, etc. A purple "Partners / Directors / Members" box appears — tap + Add Partner, enter Name, Role, Share %, PAN, DIN/Aadhar, then tap Save Profile. The labels change automatically (Partners for Partnership/LLP, Directors for Companies, Office Bearers for SHG/JLG).</p>' +
+      '<p><b>🏦 Own funds must be at least 25% of the loan limit applied:</b> The app checks Own Funds = Capital + retained Profit + interest-free Unsecured Loans (from promoters/relatives/friends) against the loan limit you apply for. If this is below 25% the ratio turns <b style="color:#C62828">RED</b>, the app speaks a warning, and it tells you (1) how much loan can be given on your present own funds (own funds ÷ 25%) and (2) how much more capital to add to get the full loan applied (25% of loan − own funds). You see it on Capital/Loans → Capital, in Loan Readiness, in the Scheme Finder bank check (it blocks the bank-ready file) and on top of CMA Data (plus a Promoter\'s Margin Test in Cost of Project). Tap 🔊 to hear it again.</p>' +
       '<p><b>🔒 Initial vs Additional Capital (important rule):</b> Initial Capital can be entered only ONCE — for a proprietor one time, for a partnership/company once for each partner. After that the app refuses any more entry or change in Initial Capital and shows a message. Any later money you put in must be recorded as <b>Additional Capital</b> (proprietor: Additional Capital box; partners: choose Capital type = Additional). Additional Capital can be entered only after Initial Capital is recorded.</p>' +
       '<p><b>Adding Capital per Partner:</b> Go to Capital/Loans → Capital. Select the partner\'s name from "Introduced By", then type the amount in "Amount to ADD now (₹)" — this is always the NEW amount being introduced right now, never the running total. Tap Save Capital. The purple summary box updates automatically and shows each partner\'s running total — do not edit those numbers directly.</p>' +
       '<p><b>Drawings by a Specific Partner:</b> Go to Capital/Loans → Drawings. Select the partner under "Withdrawn By" before entering the amount, so withdrawals are tracked per person.</p>' +
@@ -16069,6 +16150,7 @@ function pgHelp(){
       '<p><b>Uploading Data for an Existing Business (Excel):</b> Go to the <b>Data Template</b> menu (in the top scrollable menu bar, near Help) to download the template directly — choose either the .xlsx version (5 separate sheets, recommended) or the .csv version (single file, works on any device). Or, go to Data → Opening Trial Balance, where the same .xlsx template can also be downloaded. Either way, you get a ready-made file with 5 sections: Trial Balance, Inventory, Fixed Assets, Loans, and Partners. Fill in only the sheets you need — add or delete rows freely, exactly like any spreadsheet, to match however many items, debtors, creditors, assets, loans or partners you actually have. Each sheet has its own instructions at the bottom explaining the columns and warning you not to repeat the same item in two different sheets (which would double-count it). Once filled, save the file and upload it using the file picker below the template button. The app will show how many rows it imported from each sheet. After upload, always check Financials → Balance Sheet to confirm Total Assets equals Total Liabilities before continuing — if a Trial Balance "capital" row was left blank or wrong, the sheet will not tally and you can go back to Edit Trial Balance to correct it.</p>' +
       '<p><b>Income Tax Rates Change Every Year:</b> Income Tax slab rates, rebate limits and deduction caps (80C, 80D etc.) are revised almost every year in the Union Budget. This app keeps the current year\'s rates pre-filled for the latest known Assessment Year. If you select a future AY that has not yet been updated, the app automatically uses the most recent available year\'s rates and clearly shows which year\'s rules were applied, so your calculation never breaks — but please verify against the latest Budget announcement for full accuracy, or ask the developer to update the rates for the new year.</p>',
       '<p><b>Partnership / Company / SHG Setup:</b> Profile → Constitution में जाएं → Partnership, Private Limited Company, SHG आदि चुनें। एक purple "Partners / Directors / Members" box दिखेगा — + Add Partner दबाएं, Name, Role, Share %, PAN, DIN/Aadhar भरें, फिर Save Profile दबाएं। Labels अपने आप बदल जाते हैं (Partnership के लिए Partners, Company के लिए Directors, SHG के लिए Office Bearers)।</p>' +
+      '<p><b>🏦 अपने फंड लोन-सीमा के कम से कम 25% होने चाहिए:</b> ऐप अपने फंड = पूंजी + जमा मुनाफ़ा + बिना ब्याज के अनसिक्योर्ड लोन (प्रमोटर/रिश्तेदार/मित्र से) को माँगी गई लोन-सीमा से मिलाता है। 25% से कम हो तो अनुपात <b style="color:#C62828">लाल</b> दिखता है, ऐप बोलकर चेतावनी देता है और बताता है: (1) मौजूदा अपने फंड पर कितना लोन मिल सकता है (अपने फंड ÷ 25%) और (2) माँगा पूरा लोन लेने के लिए कितनी और पूंजी डालनी है (लोन का 25% − अपने फंड)। यह Capital/Loans → Capital, Loan Readiness, Scheme Finder की बैंक जाँच (बैंक-फ़ाइल रोकता है) और CMA Data के ऊपर दिखता है (Cost of Project में Promoter\'s Margin Test भी)। दोबारा सुनने के लिए 🔊 दबाएं।</p>' +
       '<p><b>🔒 Initial और Additional Capital (ज़रूरी नियम):</b> Initial Capital सिर्फ़ एक बार दर्ज हो सकती है — proprietor के लिए एक बार, partnership/company में हर partner के लिए एक बार। इसके बाद Initial Capital में कोई और एंट्री या बदलाव नहीं होगा, ऐप संदेश दिखाएगा। बाद में जो भी पैसा लगाएं वह <b>Additional Capital</b> में दर्ज करें (proprietor: Additional Capital वाला खाना; partners: Capital type = Additional चुनें)। Additional Capital तभी दर्ज होगी जब Initial Capital दर्ज हो चुकी हो।</p>' +
       '<p><b>हर Partner की Capital जोड़ना:</b> Capital/Loans → Capital में जाएं। "Introduced By" में partner का नाम चुनें, फिर "Amount to ADD now (₹)" में राशि लिखें — यह हमेशा अभी जोड़ी जा रही NEW राशि है, total नहीं। Save Capital दबाएं। Purple summary box अपने आप update हो जाता है और हर partner का running total दिखाता है — इन numbers को सीधे edit न करें।</p>' +
       '<p><b>किसी एक Partner की Drawings:</b> Capital/Loans → Drawings में जाएं। राशि डालने से पहले "Withdrawn By" में partner चुनें, ताकि निकासी हर व्यक्ति के नाम से track हो।</p>' +
@@ -18905,6 +18987,7 @@ function pgCMA(){
     '<button onclick="window._cmaMode=\'enhancement\';renderPage()" style="flex:1;padding:10px;border-radius:8px;border:none;font-size:12px;font-weight:700;cursor:pointer;background:'+(mode==='enhancement'?'#1565C0':'#E3EEFC')+';color:'+(mode==='enhancement'?'#fff':'#1565C0')+'">Enhancement</button>'+
     '</div>';
 
+  try{ var _la=D.loanAssessment||{}; h += ofBox('cma',(+_la.ccLimit||0)+(+_la.tlAmount||0),false)+'<div style="font-size:10.5px;color:#546E7A;margin:-2px 0 8px">'+exL('लोन माँगा = CC सीमा + टर्म लोन (Loan Details से)। अपने फंड = पूंजी + मुनाफ़ा + बिना ब्याज का अनसिक्योर्ड लोन।','ਲੋਨ ਮੰਗਿਆ = CC ਹੱਦ + ਟਰਮ ਲੋਨ (Loan Details ਤੋਂ)। ਆਪਣੇ ਫੰਡ = ਪੂੰਜੀ + ਮੁਨਾਫ਼ਾ + ਬਿਨਾਂ ਵਿਆਜ ਦਾ ਅਣਸਿਕਿਓਰਡ ਲੋਨ।','Loan applied = CC limit + Term loan (from Loan Details). Own funds = capital + profit + interest-free unsecured loans.')+'</div>'; }catch(e){}
   var tab = window._cmatab||'reference';
   var tabs = [['reference','Input File'],['copmof','Cost of Project'],['deprec','Depreciation'],['emisched','EMI Schedule'],['formI','Form I: Limits'],['formII','Form II: Operating Stmt'],['formIII','Form III: Balance Sheet'],['formIV','Form IV: MPBF'],['formV','Form V: Fund Flow'],['formVI','Form VI: Ratios'],['holdingnorm','Holding Norms'],['finind','Financial Indicators'],['nwctnw','NWC/TNW Movement'],['bepirr','BEP / IRR'],['variance','Variance Check'],['benchmark','Benchmark'],['application','Application Form'],['letter','Request Letter']];
   h += '<div class="tabs">'+tabs.map(function(t){ return '<button class="'+(tab===t[0]?'act':'')+'" onclick="window._cmatab=\''+t[0]+'\';renderPage()">'+t[1]+'</button>'; }).join('')+'</div>';
@@ -19361,6 +19444,17 @@ function pgCMACOPMOF(mode){
     '</tbody></table></div>'+
     '<div class="al als" style="margin-top:8px">✅ Total Means of Finance exactly matches Total Cost of Project ('+totalCost.toFixed(2)+' Lakh) — Capital is calculated as the balancing figure once Unsecured Loan, Subsidy and Term Loan are accounted for.</div>'
   );
+  try{
+    if(totalCost>0){
+      var pcL=capital+unsecuredLoan, pcPct=pcL/totalCost*100, needL=totalCost*0.25, okM=pcL>=needL-0.0001, shortL=Math.max(0,needL-pcL), cM=okM?'#2E7D32':'#C62828';
+      h += card("Promoter's Margin Test (minimum 25%)",
+        '<div style="border:2px solid '+cM+';background:'+(okM?'#E8F5E9':'#FFEBEE')+';border-radius:10px;padding:10px;font-size:12.5px">'+
+        '<div style="font-size:26px;font-weight:900;color:'+cM+'">'+pcPct.toFixed(1)+'%</div>'+
+        'Promoter contribution (Capital + interest-free Unsecured Loan) = <b>'+pcL.toFixed(2)+' Lakh</b> of Total Project Cost <b>'+totalCost.toFixed(2)+' Lakh</b> — minimum 25% = '+needL.toFixed(2)+' Lakh.<br>'+
+        (okM?'<b style="color:#2E7D32">✅ Meets the 25% margin.</b>':'<b style="color:#C62828">❌ Short by '+shortL.toFixed(2)+' Lakh. Either the promoter brings in '+shortL.toFixed(2)+' Lakh more (Capital → Additional Capital) or the Term Loan is reduced to '+Math.max(0,termLoanProposed-shortL).toFixed(2)+' Lakh.</b>')+
+        '</div>');
+    }
+  }catch(e){}
   return h;
 }
 function pgCMAFormI(mode){
@@ -19447,6 +19541,7 @@ function pgCMAFormIII(cols){
     {label:'Sundry Creditors & Other Current Liab.', get:function(y){return y.currentLiabilities;}},
     {label:'Total Current Liabilities', get:function(y){return (y.currentLiabilities||0)+(y.bankFinanceUtilized||0);}, bold:true},
     {label:'Term Loans Outstanding', get:function(y){return y.termLoanOutstanding;}},
+    {label:'Other Outside Liabilities (GST/provisions/others)', get:function(y){return (y.totalOutsideLiabilities||0)-(y.currentLiabilities||0)-(y.bankFinanceUtilized||0)-(y.termLoanOutstanding||0);}},
     {label:'Total Outside Liabilities (TOL)', get:function(y){return y.totalOutsideLiabilities;}, bold:true},
     {label:'Tangible Net Worth (TNW)', get:function(y){return y.tnw;}, bold:true},
     {label:'TOTAL LIABILITIES', get:function(y){return y.totalAssets;}, bold:true},
@@ -20906,12 +21001,15 @@ function getProjectedYearRatioData(la2, yearNum){
   // Retained profit accumulates as additional working capital (Cash/Bank) — without this, Total
   // Assets stays frozen while TNW grows from retained profit, eventually forcing computed
   // liabilities negative. Cumulative through Year 2 so both projected years stay consistent.
-  var cumulativeRetained = yearNum===1 ? np1 : (np1+np2);
-  var currentAssetsProj = cur.currentAssets + cumulativeRetained;
-  var totalAssetsProj = cur.totalAssets + cumulativeRetained;
-  var totalTangibleAssetsProj = cur.totalTangibleAssets + cumulativeRetained;
+  // Balance-sheet consistency: liabilities side is built from its parts (existing outside liabilities less the
+  // term-loan repaid so far); Total Assets = TOL + TNW; the cash/current-asset side absorbs the repayment and
+  // the retained profit, so Form III always balances line by line.
   var tnwProj = cur.tnw + np;
-  var totalOutsideLiabProj = totalAssetsProj - tnwProj;
+  var totalOutsideLiabProj = Math.max(0, (cur.totalOutsideLiabilities||0) + (termLoanOb - (cur.termLoanOutstanding||0)));
+  var totalAssetsProj = totalOutsideLiabProj + tnwProj;
+  var assetShift = totalAssetsProj - cur.totalAssets;
+  var currentAssetsProj = cur.currentAssets + assetShift;
+  var totalTangibleAssetsProj = cur.totalTangibleAssets + assetShift;
   var exportRatio = cur.netSales>0 ? (cur.exportSales||0)/cur.netSales : 0;
   var importRatio = cur.purchases>0 ? (cur.importedPurchases||0)/cur.purchases : 0;
   var exportSalesProj = sales*exportRatio;
