@@ -2713,7 +2713,7 @@ function ofBox(where, appliedOverride, editable){
    '<div style="font-size:11px;color:#455A64;margin-bottom:4px">'+exL('पूंजी','ਪੂੰਜੀ','Capital')+' '+ofFmt(c.cap)+' + '+exL('जमा मुनाफ़ा','ਜਮ੍ਹਾਂ ਮੁਨਾਫ਼ਾ','Profit')+' '+ofFmt(c.profit)+' + '+exL('बिना ब्याज का अनसिक्योर्ड लोन','ਬਿਨਾਂ ਵਿਆਜ ਦਾ ਅਣਸਿਕਿਓਰਡ ਲੋਨ','Unsecured interest-free loan')+' '+ofFmt(c.quasi)+'</div>'+
    '<div style="font-size:12.5px;font-weight:'+(bad?'800':'600')+';color:'+(bad?'#B71C1C':'#1B5E20')+'">'+ofText(c,false)+'</div>';
   if(editable){
-    h+='<div style="display:flex;gap:6px;margin-top:8px;align-items:center"><input id="of_applied" type="number" inputmode="decimal" value="'+(ap||'')+'" placeholder="'+exL('माँगा गया लोन (₹)','ਮੰਗਿਆ ਲੋਨ (₹)','Loan limit applied (₹)')+'" style="flex:1;padding:8px;border:1px solid #90A4AE;border-radius:8px;font-size:14px;box-sizing:border-box">'+
+    h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center"><input id="of_applied" type="number" inputmode="decimal" value="'+(ap||'')+'" placeholder="'+exL('माँगा गया लोन (₹)','ਮੰਗਿਆ ਲੋਨ (₹)','Loan limit applied (₹)')+'" style="flex:1 1 100%;padding:8px;border:1px solid #90A4AE;border-radius:8px;font-size:14px;box-sizing:border-box">'+
       '<button onclick="ofSetApplied()" style="border:none;border-radius:8px;padding:9px 12px;background:#1565C0;color:#fff;font-weight:700;cursor:pointer">'+exL('जाँचें','ਜਾਂਚੋ','Check')+'</button>'+
       '<button onclick="ofSpeakBtn()" style="border:none;border-radius:8px;padding:9px 12px;background:#6A1B9A;color:#fff;font-weight:700;cursor:pointer">🔊</button></div>';
   } else {
@@ -2725,6 +2725,61 @@ function ofAfterLoan(loan){
   if(!loan||!ofIsQuasi(loan)) return;
   var c=ofCalc(ofDefaultApplied()); if(c.applied>0&&!c.ok){ toast('⚠️ '+ofText(c,false).replace(/<[^>]+>/g,''),'e'); ofSpeak(c); }
 }
+
+// ===== Own-funds LEARNING SAMPLE (load / remove & restore) =====
+var OF_LEARN_KEY='mek_learn_backup_'+SK;
+function ofLearnActive(){ return !!(D&&D._learning); }
+function ofLearnBuild(){
+  var d=defD(); var t=td();
+  d.profile.businessName='LEARNING SAMPLE — Own-funds 25% test'; d.profile.ownerName='Sample Owner'; d.profile.constitution='Individual'; d.profile.businessStage='running'; d.profile.businessStartDate=t;
+  d.capital={initialCapital:100000,additionalCapital:0};
+  d.loans=[{id:'lrn_q1',bankName:'Friend (sample)',accountNumber:'',loanType:'Unsecured Loan (Relatives/Friends)',amount:50000,rate:0,tenure:0,sanctionDate:t,emi:0,outstandingBalance:50000,sanctionedAmount:50000,undrawn:false,moratoriumMonths:0,moratoriumTreatment:'paid',moratoriumMonthlyInterest:0,moratoriumEndDate:null,quasiEquity:true,sanctionedLimit:0,lastInterestDate:t,payments:[]}];
+  d.loanAssessment=Object.assign({},d.loanAssessment||{},{ccLimit:600000,tlAmount:400000,ccRate:11.5,tlRate:9.5,tlTenure:60});
+  d.ownFunds={applied:1000000};
+  d._learning={loadedAt:new Date().toISOString()};
+  return d;
+}
+function ofLearnApply(nd){ Object.keys(D).forEach(function(k){ delete D[k]; }); Object.keys(nd).forEach(function(k){ D[k]=nd[k]; }); }
+function ofLearnLoad(){
+  if(ofLearnActive()){ toast(exL('सीखने वाला सैंपल पहले से लगा है।','ਸਿੱਖਣ ਵਾਲਾ ਸੈਂਪਲ ਪਹਿਲਾਂ ਹੀ ਲੱਗਿਆ ਹੈ।','Learning sample is already loaded.')); return; }
+  var msg=exL('यह आपके मौजूदा डेटा की सुरक्षित कॉपी रखकर एक छोटा सैंपल (पूंजी ₹1,00,000 + बिना ब्याज का दोस्त का लोन ₹50,000, माँगा लोन ₹10,00,000) लगाएगा। बाद में "सैंपल हटाएँ" दबाने पर आपका डेटा वापस आ जाएगा। आगे बढ़ें?','ਇਹ ਤੁਹਾਡੇ ਮੌਜੂਦਾ ਡੇਟਾ ਦੀ ਸੁਰੱਖਿਅਤ ਕਾਪੀ ਰੱਖ ਕੇ ਇੱਕ ਛੋਟਾ ਸੈਂਪਲ (ਪੂੰਜੀ ₹1,00,000 + ਬਿਨਾਂ ਵਿਆਜ ਦੋਸਤ ਦਾ ਲੋਨ ₹50,000, ਮੰਗਿਆ ਲੋਨ ₹10,00,000) ਲਾਏਗਾ। ਬਾਅਦ ਵਿੱਚ "ਸੈਂਪਲ ਹਟਾਓ" ਦਬਾਉਣ ਤੇ ਤੁਹਾਡਾ ਡੇਟਾ ਵਾਪਸ ਆ ਜਾਵੇਗਾ। ਅੱਗੇ ਵਧੋ?','This keeps a safe copy of your current data and loads a small sample (capital ₹1,00,000 + interest-free friend loan ₹50,000, loan applied ₹10,00,000). Press "Remove sample" later to get your data back. Continue?');
+  confirmDialog(msg,function(){
+    var bk=JSON.stringify(D); window._ofLearnBk=bk;
+    try{ localStorage.setItem(OF_LEARN_KEY,bk); }catch(e){}
+    try{ idbSet(OF_LEARN_KEY,bk).catch(function(){}); }catch(e){}
+    var nd=ofLearnBuild(); try{ nd=migrateData(nd); nd._learning=nd._learning||{loadedAt:new Date().toISOString()}; }catch(e){}
+    ofLearnApply(nd);
+    // cash receipts must be posted on the NEW data
+    try{ postCB('cash','receipt',100000,'Owner','Initial Capital Introduced (learning sample)',td()); postCB('cash','receipt',50000,'Friend (sample)','Unsecured loan received (learning sample)',td()); }catch(e){}
+    sv(); window._captab='overview'; go('capital');
+    var c=ofCalc(ofDefaultApplied()); toast('🎓 '+exL('सैंपल लगा: अपने फंड '+Math.round(c.ratio*10)/10+'% — 25% से कम।','ਸੈਂਪਲ ਲੱਗਿਆ: ਆਪਣੇ ਫੰਡ '+Math.round(c.ratio*10)/10+'% — 25% ਤੋਂ ਘੱਟ।','Sample loaded: own funds '+Math.round(c.ratio*10)/10+'% — below 25%.')); try{ ofSpeak(c); }catch(e){}
+  });
+}
+function ofLearnRemove(){
+  if(!ofLearnActive()){ toast(exL('कोई सैंपल लगा नहीं है।','ਕੋਈ ਸੈਂਪਲ ਲੱਗਿਆ ਨਹੀਂ ਹੈ।','No learning sample is loaded.')); return; }
+  confirmDialog(exL('सैंपल हटाकर आपका पहले वाला डेटा वापस लाएँ?','ਸੈਂਪਲ ਹਟਾ ਕੇ ਤੁਹਾਡਾ ਪਹਿਲਾਂ ਵਾਲਾ ਡੇਟਾ ਵਾਪਸ ਲਿਆਈਏ?','Remove the sample and restore your earlier data?'),function(){
+    var bk=window._ofLearnBk; var go2=function(bk2){
+      if(!bk2){ toast(exL('बैकअप नहीं मिला — सैंपल रखा गया।','ਬੈਕਅੱਪ ਨਹੀਂ ਮਿਲਿਆ — ਸੈਂਪਲ ਰੱਖਿਆ ਗਿਆ।','Backup not found — sample kept.'),'e'); return; }
+      var od; try{ od=JSON.parse(bk2); }catch(e){ toast('Backup unreadable','e'); return; }
+      ofLearnApply(od); try{ localStorage.removeItem(OF_LEARN_KEY); }catch(e){} window._ofLearnBk=null; sv(); go('dashboard'); toast('✅ '+exL('आपका डेटा वापस आ गया।','ਤੁਹਾਡਾ ਡੇਟਾ ਵਾਪਸ ਆ ਗਿਆ।','Your data is restored.'));
+    };
+    if(bk){ go2(bk); return; }
+    var ls=null; try{ ls=localStorage.getItem(OF_LEARN_KEY); }catch(e){}
+    if(ls){ go2(ls); return; }
+    try{ idbGet(OF_LEARN_KEY).then(function(v){ go2(v); }).catch(function(){ go2(null); }); }catch(e){ go2(null); }
+  });
+}
+function ofLearnCard(){
+  var on=ofLearnActive(), c=ofCalc(ofDefaultApplied());
+  var steps=exL('१) Loan Readiness खोलें — अपने फंड लाल दिखेंगे और बोलकर बताएँगे। २) "बिना ब्याज का अनसिक्योर्ड लोन" और जोड़ें — फिर भी 25% से कम रहे तो लाल रहेगा। ३) बताई गई रकम Additional Capital में डालें — हरा हो जाएगा।','੧) Loan Readiness ਖੋਲ੍ਹੋ — ਆਪਣੇ ਫੰਡ ਲਾਲ ਦਿਖਣਗੇ ਤੇ ਬੋਲ ਕੇ ਦੱਸਣਗੇ। ੨) "ਬਿਨਾਂ ਵਿਆਜ ਦਾ ਅਣਸਿਕਿਓਰਡ ਲੋਨ" ਹੋਰ ਜੋੜੋ — ਫਿਰ ਵੀ 25% ਤੋਂ ਘੱਟ ਰਹੇ ਤਾਂ ਲਾਲ ਰਹੇਗਾ। ੩) ਦੱਸੀ ਰਕਮ Additional Capital ਵਿੱਚ ਪਾਓ — ਹਰਾ ਹੋ ਜਾਵੇਗਾ।','1) Open Loan Readiness — the ratio shows red and is spoken. 2) Add one more interest-free unsecured loan — if it is still under 25% it stays red. 3) Put the capital shown into Additional Capital — it turns green.');
+  return '<div style="border:2px dashed #6A1B9A;background:#F3E5F5;border-radius:12px;padding:10px;margin:8px 0">'+
+    '<div style="font-weight:800;color:#6A1B9A;font-size:13px">🎓 '+exL('सीखने के लिए सैंपल — अपने फंड 25% से कम','ਸਿੱਖਣ ਲਈ ਸੈਂਪਲ — ਆਪਣੇ ਫੰਡ 25% ਤੋਂ ਘੱਟ','Learning sample — own funds below 25%')+'</div>'+
+    '<div style="font-size:11.5px;color:#4A148C;margin:4px 0">'+steps+'</div>'+
+    (on?'<button onclick="ofLearnRemove()" style="border:none;border-radius:8px;padding:9px 12px;background:#C62828;color:#fff;font-weight:700;cursor:pointer;width:100%">🗑 '+exL('सैंपल हटाएँ और मेरा डेटा वापस लाएँ','ਸੈਂਪਲ ਹਟਾਓ ਤੇ ਮੇਰਾ ਡੇਟਾ ਵਾਪਸ ਲਿਆਓ','Remove sample & restore my data')+'</button>'
+        :'<button onclick="ofLearnLoad()" style="border:none;border-radius:8px;padding:9px 12px;background:#6A1B9A;color:#fff;font-weight:700;cursor:pointer;width:100%">▶ '+exL('सैंपल लगाएँ (आपका डेटा सुरक्षित रहेगा)','ਸੈਂਪਲ ਲਾਓ (ਤੁਹਾਡਾ ਡੇਟਾ ਸੁਰੱਖਿਅਤ ਰਹੇਗਾ)','Load sample (your data stays safe)')+'</button>')+
+    '</div>';
+}
+(function(){ var _rp=window.renderPage; window.renderPage=function(){ _rp.apply(this,arguments); try{ if(ofLearnActive()){ var el=document.getElementById('pg'); if(el&&el.innerHTML.indexOf('of_learn_banner')<0){ el.innerHTML='<div id="of_learn_banner" style="background:#6A1B9A;color:#fff;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12px;font-weight:700;display:flex;gap:8px;align-items:center;justify-content:space-between"><span>🎓 '+exL('सीखने वाला सैंपल चालू है — यह आपका असली डेटा नहीं है','ਸਿੱਖਣ ਵਾਲਾ ਸੈਂਪਲ ਚਾਲੂ ਹੈ — ਇਹ ਤੁਹਾਡਾ ਅਸਲੀ ਡੇਟਾ ਨਹੀਂ ਹੈ','Learning sample is ON — this is not your real data')+'</span><button onclick="ofLearnRemove()" style="border:none;border-radius:6px;padding:6px 8px;background:#fff;color:#6A1B9A;font-weight:800;cursor:pointer">'+exL('हटाएँ','ਹਟਾਓ','Remove')+'</button></div>'+el.innerHTML; } } }catch(e){} }; })();
 
 function paToDev(t){ try{ var out='',s=String(t),i,c,n; for(i=0;i<s.length;i++){ c=s.charCodeAt(i);
   if(c===0x0A71){ n=s.charCodeAt(i+1); if(n>=0x0A15&&n<=0x0A39){ out+=String.fromCharCode(n-0x100+0)+'्'; } continue; }
@@ -4752,6 +4807,12 @@ function analyseStockTurnover(){
 
 function smartAIAnswer(question){
   var q=question.toLowerCase();
+  if(/(learning|learn|practice|abhyas|sikhne|sikhna|sample|saimpal|सैंपल|ਸੈਂਪਲ|सीखने|ਸਿੱਖਣ).{0,40}(sample|data|remove|delete|hata|restore|wapas|vapas|load|laga|हटा|वापस|लगा|ਹਟਾ|ਵਾਪਸ|ਲਾ)|(remove|delete|hata|restore|wapas|vapas|हटा|वापस|ਹਟਾ|ਵਾਪਸ).{0,30}(sample|learning|सैंपल|ਸੈਂਪਲ)|own funds? sample|fund sample/.test(q)){
+    return '<b>'+exL('🎓 सीखने का सैंपल — लगाना, हटाना, वापस लाना','🎓 ਸਿੱਖਣ ਦਾ ਸੈਂਪਲ — ਲਾਉਣਾ, ਹਟਾਉਣਾ, ਵਾਪਸ ਲਿਆਉਣਾ','🎓 Learning sample — load, remove, restore')+'</b><br>'+exL(
+      '<b>लगाने के लिए:</b> Capital/Loans → Capital → नीचे बैंगनी कार्ड में <b>सैंपल लगाएँ</b> → OK। ऐप पहले आपके डेटा की सुरक्षित कॉपी रखता है।<br><b>हटाने और अपना डेटा वापस पाने के लिए:</b> ऊपर की बैंगनी पट्टी में <b>हटाएँ</b> दबाएँ (या Capital/Loans → Capital → <b>सैंपल हटाएँ और मेरा डेटा वापस लाएँ</b>) → OK। आपका डेटा जैसा था वैसा लौट आता है।<br>• सैंपल चालू रहते असली एंट्री न करें।<br>• ऐप बंद करके खोलने पर भी बैकअप सुरक्षित रहता है।<br>• जितनी बार चाहें लगाएँ और हटाएँ।',
+      '<b>ਲਾਉਣ ਲਈ:</b> Capital/Loans → Capital → ਹੇਠਾਂ ਬੈਂਗਣੀ ਕਾਰਡ ਵਿੱਚ <b>ਸੈਂਪਲ ਲਾਓ</b> → OK। ਐਪ ਪਹਿਲਾਂ ਤੁਹਾਡੇ ਡੇਟਾ ਦੀ ਸੁਰੱਖਿਅਤ ਕਾਪੀ ਰੱਖਦੀ ਹੈ।<br><b>ਹਟਾਉਣ ਤੇ ਆਪਣਾ ਡੇਟਾ ਵਾਪਸ ਪਾਉਣ ਲਈ:</b> ਉੱਪਰ ਦੀ ਬੈਂਗਣੀ ਪੱਟੀ ਵਿੱਚ <b>ਹਟਾਓ</b> ਦਬਾਓ (ਜਾਂ Capital/Loans → Capital → <b>ਸੈਂਪਲ ਹਟਾਓ ਤੇ ਮੇਰਾ ਡੇਟਾ ਵਾਪਸ ਲਿਆਓ</b>) → OK। ਤੁਹਾਡਾ ਡੇਟਾ ਜਿਵੇਂ ਸੀ ਉਵੇਂ ਮੁੜ ਆ ਜਾਂਦਾ ਹੈ।<br>• ਸੈਂਪਲ ਚਾਲੂ ਹੋਣ ਵੇਲੇ ਅਸਲੀ ਐਂਟਰੀ ਨਾ ਕਰੋ।<br>• ਐਪ ਬੰਦ ਕਰਕੇ ਖੋਲ੍ਹਣ ਤੇ ਵੀ ਬੈਕਅੱਪ ਸੁਰੱਖਿਅਤ ਰਹਿੰਦਾ ਹੈ।<br>• ਜਿੰਨੀ ਵਾਰ ਚਾਹੋ ਲਾਓ ਤੇ ਹਟਾਓ।',
+      '<b>To load:</b> Capital/Loans → Capital → purple card at the bottom → <b>Load sample</b> → OK. The app first keeps a safe copy of your data.<br><b>To remove it and get your data back:</b> tap <b>Remove</b> on the purple bar at the top (or Capital/Loans → Capital → <b>Remove sample &amp; restore my data</b>) → OK. Your data returns exactly as it was.<br>• Do not make real entries while the sample is on.<br>• The backup stays safe even if you close and reopen the app.<br>• Load and remove as many times as you like.');
+  }
   if(/own fund|own contribution|margin|25 ?%|promoter|apna paisa|apne fund|apne paise|kitna loan|how much loan|loan mil|loan milega|loan limit|कितना लोन|अपने फंड|अपना पैसा|ਆਪਣੇ ਫੰਡ|ਕਿੰਨਾ ਲੋਨ/.test(q)&&!/discount|selling|gross margin|profit margin|margin%/.test(q)){
     var _oc=ofCalc(ofDefaultApplied());
     return '<b>🏦 '+exL('अपने फंड की जाँच — लोन का कम से कम 25%','ਆਪਣੇ ਫੰਡ ਦੀ ਜਾਂਚ — ਲੋਨ ਦਾ ਘੱਟੋ-ਘੱਟ 25%','Own-funds check — at least 25% of the loan')+'</b><br>'+
@@ -4762,9 +4823,9 @@ function smartAIAnswer(question){
   }
   if(/(initial|additional|opening|shuruati|shuruaati|pehli|baad ki|extra|aur|more|naya|new|add).{0,25}(capital|poonji|punji|pooji)|(capital|poonji|punji|pooji).{0,25}(initial|additional|refus|reject|not allow|only once|ek baar|dubara|again|second|change|edit|badal|add)|capital.{0,20}(entry|kaise|how)|(पूंजी|पूँजी|ਪੂੰਜੀ)/.test(q)){
     return '<b>'+exL('🔒 शुरुआती और बाद की पूंजी','🔒 ਸ਼ੁਰੂਆਤੀ ਅਤੇ ਬਾਅਦ ਦੀ ਪੂੰਜੀ','🔒 Initial vs Additional Capital')+'</b><br>'+exL(
-      '• <b>Initial Capital सिर्फ़ एक बार</b> — proprietor के लिए एक बार, partnership/company में हर partner के लिए एक बार।<br>• उसके बाद Initial Capital में और जोड़ना या बदलना मना है; ऐप संदेश दिखाता है।<br>• बाद में लगाया हुआ पैसा <b>Additional Capital</b> में डालें (Capital/Loans → Capital; partners के लिए Capital type = Additional)।<br>• Additional Capital तभी चलेगी जब Initial Capital दर्ज हो चुकी हो।',
-      '• <b>ਸ਼ੁਰੂਆਤੀ ਪੂੰਜੀ ਸਿਰਫ਼ ਇੱਕ ਵਾਰ</b> — ਮਾਲਕ ਲਈ ਇੱਕ ਵਾਰ, ਭਾਈਵਾਲੀ/ਕੰਪਨੀ ਵਿੱਚ ਹਰ ਭਾਈਵਾਲ ਲਈ ਇੱਕ ਵਾਰ।<br>• ਉਸ ਤੋਂ ਬਾਅਦ Initial Capital ਵਿੱਚ ਹੋਰ ਜੋੜਨਾ ਜਾਂ ਬਦਲਣਾ ਮਨ੍ਹਾ ਹੈ; ਐਪ ਸੁਨੇਹਾ ਦਿਖਾਉਂਦੀ ਹੈ।<br>• ਬਾਅਦ ਵਿੱਚ ਲਾਇਆ ਪੈਸਾ <b>Additional Capital</b> ਵਿੱਚ ਪਾਓ (Capital/Loans → Capital; ਭਾਈਵਾਲਾਂ ਲਈ Capital type = Additional)।<br>• Additional Capital ਤਾਂ ਹੀ ਚੱਲੇਗੀ ਜਦੋਂ Initial Capital ਦਰਜ ਹੋ ਚੁੱਕੀ ਹੋਵੇ।',
-      '• <b>Initial Capital can be entered only once</b> — once for a proprietor, once per partner in a partnership/company.<br>• After that the app refuses any more entry or change in Initial Capital and shows a message.<br>• Money put in later goes in <b>Additional Capital</b> (Capital/Loans → Capital; for partners choose Capital type = Additional).<br>• Additional Capital works only after Initial Capital is recorded.');
+      '• <b>Initial Capital सिर्फ़ एक बार</b> — proprietor के लिए एक बार, partnership/company में हर partner के लिए एक बार।<br>• उसके बाद Initial Capital में और जोड़ना या बदलना मना है; ऐप संदेश दिखाता है।<br>• बाद में लगाया हुआ पैसा <b>Additional Capital</b> में डालें (Capital/Loans → Capital; partners के लिए Capital type = Additional)।<br>• Additional Capital तभी चलेगी जब Initial Capital दर्ज हो चुकी हो।<br>• अभ्यास के लिए: Capital/Loans → Capital → <b>सैंपल लगाएँ</b> (अपने फंड 15%, लाल) — कभी भी हटाकर अपना डेटा वापस पाएँ।',
+      '• <b>ਸ਼ੁਰੂਆਤੀ ਪੂੰਜੀ ਸਿਰਫ਼ ਇੱਕ ਵਾਰ</b> — ਮਾਲਕ ਲਈ ਇੱਕ ਵਾਰ, ਭਾਈਵਾਲੀ/ਕੰਪਨੀ ਵਿੱਚ ਹਰ ਭਾਈਵਾਲ ਲਈ ਇੱਕ ਵਾਰ।<br>• ਉਸ ਤੋਂ ਬਾਅਦ Initial Capital ਵਿੱਚ ਹੋਰ ਜੋੜਨਾ ਜਾਂ ਬਦਲਣਾ ਮਨ੍ਹਾ ਹੈ; ਐਪ ਸੁਨੇਹਾ ਦਿਖਾਉਂਦੀ ਹੈ।<br>• ਬਾਅਦ ਵਿੱਚ ਲਾਇਆ ਪੈਸਾ <b>Additional Capital</b> ਵਿੱਚ ਪਾਓ (Capital/Loans → Capital; ਭਾਈਵਾਲਾਂ ਲਈ Capital type = Additional)।<br>• Additional Capital ਤਾਂ ਹੀ ਚੱਲੇਗੀ ਜਦੋਂ Initial Capital ਦਰਜ ਹੋ ਚੁੱਕੀ ਹੋਵੇ।<br>• ਅਭਿਆਸ ਲਈ: Capital/Loans → Capital → <b>ਸੈਂਪਲ ਲਾਓ</b> (ਆਪਣੇ ਫੰਡ 15%, ਲਾਲ) — ਕਦੇ ਵੀ ਹਟਾ ਕੇ ਆਪਣਾ ਡੇਟਾ ਵਾਪਸ ਪਾਓ।',
+      '• <b>Initial Capital can be entered only once</b> — once for a proprietor, once per partner in a partnership/company.<br>• After that the app refuses any more entry or change in Initial Capital and shows a message.<br>• Money put in later goes in <b>Additional Capital</b> (Capital/Loans → Capital; for partners choose Capital type = Additional).<br>• Additional Capital works only after Initial Capital is recorded.<br>• To practise: Capital/Loans → Capital → <b>Load sample</b> (own funds 15%, red) — remove it any time to restore your data.');
   }
   if(/bank file|bank ready|bank-ready|loan file|loan proposal|scheme finder|eligib|standup|stand-up|svanidhi|vishwakarma|pmegp|mudra|cgtmse|yojana|yojna|loan kaise|karz|kitna loan/.test(q)){
     return '<b>🎯 Yojana khojak aur bank-ready file</b><br>1) Dashboard par <b>Yojanaein / Schemes</b> dabayein.<br>2) Loan ka maksad, rakam, mahine, byaj, shreni (mahila/SC-ST), gaon ya shahar, naya ya chalu kaam bharein.<br>3) <b>Find my schemes</b> dabayein — har yojana par ✅ fit, 🟡 shayad, ⛔ nahin, aur wajah milti hai (Mudra, PMEGP, Stand-Up India, SVANidhi, Vishwakarma, DAY-NRLM SHG, CGTMSE, bank CC/term loan).<br>4) Niche bank ki sharton ki jaanch hoti hai: profile/PAN/Udyam, hisaab balanced, 3 mahine ki entries, ghata nahin, DSCR 1.25+. Jab <b>sabhi zaroori jaanch ✅</b> ho tabhi <b>bank-ready file</b> banti hai (print/PDF, .html, .csv). Warna lal baatein ठीक karne ki list aur <b>Fix now</b> button milte hain.<br><i>Niyam yaad se hain — bank ya portal se pakka karein.</i>';
@@ -6821,7 +6882,7 @@ function pgCap(){
         '<option value="initial">'+exL('शुरुआती पूंजी (हर पार्टनर के लिए सिर्फ़ एक बार)','ਸ਼ੁਰੂਆਤੀ ਪੂੰਜੀ (ਹਰ ਭਾਈਵਾਲ ਲਈ ਸਿਰਫ਼ ਇੱਕ ਵਾਰ)','Initial Capital (only once per partner)')+'</option>'+
         '<option value="additional">'+exL('बाद में लगाई पूंजी (Additional)','ਬਾਅਦ ਵਿੱਚ ਲਾਈ ਪੂੰਜੀ (Additional)','Additional Capital (after the first entry)')+'</option></select></div>';
     }
-    h+=ofBox('cap',undefined,true);
+    h+=ofBox('cap',undefined,true)+ofLearnCard();
     h+=card('Capital',partnerCapHTML+
       inlineCapDropdown+
       (isMultiOwner ?
@@ -16261,6 +16322,8 @@ function pgHelp(){
     bi(
       '<p><b>Partnership / Company / SHG Setup:</b> Go to Profile → Constitution → select Partnership, Private Limited Company, SHG, etc. A purple "Partners / Directors / Members" box appears — tap + Add Partner, enter Name, Role, Share %, PAN, DIN/Aadhar, then tap Save Profile. The labels change automatically (Partners for Partnership/LLP, Directors for Companies, Office Bearers for SHG/JLG).</p>' +
       '<p><b>🏦 Own funds must be at least 25% of the loan limit applied:</b> The app checks Own Funds = Capital + retained Profit + interest-free Unsecured Loans (from promoters/relatives/friends) against the loan limit you apply for. If this is below 25% the ratio turns <b style="color:#C62828">RED</b>, the app speaks a warning, and it tells you (1) how much loan can be given on your present own funds (own funds ÷ 25%) and (2) how much more capital to add to get the full loan applied (25% of loan − own funds). You see it on Capital/Loans → Capital, in Loan Readiness, in the Scheme Finder bank check (it blocks the bank-ready file) and on top of CMA Data (plus a Promoter\'s Margin Test in Cost of Project). Tap 🔊 to hear it again.</p>' +
+      '<p><b>🎓 Learning sample (own funds below 25%):</b> Go to Capital/Loans → Capital and tap <b>Load sample</b>. The app keeps a safe copy of your data and loads a small practice business (capital ₹1,00,000 + interest-free friend loan ₹50,000, loan applied ₹10,00,000) where own funds are only 15% — the ratio shows red and is spoken, with the loan that can be given and the capital to add. Add another unsecured loan and see it stay red; then add Additional Capital and see it turn green. A purple bar shows while the sample is on; tap <b>Remove sample &amp; restore my data</b> to get your own data back exactly as it was. You can load and remove it any number of times.</p>' +
+      '<p><b>How to remove the sample and restore your data:</b> (1) Tap <b>Remove</b> on the purple bar at the top of any page, or go to Capital/Loans → Capital and tap <b>Remove sample &amp; restore my data</b>. (2) Confirm with OK. (3) Your own data comes back exactly as it was and the purple bar disappears. Do not make real entries while the sample is on — they would be replaced when you restore.</p>' +
       '<p><b>🔒 Initial vs Additional Capital (important rule):</b> Initial Capital can be entered only ONCE — for a proprietor one time, for a partnership/company once for each partner. After that the app refuses any more entry or change in Initial Capital and shows a message. Any later money you put in must be recorded as <b>Additional Capital</b> (proprietor: Additional Capital box; partners: choose Capital type = Additional). Additional Capital can be entered only after Initial Capital is recorded.</p>' +
       '<p><b>Adding Capital per Partner:</b> Go to Capital/Loans → Capital. Select the partner\'s name from "Introduced By", then type the amount in "Amount to ADD now (₹)" — this is always the NEW amount being introduced right now, never the running total. Tap Save Capital. The purple summary box updates automatically and shows each partner\'s running total — do not edit those numbers directly.</p>' +
       '<p><b>Drawings by a Specific Partner:</b> Go to Capital/Loans → Drawings. Select the partner under "Withdrawn By" before entering the amount, so withdrawals are tracked per person.</p>' +
@@ -16271,6 +16334,8 @@ function pgHelp(){
       '<p><b>Income Tax Rates Change Every Year:</b> Income Tax slab rates, rebate limits and deduction caps (80C, 80D etc.) are revised almost every year in the Union Budget. This app keeps the current year\'s rates pre-filled for the latest known Assessment Year. If you select a future AY that has not yet been updated, the app automatically uses the most recent available year\'s rates and clearly shows which year\'s rules were applied, so your calculation never breaks — but please verify against the latest Budget announcement for full accuracy, or ask the developer to update the rates for the new year.</p>',
       '<p><b>Partnership / Company / SHG Setup:</b> Profile → Constitution में जाएं → Partnership, Private Limited Company, SHG आदि चुनें। एक purple "Partners / Directors / Members" box दिखेगा — + Add Partner दबाएं, Name, Role, Share %, PAN, DIN/Aadhar भरें, फिर Save Profile दबाएं। Labels अपने आप बदल जाते हैं (Partnership के लिए Partners, Company के लिए Directors, SHG के लिए Office Bearers)।</p>' +
       '<p><b>🏦 अपने फंड लोन-सीमा के कम से कम 25% होने चाहिए:</b> ऐप अपने फंड = पूंजी + जमा मुनाफ़ा + बिना ब्याज के अनसिक्योर्ड लोन (प्रमोटर/रिश्तेदार/मित्र से) को माँगी गई लोन-सीमा से मिलाता है। 25% से कम हो तो अनुपात <b style="color:#C62828">लाल</b> दिखता है, ऐप बोलकर चेतावनी देता है और बताता है: (1) मौजूदा अपने फंड पर कितना लोन मिल सकता है (अपने फंड ÷ 25%) और (2) माँगा पूरा लोन लेने के लिए कितनी और पूंजी डालनी है (लोन का 25% − अपने फंड)। यह Capital/Loans → Capital, Loan Readiness, Scheme Finder की बैंक जाँच (बैंक-फ़ाइल रोकता है) और CMA Data के ऊपर दिखता है (Cost of Project में Promoter\'s Margin Test भी)। दोबारा सुनने के लिए 🔊 दबाएं।</p>' +
+      '<p><b>🎓 सीखने का सैंपल (अपने फंड 25% से कम):</b> Capital/Loans → Capital में <b>सैंपल लगाएँ</b> दबाएँ। ऐप आपके डेटा की सुरक्षित कॉपी रखकर एक छोटा अभ्यास-व्यवसाय लगाता है (पूंजी ₹1,00,000 + बिना ब्याज का दोस्त का लोन ₹50,000, माँगा लोन ₹10,00,000) जिसमें अपने फंड सिर्फ़ 15% हैं — अनुपात लाल दिखता है, बोलकर बताता है, कितना लोन मिल सकता है और कितनी पूंजी डालनी है। एक और अनसिक्योर्ड लोन जोड़कर देखें कि लाल रहता है; फिर Additional Capital डालें तो हरा हो जाता है। सैंपल चालू होने पर ऊपर बैंगनी पट्टी दिखती है; <b>सैंपल हटाएँ और मेरा डेटा वापस लाएँ</b> दबाने पर आपका डेटा जैसा था वैसा लौट आता है। जितनी बार चाहें लगाएँ और हटाएँ।</p>' +
+      '<p><b>सैंपल हटाकर अपना डेटा वापस कैसे लाएँ:</b> (1) किसी भी पेज के ऊपर की बैंगनी पट्टी में <b>हटाएँ</b> दबाएँ, या Capital/Loans → Capital में <b>सैंपल हटाएँ और मेरा डेटा वापस लाएँ</b> दबाएँ। (2) OK से पक्का करें। (3) आपका डेटा जैसा था वैसा लौट आता है और बैंगनी पट्टी हट जाती है। सैंपल चालू रहते असली एंट्री न करें — वापस लाने पर वे मिट जाएँगी।</p>' +
       '<p><b>🔒 Initial और Additional Capital (ज़रूरी नियम):</b> Initial Capital सिर्फ़ एक बार दर्ज हो सकती है — proprietor के लिए एक बार, partnership/company में हर partner के लिए एक बार। इसके बाद Initial Capital में कोई और एंट्री या बदलाव नहीं होगा, ऐप संदेश दिखाएगा। बाद में जो भी पैसा लगाएं वह <b>Additional Capital</b> में दर्ज करें (proprietor: Additional Capital वाला खाना; partners: Capital type = Additional चुनें)। Additional Capital तभी दर्ज होगी जब Initial Capital दर्ज हो चुकी हो।</p>' +
       '<p><b>हर Partner की Capital जोड़ना:</b> Capital/Loans → Capital में जाएं। "Introduced By" में partner का नाम चुनें, फिर "Amount to ADD now (₹)" में राशि लिखें — यह हमेशा अभी जोड़ी जा रही NEW राशि है, total नहीं। Save Capital दबाएं। Purple summary box अपने आप update हो जाता है और हर partner का running total दिखाता है — इन numbers को सीधे edit न करें।</p>' +
       '<p><b>किसी एक Partner की Drawings:</b> Capital/Loans → Drawings में जाएं। राशि डालने से पहले "Withdrawn By" में partner चुनें, ताकि निकासी हर व्यक्ति के नाम से track हो।</p>' +
