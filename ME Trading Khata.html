@@ -2897,6 +2897,88 @@ function ofWhatIfRun(){
     exL('इन फंड पर अधिकतम लोन: ','ਇਨ੍ਹਾਂ ਫੰਡਾਂ ਤੇ ਵੱਧ ਤੋਂ ਵੱਧ ਲੋਨ: ','Maximum loan on these funds: ')+ofFmt(maxLoan)+(ok?'':' · '+exL('और पूंजी चाहिए: ','ਹੋਰ ਪੂੰਜੀ ਚਾਹੀਦੀ: ','More capital needed: ')+ofFmt(miss))+'</span>';
 }
 setTimeout(function(){ try{ ofWhatIfRun(); }catch(e){} },0);
+// ===== "Do you want to enter now?" — how-to answers offer to open the screen =====
+var AI_INTENTS=[
+ {k:'schemes',re:/scheme|yojana|योजना|ਯੋਜਨਾ|mudra|pmegp|cgtmse|svanidhi|स्वनिधि/,fn:'exSchemes'},
+ {k:'readiness',re:/readiness|loan ready|tayyari|तैयारी|ਤਿਆਰੀ|own funds? (check|ratio)|25 ?%/,fn:'exLoanReadiness'},
+ {k:'whatif',re:/what.?if|simulat|सिमुलेटर|ਸਿਮੂਲੇਟਰ|क्या होगा अगर|ਕੀ ਹੋਵੇਗਾ ਜੇ/,page:'capital',tab:'overview',focus:'wi_loan'},
+ {k:'sample',re:/(learning|practice|sample|सैंपल|ਸੈਂਪਲ).{0,30}(load|laga|लगा|ਲਾ|start|use)|(load|laga|लगा|ਲਾ).{0,15}(sample|सैंपल|ਸੈਂਪਲ)/,page:'capital',tab:'overview'},
+ {k:'cap_initial',re:/(initial|opening|shuru|shuruati|शुरुआती|ਸ਼ੁਰੂਆਤੀ).{0,20}(capital|poonji|punji|पूंजी|पूँजी|ਪੂੰਜੀ)|(capital|poonji|पूंजी|ਪੂੰਜੀ).{0,15}(initial|opening|first|pehli|पहली)/,page:'capital',tab:'overview',focus:'c_i|c_new'},
+ {k:'cap_add',re:/(additional|extra|baad|aur|more|naya|new|add|अतिरिक्त|बाद|ਵਾਧੂ|ਬਾਅਦ).{0,20}(capital|poonji|punji|पूंजी|पूँजी|ਪੂੰਜੀ)|(capital|poonji|पूंजी|ਪੂੰਜੀ).{0,20}(add|jod|dal|डाल|जोड़|ਪਾ|ਜੋੜ|enter|entry|kaise|कैसे|ਕਿਵੇਂ)/,page:'capital',tab:'overview',focus:'c_a|c_new'},
+ {k:'drawings',re:/drawing|withdraw.{0,12}(owner|proprietor|partner)|owner.{0,10}withdraw|ड्रॉइंग|निजी खर्च|ਡਰਾਇੰਗ/,page:'capital',tab:'drawings'},
+ {k:'repay',re:/repay|installment|emi (pay|bhar)|kist|किस्त|ਕਿਸ਼ਤ|loan (chukao|chuka|वापस)/,page:'capital',tab:'repay'},
+ {k:'interest',re:/interest due|byaj|ब्याज|ਵਿਆਜ/,page:'capital',tab:'interest'},
+ {k:'fixedassets',re:/fixed asset|machinery|machine|furniture|vehicle|मशीन|वाहन|ਮਸ਼ੀਨ/,page:'capital',tab:'fixedassets'},
+ {k:'addloan',re:/(add|take|new|receive|record|enter|bank|unsecured|friend|relative).{0,15}loan|loan.{0,15}(add|enter|record|receive|liya|lena|jod|कैसे|how)|लोन.{0,12}(जोड़|दर्ज|लिया|कैसे)|ਲੋਨ.{0,12}(ਜੋੜ|ਦਰਜ|ਲਿਆ|ਕਿਵੇਂ)/,page:'capital',tab:'addloan'},
+ {k:'returns',re:/return|wapas|वापसी|ਵਾਪਸੀ/,page:'returns'},
+ {k:'sales',re:/\bsale|\bsell|bikri|bikree|invoice|\bbill\b|बिक्री|बिल|ਵਿਕਰੀ|ਬਿੱਲ/,page:'sales'},
+ {k:'purchase',re:/purchase|kharid|खरीद|ਖਰੀਦ|supplier bill/,page:'purchase'},
+ {k:'expenses',re:/expense|kharcha|खर्च|ਖਰਚ|rent|salary|electricity|वेतन/,page:'expenses'},
+ {k:'production',re:/production|consumption|raw material|कच्चा माल|उत्पादन|ਉਤਪਾਦਨ/,page:'production'},
+ {k:'inventory',re:/inventory|stock|\bitem|product|\bmaal\b|माल|स्टॉक|ਸਟਾਕ|ਮਾਲ/,page:'inventory'},
+ {k:'debtcred',re:/debtor|creditor|customer|supplier|party|udhaar|udhar|उधार|ग्राहक|पार्टी|ਗਾਹਕ|ਉਧਾਰ|receipt|payment (received|made|diya|liya)|collect/,page:'debtcred'},
+ {k:'recon',re:/recon|reconcil|मिलान|ਮਿਲਾਨ/,page:'recon'},
+ {k:'cashbank',re:/\bcash\b|\bbank\b|deposit|नकद|बैंक|ਨਕਦ|ਬੈਂਕ/,page:'cashbank'},
+ {k:'journal',re:/journal|voucher|adjust|जर्नल|ਜਰਨਲ/,page:'journal'},
+ {k:'gst',re:/\bgst|जीएसटी|ਜੀਐਸਟੀ/,page:'gstmodule'},
+ {k:'hsn',re:/\bhsn|\bsac\b/,page:'hsnmaster'},
+ {k:'reminders',re:/reminder|yaad|याद|ਯਾਦ/,page:'reminders'},
+ {k:'emi',re:/\bemi\b|ईएमआई/,page:'emi'},
+ {k:'profile',re:/profile|business name|gstin|address|प्रोफाइल|ਪ੍ਰੋਫਾਈਲ|constitution/,page:'profile'},
+ {k:'loanassess',re:/loan assessment|dscr|\bmpbf\b|assess/,page:'loanassess'},
+ {k:'cma',re:/\bcma\b|form (i|ii|iii|iv|v|vi)\b|promoter.?s? margin/,page:'cma'},
+ {k:'income',re:/income tax|itr|आयकर|ਇਨਕਮ/,page:'incometax'},
+ {k:'margin',re:/margin|markup|profit setting/,page:'margin'},
+ {k:'health',re:/health ?check|हेल्थ|ਹੈਲਥ/,page:'healthcheck'},
+ {k:'training',re:/training|tutorial|learn the app|ट्यूटोरियल|ਟਿਊਟੋਰੀਅਲ/,page:'training'},
+ {k:'expiry',re:/expiry|expire|एक्सपायरी|ਮਿਆਦ/,fn:'exExpiry'},
+ {k:'photo',re:/photo|picture|image|फोटो|ਫੋਟੋ/,fn:'exPhotoManager'},
+ {k:'history',re:/history|audit trail|हिस्ट्री|ਹਿਸਟਰੀ/,fn:'exHistory'},
+ {k:'askbooks',re:/ask (my )?books|poochho|पूछें|ਪੁੱਛੋ/,fn:'exAskBooks'},
+ {k:'backup',re:/backup|restore|export|import|बैकअप|ਬੈਕਅੱਪ/,fn:'exBackupModal'},
+ {k:'monthly',re:/monthly|month end|मासिक|ਮਹੀਨਾ/,page:'monthlystmt'},
+ {k:'stockstmt',re:/stock statement|स्टॉक स्टेटमेंट/,page:'stockstmt'},
+ {k:'reports',re:/report|balance sheet|profit and loss|p&l|trial balance|रिपोर्ट|ਰਿਪੋਰਟ/,page:'reports'},
+ {k:'daily',re:/daily register|day book|रोज़नामचा|ਰੋਜ਼ਨਾਮਚਾ/,page:'dailyregister'}
+];
+var AI_HOWTO=/how|kaise|kaisey|kese|kaisay|kiven|कैसे|ਕਿਵੇਂ|where|kahan|kidhar|कहाँ|कहां|ਕਿੱਥੇ|\badd\b|enter|record|entry|dalna|dalein|daalna|jodna|jodein|jod |जोड़|दर्ज|डालना|डालें|डाल|ਪਾਉ|ਪਾਓ|ਜੋੜ|ਦਰਜ|karna|karen|karein|करना|करें|ਕਰਨਾ|ਕਰੋ|\bnew\b|create|make|banana|बनाना|ਬਣਾ|\bopen\b|start|\buse\b|load|take|receive|pay\b|want to|chahiye|चाहिए|ਚਾਹੀਦਾ/;
+function aiFindIntent(q){
+  q=String(q||'').toLowerCase(); if(!AI_HOWTO.test(q)) return null;
+  for(var i=0;i<AI_INTENTS.length;i++){ var it=AI_INTENTS[i]; if(!it.re.test(q)) continue;
+    if(it.fn){ if(typeof window[it.fn]!=='function') continue; }
+    else if(!(window.PAGES_EN&&PAGES_EN[it.page])) continue;
+    var o=Object.assign({},it);
+    if(it.k==='cap_add' && !(/additional|extra|baad|aur|more|अतिरिक्त|बाद|ਵਾਧੂ|ਬਾਅਦ/.test(q)) && !((+D.capital.initialCapital||0)>0)){ o.focus='c_i|c_new'; }
+    if(it.k==='cap_initial' && (+D.capital.initialCapital||0)>0){ o.focus='c_a|c_new'; }
+    return o; }
+  return null;
+}
+function aiScreenName(it){ if(it.fn){ return ({exSchemes:exL('स्कीम फाइंडर','ਸਕੀਮ ਫਾਈਂਡਰ','Scheme Finder'),exLoanReadiness:exL('लोन तैयारी','ਲੋਨ ਤਿਆਰੀ','Loan Readiness'),exExpiry:exL('एक्सपायरी','ਮਿਆਦ','Expiry'),exPhotoManager:exL('फोटो','ਫੋਟੋ','Photos'),exHistory:exL('हिस्ट्री','ਹਿਸਟਰੀ','History'),exAskBooks:exL('बुक्स से पूछें','ਬੁੱਕਸ ਤੋਂ ਪੁੱਛੋ','Ask my books'),exBackupModal:exL('बैकअप','ਬੈਕਅੱਪ','Backup')})[it.fn]||it.fn; } var base=(typeof t==='function')?t(it.page):it.page; var tabs={drawings:exL('ड्रॉइंग','ਡਰਾਇੰਗ','Drawings'),addloan:exL('लोन जोड़ें','ਲੋਨ ਜੋੜੋ','Add Loan'),repay:exL('लोन चुकाएँ','ਲੋਨ ਚੁਕਾਓ','Repay Loan'),interest:exL('ब्याज देय','ਵਿਆਜ ਦੇਣਯੋਗ','Interest Due'),fixedassets:exL('फिक्स्ड एसेट','ਫਿਕਸਡ ਐਸੇਟ','Fixed Assets')}; return base+(tabs[it.tab]?' → '+tabs[it.tab]:''); }
+function aiOfferFor(q){
+  try{ var it=aiFindIntent(q); if(!it) return '';
+    window._aiSeq=(window._aiSeq||0)+1; var id=window._aiSeq; window._aiIntents=window._aiIntents||{}; window._aiIntents[id]=it; window._aiLastIntent=id;
+    return '<!--AIO'+id+'--><div style="margin-top:10px;padding:10px;border-radius:10px;background:#E8F5E9;border:1px solid #2E7D32"><div style="font-weight:800;color:#1B5E20;font-size:13px">👉 '+exL('क्या आप अभी दर्ज करना चाहते हैं?','ਕੀ ਤੁਸੀਂ ਹੁਣੇ ਦਰਜ ਕਰਨਾ ਚਾਹੁੰਦੇ ਹੋ?','Do you want to enter it now?')+'</div><div style="font-size:11.5px;color:#33691E;margin:3px 0 7px">'+aiScreenName(it)+'</div>'+
+      '<button onclick="aiGoNow('+id+')" style="border:none;border-radius:8px;padding:9px 14px;background:#2E7D32;color:#fff;font-weight:800;cursor:pointer;margin-right:8px">✅ '+exL('हाँ, ले चलो','ਹਾਂ, ਲੈ ਚੱਲੋ','Yes, take me there')+'</button>'+
+      '<button onclick="aiGoNo('+id+')" style="border:1px solid #90A4AE;border-radius:8px;padding:9px 14px;background:#fff;color:#455A64;font-weight:700;cursor:pointer">'+exL('नहीं','ਨਹੀਂ','No')+'</button></div><!--/AIO'+id+'-->';
+  }catch(e){ return ''; } }
+function aiStripOffer(id){ try{ if(window._aiHistory) _aiHistory.forEach(function(m){ if(m&&typeof m.content==='string') m.content=m.content.replace(new RegExp('<!--AIO'+id+'-->[\\s\\S]*?<!--/AIO'+id+'-->'),''); }); }catch(e){} }
+function aiGoNow(id){
+  var it=(window._aiIntents||{})[id]; if(!it) return; aiStripOffer(id); window._aiLastIntent=null;
+  try{
+    if(it.fn){ go('dashboard'); setTimeout(function(){ try{ window[it.fn](); }catch(e){} },80); return; }
+    if(it.tab) window._captab=it.tab;
+    go(it.page);
+    setTimeout(function(){ try{ var el=null; if(it.focus){ it.focus.split('|').some(function(id){ el=document.getElementById(id); return !!el; }); } if(el){ el.scrollIntoView({block:'center'}); if(!el.readOnly) el.focus(); el.style.outline='3px solid #2E7D32'; setTimeout(function(){ el.style.outline=''; },3000); } }catch(e){} },150);
+    toast('📍 '+aiScreenName(it)+' — '+exL('अब विवरण भरकर सेव करें।','ਹੁਣ ਵੇਰਵੇ ਭਰ ਕੇ ਸੇਵ ਕਰੋ।','now fill in the details and save.'));
+  }catch(e){}
+}
+function aiGoNo(id){ aiStripOffer(id); window._aiLastIntent=null; try{ renderPage(); }catch(e){} toast(exL('ठीक है। जब चाहें पूछें।','ਠੀਕ ਹੈ। ਜਦੋਂ ਚਾਹੋ ਪੁੱਛੋ।','Okay. Ask whenever you like.')); }
+(function(){ var _sa=window.smartAIAnswer; if(typeof _sa!=='function') return;
+  window.smartAIAnswer=function(q){
+    var s=String(q||'').trim().toLowerCase();
+    if(window._aiLastIntent && /^(yes|y|yeah|yep|haan|han|haa|ha|ji|ji haan|ok|okay|sure|हाँ|हां|जी|ठीक है|ਹਾਂ|ਜੀ|ਠੀਕ ਹੈ)[\s.!]*$/.test(s)){ var id=window._aiLastIntent; setTimeout(function(){ aiGoNow(id); },400); return exL('ठीक है — खोल रहा हूँ…','ਠੀਕ ਹੈ — ਖੋਲ੍ਹ ਰਿਹਾ ਹਾਂ…','Okay — opening it…'); }
+    if(window._aiLastIntent && /^(no|n|nope|nahi|nahin|na|नहीं|नही|ना|ਨਹੀਂ|ਨਾ)[\s.!]*$/.test(s)){ aiStripOffer(window._aiLastIntent); window._aiLastIntent=null; return exL('ठीक है। कुछ और पूछना हो तो पूछें।','ਠੀਕ ਹੈ। ਹੋਰ ਕੁਝ ਪੁੱਛਣਾ ਹੋਵੇ ਤਾਂ ਪੁੱਛੋ।','Okay. Ask me anything else.'); }
+    var a=_sa.apply(this,arguments); return a+aiOfferFor(q); }; })();
 function paToDev(t){ try{ var out='',s=String(t),i,c,n; for(i=0;i<s.length;i++){ c=s.charCodeAt(i);
   if(c===0x0A71){ n=s.charCodeAt(i+1); if(n>=0x0A15&&n<=0x0A39){ out+=String.fromCharCode(n-0x100+0)+'्'; } continue; }
   if(c===0x0A70||c===0x0A02){ out+='ं'; continue; }
@@ -5813,7 +5895,7 @@ function askAI(quickQ){
       reply='❌ Error: '+data.error.message+'<br><small>Check your proxy URL in Data → AI Advisor Settings</small>';
     }
     _aiHistory=_aiHistory.filter(function(m){return m.content.indexOf('Thinking')<0;});
-    _aiHistory.push({role:'assistant',content:reply.replace(/\n/g,'<br>')});
+    _aiHistory.push({role:'assistant',content:reply.replace(/\n/g,'<br>')+(/^❌|Sorry, could not/.test(reply)?'':aiOfferFor(question))});
     renderPage();
     setTimeout(function(){var chat=document.getElementById('ai-chat');if(chat)chat.scrollTop=chat.scrollHeight;},100);
   })
@@ -16462,6 +16544,7 @@ function pgHelp(){
     bi(
       '<p><b>Partnership / Company / SHG Setup:</b> Go to Profile → Constitution → select Partnership, Private Limited Company, SHG, etc. A purple "Partners / Directors / Members" box appears — tap + Add Partner, enter Name, Role, Share %, PAN, DIN/Aadhar, then tap Save Profile. The labels change automatically (Partners for Partnership/LLP, Directors for Companies, Office Bearers for SHG/JLG).</p>' +
       '<p><b>🏦 Own funds must be at least 25% of the loan limit applied:</b> The app checks Own Funds = Capital + retained Profit + interest-free Unsecured Loans (from promoters/relatives/friends) against the loan limit you apply for. If this is below 25% the ratio turns <b style="color:#C62828">RED</b>, the app speaks a warning, and it tells you (1) how much loan can be given on your present own funds (own funds ÷ 25%) and (2) how much more capital to add to get the full loan applied (25% of loan − own funds). You see it on Capital/Loans → Capital, in Loan Readiness, in the Scheme Finder bank check (it blocks the bank-ready file) and on top of CMA Data (plus a Promoter\'s Margin Test in Cost of Project). Tap 🔊 to hear it again.</p>' +
+      '<p><b>👉 Ask AI — "Do you want to enter it now?":</b> When you ask a how-to question (for example "how to add capital", "how to record a sale", "how to add a loan"), the answer ends with <b>Do you want to enter it now?</b>. Tap <b>Yes, take me there</b> (or type yes) and the app opens that exact screen and highlights the box to fill; tap <b>No</b> to stay. This works for capital, loans, sales, purchases, expenses, stock, customers/suppliers, cash/bank, journal, GST, CMA, backup, schemes and more.</p>' +
       '<p><b>🧮 What-if simulator:</b> Capital/Loans → Capital has a blue "What-if simulator" card. Change the loan applied, new capital or an interest-free unsecured loan and see the own-funds ratio, the maximum loan and the capital still needed instantly. Nothing is saved.</p>' +
       '<p><b>🎓 Learning sample (own funds below 25%):</b> Go to Capital/Loans → Capital and tap <b>Load sample</b>. The app keeps a safe copy of your data and loads a small practice business (capital ₹1,00,000 + interest-free friend loan ₹50,000, loan applied ₹10,00,000) where own funds are only 15% — the ratio shows red and is spoken, with the loan that can be given and the capital to add. Add another unsecured loan and see it stay red; then add Additional Capital and see it turn green. A purple bar shows while the sample is on; tap <b>Remove sample &amp; restore my data</b> to get your own data back exactly as it was. You can load and remove it any number of times.</p>' +
       '<p><b>How to remove the sample and restore your data:</b> (1) Tap <b>Remove</b> on the purple bar at the top of any page, or go to Capital/Loans → Capital and tap <b>Remove sample &amp; restore my data</b>. (2) Confirm with OK. (3) Your own data comes back exactly as it was and the purple bar disappears. Do not make real entries while the sample is on — they would be replaced when you restore. <b>Safety:</b> if you already have real data, the app warns you, downloads a backup file, asks you to type SAMPLE, and loads the sample only after a safe copy is stored inside the app; if that copy cannot be made, nothing is replaced. If you did make entries during the sample, you are warned and a backup file of them is downloaded before restore.</p>' +
@@ -16475,6 +16558,7 @@ function pgHelp(){
       '<p><b>Income Tax Rates Change Every Year:</b> Income Tax slab rates, rebate limits and deduction caps (80C, 80D etc.) are revised almost every year in the Union Budget. This app keeps the current year\'s rates pre-filled for the latest known Assessment Year. If you select a future AY that has not yet been updated, the app automatically uses the most recent available year\'s rates and clearly shows which year\'s rules were applied, so your calculation never breaks — but please verify against the latest Budget announcement for full accuracy, or ask the developer to update the rates for the new year.</p>',
       '<p><b>Partnership / Company / SHG Setup:</b> Profile → Constitution में जाएं → Partnership, Private Limited Company, SHG आदि चुनें। एक purple "Partners / Directors / Members" box दिखेगा — + Add Partner दबाएं, Name, Role, Share %, PAN, DIN/Aadhar भरें, फिर Save Profile दबाएं। Labels अपने आप बदल जाते हैं (Partnership के लिए Partners, Company के लिए Directors, SHG के लिए Office Bearers)।</p>' +
       '<p><b>🏦 अपने फंड लोन-सीमा के कम से कम 25% होने चाहिए:</b> ऐप अपने फंड = पूंजी + जमा मुनाफ़ा + बिना ब्याज के अनसिक्योर्ड लोन (प्रमोटर/रिश्तेदार/मित्र से) को माँगी गई लोन-सीमा से मिलाता है। 25% से कम हो तो अनुपात <b style="color:#C62828">लाल</b> दिखता है, ऐप बोलकर चेतावनी देता है और बताता है: (1) मौजूदा अपने फंड पर कितना लोन मिल सकता है (अपने फंड ÷ 25%) और (2) माँगा पूरा लोन लेने के लिए कितनी और पूंजी डालनी है (लोन का 25% − अपने फंड)। यह Capital/Loans → Capital, Loan Readiness, Scheme Finder की बैंक जाँच (बैंक-फ़ाइल रोकता है) और CMA Data के ऊपर दिखता है (Cost of Project में Promoter\'s Margin Test भी)। दोबारा सुनने के लिए 🔊 दबाएं।</p>' +
+      '<p><b>👉 Ask AI — "क्या आप अभी दर्ज करना चाहते हैं?":</b> जब आप "पूंजी कैसे जोड़ें", "बिक्री कैसे दर्ज करें", "लोन कैसे जोड़ें" जैसे सवाल पूछते हैं तो जवाब के अंत में <b>क्या आप अभी दर्ज करना चाहते हैं?</b> आता है। <b>हाँ, ले चलो</b> दबाएँ (या yes/हाँ लिखें) — ऐप सीधे उसी स्क्रीन पर खोल देता है और भरने वाला खाना चमकाता है; <b>नहीं</b> दबाएँ तो यहीं रहें। यह पूंजी, लोन, बिक्री, खरीद, खर्च, स्टॉक, ग्राहक/सप्लायर, कैश/बैंक, जर्नल, GST, CMA, बैकअप, स्कीम आदि सब के लिए चलता है।</p>' +
       '<p><b>🧮 क्या होगा अगर (सिमुलेटर):</b> Capital/Loans → Capital में नीला "क्या होगा अगर" कार्ड है। माँगा लोन, नई पूंजी या बिना ब्याज का अनसिक्योर्ड लोन बदलकर तुरंत अनुपात, अधिकतम लोन और बाकी चाहिए पूंजी देखें। कुछ सेव नहीं होता।</p>' +
       '<p><b>🎓 सीखने का सैंपल (अपने फंड 25% से कम):</b> Capital/Loans → Capital में <b>सैंपल लगाएँ</b> दबाएँ। ऐप आपके डेटा की सुरक्षित कॉपी रखकर एक छोटा अभ्यास-व्यवसाय लगाता है (पूंजी ₹1,00,000 + बिना ब्याज का दोस्त का लोन ₹50,000, माँगा लोन ₹10,00,000) जिसमें अपने फंड सिर्फ़ 15% हैं — अनुपात लाल दिखता है, बोलकर बताता है, कितना लोन मिल सकता है और कितनी पूंजी डालनी है। एक और अनसिक्योर्ड लोन जोड़कर देखें कि लाल रहता है; फिर Additional Capital डालें तो हरा हो जाता है। सैंपल चालू होने पर ऊपर बैंगनी पट्टी दिखती है; <b>सैंपल हटाएँ और मेरा डेटा वापस लाएँ</b> दबाने पर आपका डेटा जैसा था वैसा लौट आता है। जितनी बार चाहें लगाएँ और हटाएँ।</p>' +
       '<p><b>सैंपल हटाकर अपना डेटा वापस कैसे लाएँ:</b> (1) किसी भी पेज के ऊपर की बैंगनी पट्टी में <b>हटाएँ</b> दबाएँ, या Capital/Loans → Capital में <b>सैंपल हटाएँ और मेरा डेटा वापस लाएँ</b> दबाएँ। (2) OK से पक्का करें। (3) आपका डेटा जैसा था वैसा लौट आता है और बैंगनी पट्टी हट जाती है। सैंपल चालू रहते असली एंट्री न करें — वापस लाने पर वे मिट जाएँगी। <b>सुरक्षा:</b> अगर आपके पास असली डेटा है तो ऐप चेतावनी देता है, बैकअप फ़ाइल डाउनलोड करता है, SAMPLE टाइप करवाता है, और ऐप के अंदर सुरक्षित कॉपी बनने के बाद ही सैंपल लगाता है; कॉपी न बन सके तो कुछ नहीं बदलता। सैंपल के दौरान एंट्री हुई हों तो वापस लाने से पहले चेतावनी और उनकी बैकअप फ़ाइल मिलती है।</p>' +
