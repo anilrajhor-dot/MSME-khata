@@ -1,0 +1,22 @@
+{
+ "name": "ME All In One Khata",
+ "short_name": "All In One Khata",
+ "start_url": "./ME%20All%20In%20One%20Khata.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#ffffff",
+ "theme_color": "#1565C0",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
