@@ -608,7 +608,9 @@ window.addEventListener('beforeunload', function(){
 function fmt(n,d){d=d||0;if(isNaN(n))return'0';return Number(n).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function fc(n){return'₹'+fmt(n,2);}
 function fmtq(n){ if(isNaN(n)) return '0'; n=Math.round((+n)*10000)/10000; return Number(n).toLocaleString('en-IN',{maximumFractionDigits:4}); }
-function td(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function mekIso(d){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(d||new Date()); }catch(e){ d=d||new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); } }
+function td(){ return mekIso(new Date()); }
+function aiSafeHtml(s){ s=esc(String(s==null?'':s)); return s.replace(/&lt;(\/?)(b|i|br|strong|em|ul|ol|li|p)&gt;/g,'<$1$2>'); }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
 function escJs(s){return esc(String(s==null?'':s).replace(/\\/g,'\\\\')).replace(/&#39;/g,"\\&#39;");}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -1069,8 +1071,9 @@ function debtorBalances(){
     if(m[nm]===undefined){m[nm]=0;order.push(nm);}
     m[nm]+=D.debtors[i].amount;
   }
-  if((+D.opening.debtors||0)>0 && order.length===0){
-    m['(Opening Balance)']=(+D.opening.debtors||0);order.push('(Opening Balance)');
+  if((+D.opening.debtors||0)>0 && !D.debtors.some(function(x){ return x.fromTB||x.ref==='Opening Trial Balance'; })){
+    if(m['(Opening Balance)']===undefined){ m['(Opening Balance)']=0; order.unshift('(Opening Balance)'); }
+    m['(Opening Balance)']+=(+D.opening.debtors||0);
   }
   var out=[];for(i=0;i<order.length;i++)if(Math.abs(m[order[i]])>0.005)out.push({name:order[i],balance:m[order[i]]});
   return out;
@@ -1151,6 +1154,7 @@ function computeAgeingForParty(entries, asOfDate){
 function debtorAgeing(){
   var byName = {};
   D.debtors.forEach(function(d){ var nm=d.name||'Customer'; (byName[nm]=byName[nm]||[]).push(d); });
+  if((+D.opening.debtors||0)>0 && !D.debtors.some(function(x){ return x.fromTB||x.ref==='Opening Trial Balance'; })){ (byName['(Opening Balance)']=byName['(Opening Balance)']||[]).unshift({date:D.opening.takenOn||'2000-01-01',amount:+D.opening.debtors,name:'(Opening Balance)'}); }
   var out = [];
   Object.keys(byName).forEach(function(nm){
     var ageing = computeAgeingForParty(byName[nm]);
@@ -1178,8 +1182,9 @@ function creditorBalances(){
     if(m[nm]===undefined){m[nm]=0;order.push(nm);}
     m[nm]+=D.creditors[i].amount;
   }
-  if((+D.opening.creditors||0)>0 && order.length===0){
-    m['(Opening Balance)']=(+D.opening.creditors||0);order.push('(Opening Balance)');
+  if((+D.opening.creditors||0)>0 && !D.creditors.some(function(x){ return x.fromTB||x.ref==='Opening Trial Balance'; })){
+    if(m['(Opening Balance)']===undefined){ m['(Opening Balance)']=0; order.unshift('(Opening Balance)'); }
+    m['(Opening Balance)']+=(+D.opening.creditors||0);
   }
   var out=[];for(i=0;i<order.length;i++)if(Math.abs(m[order[i]])>0.005)out.push({name:order[i],balance:m[order[i]]});
   return out;
@@ -1207,7 +1212,7 @@ function addMonthsToDate(dateStr, months){
   if(!dateStr || !months) return dateStr;
   var d = new Date(dateStr+'T00:00:00');
   d.setMonth(d.getMonth()+months);
-  return d.toISOString().slice(0,10);
+  return mekIso(d);
 }
 function calcEMIWithMoratorium(principal, ratePct, totalTenureMonths, moratoriumMonths, treatment){
   moratoriumMonths = Math.max(0, Math.min(moratoriumMonths||0, totalTenureMonths-1));
@@ -1774,7 +1779,8 @@ function exLoanScore(){
   add(10,Math.abs(+bs.diff||0)<1?1:0,(LX('बैलेंस शीट','Balance sheet')),(LX('मिलती है','Balanced')),(LX('फ़र्क़ है — Day Close में ठीक करें','Difference: fix from Day Close')));
   var recent=0; [D.sales,D.purchases,D.expenses].forEach(function(a){ (a||[]).forEach(function(r){ if(r.date&&daysBetween(r.date,t)<=30) recent++; }); });
   add(10,recent>=15?1:recent/15,(LX('पिछले 30 दिन की एंट्री','Entries in last 30 days:')+' ')+recent,(LX('हिसाब नियमित है','Regular records')),(LX('रोज़ एंट्री करें — बैंक को नियमित हिसाब चाहिए','Enter daily: banks want regular records')));
-  return {score:Math.round(pts/max*100),rows:rows};
+  var _any=(D.sales||[]).length||(D.purchases||[]).length||(D.expenses||[]).length;
+  return {score:_any?Math.round(pts/max*100):0,rows:rows};
 }
 function exLoanReadiness(){
   var r; try{ r=exLoanScore(); }catch(e){ toast('Could not compute: '+e.message,'e'); return; }
@@ -1791,7 +1797,7 @@ function exLoanPrint(){
   var rows=r.rows.map(function(x){ return '<tr><td>'+(x.ok?'✔':x.mid?'~':'✘')+'</td><td>'+x.label+'</td><td>'+x.txt+'</td></tr>'; }).join('');
   var html='<html><head><meta charset="utf-8"><title>Loan Readiness</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:12px}td,th{border:1px solid #bbb;padding:6px;font-size:13px;text-align:left}.s{font-size:40px;font-weight:800}</style></head><body><h1>'+esc(p.businessName||'Business')+'</h1><div>'+esc(p.ownerName||'')+' · '+esc(p.constitution||'')+' · Udyam: '+esc(p.udyam||'-')+' · GST: '+esc(p.gst||'-')+'</div><div>Date: '+td()+'</div><hr><div>Loan Readiness Score</div><div class="s">'+r.score+' / 100</div>'+
    '<table><tr><th>Key figures</th><th>Amount (₹)</th></tr><tr><td>Sales</td><td>'+Math.round(f.ts)+'</td></tr><tr><td>Net profit</td><td>'+Math.round(f.np)+'</td></tr><tr><td>Capital</td><td>'+Math.round(f.cap)+'</td></tr><tr><td>Loans</td><td>'+Math.round(bs.loans)+'</td></tr><tr><td>Receivables</td><td>'+Math.round(f.dr)+'</td></tr><tr><td>Cash + Bank</td><td>'+Math.round((+f.cb||0)+(+f.bb||0))+'</td></tr><tr><td>Current assets / liabilities</td><td>'+Math.round(bs.currentAssets)+' / '+Math.round(bs.currentLiab)+'</td></tr></table>'+
-   '<table><tr><th></th><th>Check</th><th>Remark</th></tr>'+rows+'</table><p style="font-size:11px;color:#666">Indicative self-assessment prepared from the owner\'s own books in ME Khata. It is not a bank sanction or credit rating.</p><script>window.onload=function(){window.print()}<\/script></body></html>';
+   '<table><tr><th></th><th>Check</th><th>Remark</th></tr>'+rows+'</table><p style="font-size:11px;color:#666">Indicative self-assessment prepared from the owner\'s own books in MSME Khata. It is not a bank sanction or credit rating.</p><script>window.onload=function(){window.print()}<\/script></body></html>';
   var w=window.open('','_blank'); if(!w){ toast('Allow pop-ups to print','e'); return; } w.document.write(html); w.document.close();
 }
 // ---- Full voice sale ----
@@ -2252,7 +2258,7 @@ function exB64(buf){ var s='',b=new Uint8Array(buf); for(var i=0;i<b.length;i++)
 function exUnb64(s){ var r=atob(s), a=new Uint8Array(r.length); for(var i=0;i<r.length;i++) a[i]=r.charCodeAt(i); return a; }
 function exKey(pass,salt){ return crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']).then(function(k){ return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:150000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }); }
 function exEncrypt(text,pass){ var salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12)); return exKey(pass,salt).then(function(k){ return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(text)); }).then(function(ct){ return JSON.stringify({mek:1,s:exB64(salt),i:exB64(iv),d:exB64(ct)}); }); }
-function exDecrypt(json,pass){ var o=JSON.parse(json); if(!o||o.mek!==1) return Promise.reject(new Error('not a ME Khata encrypted backup')); return exKey(pass,exUnb64(o.s)).then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM',iv:exUnb64(o.i)},k,exUnb64(o.d)); }).then(function(pt){ return new TextDecoder().decode(pt); }); }
+function exDecrypt(json,pass){ var o=JSON.parse(json); if(!o||o.mek!==1) return Promise.reject(new Error('not a MSME Khata encrypted backup')); return exKey(pass,exUnb64(o.s)).then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM',iv:exUnb64(o.i)},k,exUnb64(o.d)); }).then(function(pt){ return new TextDecoder().decode(pt); }); }
 function exBackupModal(){
   exModal('🔐 '+exL('सुरक्षित बैकअप','ਸੁਰੱਖਿਅਤ ਬੈਕਅੱਪ','Encrypted backup'),'<div style="font-size:12px;color:#37474F;margin-bottom:8px">'+exL('पासवर्ड से बंद बैकअप फ़ाइल — बिना पासवर्ड कोई नहीं खोल सकता। <b>पासवर्ड भूले तो फ़ाइल कभी नहीं खुलेगी।</b>','ਪਾਸਵਰਡ ਨਾਲ ਬੰਦ ਬੈਕਅੱਪ ਫ਼ਾਈਲ — ਬਿਨਾਂ ਪਾਸਵਰਡ ਕੋਈ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਦਾ। <b>ਪਾਸਵਰਡ ਭੁੱਲੇ ਤਾਂ ਫ਼ਾਈਲ ਕਦੇ ਨਹੀਂ ਖੁੱਲ੍ਹੇਗੀ।</b>','A password-locked backup file. Nobody can open it without the password — and neither can we if you forget it. <b>If you forget the password the file can never be opened.</b>')+'</div>'+
    ('<input id="eb_p1" type="password" placeholder="'+LX('पासवर्ड','Password (6+)')+'" style="width:100%;padding:10px;border:1px solid #BBDEFB;border-radius:8px;box-sizing:border-box;margin-bottom:6px"><input id="eb_p2" type="password" placeholder="'+LX('फिर से','Repeat')+'" style="width:100%;padding:10px;border:1px solid #BBDEFB;border-radius:8px;box-sizing:border-box;margin-bottom:8px"><button onclick="exBackupMake()" style="width:100%;border:none;border-radius:10px;padding:11px;background:#2E7D32;color:#fff;font-weight:700">⬇ '+LX('बैकअप बनाएं','Create backup')+'</button>')+
@@ -2662,7 +2668,7 @@ function lpCss(){ return '<style>body{font-family:Arial,Helvetica,sans-serif;col
 function lpGap(){
   var a=lpRead(), m=lpMetrics(a), list=lpSchemeList(a,m), pick=window._lpScheme||'', sc=list.filter(function(s){ return s.k===pick; })[0]||list.filter(function(s){ return s.st!=='bad'; })[0]||null, ch=lpChecks(a,m,sc), p=D.profile||{};
   var rows=ch.crit.concat(ch.warn.map(function(w){ w.warn=1; return w; })).map(function(c){ return '<tr><td class="'+(c.ok?'ok':'no')+'">'+(c.ok?'OK':(c.warn?'Improve':'FIX'))+'</td><td>'+esc(c.txt)+'</td><td>'+esc(c.fix||'')+'</td></tr>'; }).join('');
-  var html='<!doctype html><html><head><meta charset="utf-8"><title>Loan readiness to-do list</title>'+lpCss()+'</head><body><h1>Loan readiness — to-do list</h1><div class="small">'+esc(p.businessName||'')+' · '+td()+' · Prepared from the owner\'s books in ME Khata</div><table><tr><th>Status</th><th>Check</th><th>What to do</th></tr>'+rows+'</table><p class="small">Indicative only. Not a bank sanction.</p></body></html>';
+  var html='<!doctype html><html><head><meta charset="utf-8"><title>Loan readiness to-do list</title>'+lpCss()+'</head><body><h1>Loan readiness — to-do list</h1><div class="small">'+esc(p.businessName||'')+' · '+td()+' · Prepared from the owner\'s books in MSME Khata</div><table><tr><th>Status</th><th>Check</th><th>What to do</th></tr>'+rows+'</table><p class="small">Indicative only. Not a bank sanction.</p></body></html>';
   lpDownload('Loan-readiness-todo-'+td()+'.html',html);
 }
 function lpMake(){
@@ -2685,7 +2691,7 @@ function lpMake(){
   var rat=function(n,v,b,ok){ return '<tr><td>'+n+'</td><td class="r">'+v+'</td><td>'+b+'</td><td class="'+(ok?'ok':'no')+'">'+(ok?'Meets':'Below norm')+'</td></tr>'; };
   var html='<!doctype html><html><head><meta charset="utf-8"><title>Loan proposal — '+esc2(p.businessName||'')+'</title>'+lpCss()+'</head><body>'+
    '<div class="noprint" style="margin-bottom:10px"><button onclick="window.print()" style="padding:10px 16px;font-weight:700">🖨 Print / Save as PDF</button></div>'+
-   '<h1>Loan Proposal Pack</h1><div class="small">Prepared '+t+' from the owner\'s own books in ME Khata · Scheme: '+esc2(sc.name)+'</div>'+
+   '<h1>Loan Proposal Pack</h1><div class="small">Prepared '+t+' from the owner\'s own books in MSME Khata · Scheme: '+esc2(sc.name)+'</div>'+
    '<h2>1. Application</h2><div class="box">To,<br>The Branch Manager,<br>________________ Bank, ________________ Branch<br><br>Subject: Application for '+esc2(sc.name)+' — '+lpM(a.amount)+'<br><br>Respected Sir / Madam,<br>I, '+esc2(p.ownerName||'')+', proprietor / owner of '+esc2(p.businessName||'')+', request you to kindly sanction a loan of <b>'+lpM(a.amount)+'</b> for '+(a.purpose==='wc'?'working capital':a.purpose==='term'?'a term loan (machinery / premises / vehicle)':'working capital and a term loan')+'. The business details, financials and supporting checklist are given below. I will provide any further document the bank needs.<br><br>Yours faithfully,<br><br>Signature: ______________ &nbsp; Date: '+t+'</div>'+
    '<h2>2. Applicant and business</h2><table>'+row('Business name',esc2(p.businessName||''))+row('Owner / authorised person',esc2(p.ownerName||''))+row('Constitution',esc2(p.constitution||''))+row('Nature of business',esc2(p.businessType||'')+(p.natureOfBusiness?' ('+esc2(p.natureOfBusiness)+')':''))+row('Address',esc2(p.address||''))+row('Mobile / Email',esc2(p.mobile||'')+' / '+esc2(p.email||''))+row('PAN',esc2(p.pan||''))+row('Udyam registration',esc2(p.udyam||''))+row('GSTIN',esc2(p.gst||'Not registered'))+row('Business started',esc2(p.commencementDate||'')+' ('+(Math.round(m.vintage*10)/10)+' years)')+row('Applicant category / area',esc2(a.cat)+' / '+esc2(a.area))+'</table>'+
    '<h2>3. Loan requirement and repayment</h2><table>'+row('Scheme',esc2(sc.name))+row('Loan amount',lpM(a.amount))+row('Purpose',a.purpose==='wc'?'Working capital (CC / OD)':a.purpose==='term'?'Term loan':'Working capital and term loan')+row('Assumed interest rate',a.rate+'% per year')+row('Term loan tenure / EMI',(m.term?a.tenure+' months':'—')+' / '+emiTxt)+row('Security offered',a.collateral>0?lpM(a.collateral):'None (collateral-free / CGTMSE requested)')+(m.wc?row('Working-capital limit basis','Turnover method: 25% of next-year sales '+lpM(m.wcLimit)+', bank finance about '+lpM(m.wcElig)+', margin 5%'):'')+'</table>'+
@@ -2699,7 +2705,7 @@ function lpMake(){
    '<h2>9. Scheme note</h2><div class="box">'+sc.why+'</div>'+
    '<h2>10. Documents to attach</h2><ul style="list-style:none;padding-left:4px">'+docs+'</ul>'+
    '<h2>11. Declaration</h2><div class="box">I declare that the information in this pack is correct to the best of my knowledge and is taken from my own books of account. I am aware that the figures are unaudited and the bank may verify them.<br><br>Signature: ______________________ &nbsp; Name: '+esc2(p.ownerName||'')+' &nbsp; Date: '+t+'</div>'+
-   '<p class="small">Generated by ME Khata. Indicative document prepared from the owner\'s records; it is not a bank sanction, credit rating or audited statement. Scheme rules change — confirm with the bank or scheme portal.</p></body></html>';
+   '<p class="small">Generated by MSME Khata. Indicative document prepared from the owner\'s records; it is not a bank sanction, credit rating or audited statement. Scheme rules change — confirm with the bank or scheme portal.</p></body></html>';
   var csv='Item,Value\nBusiness,"'+(p.businessName||'').replace(/"/g,'""')+'"\nScheme,"'+sc.name+'"\nLoan amount,'+a.amount+'\nAnnual sales,'+Math.round(m.at.annual)+'\nAnnual net profit,'+Math.round(m.npA)+'\nCapital,'+Math.round(f.cap)+'\nDSCR,'+(Math.round(m.dscr*100)/100)+'\nCurrent ratio,'+(Math.round(m.cr*100)/100)+'\nDebt/Capital,'+(Math.round(m.tolTnw*100)/100)+'\n';
   window._lpHtml=html; window._lpCsv=csv; window._lpName=(p.businessName||'Business').replace(/[^A-Za-z0-9]+/g,'-');
   try{ D.loanPack.last={date:t,scheme:sc.name,amount:a.amount}; sv(); exLog('Bank file made / बैंक फ़ाइल बनी',sc.name,a.amount); }catch(e){}
@@ -3093,7 +3099,7 @@ function khataHomeCard(){
     return h+'</div>';
   }catch(e){ return ''; }
 }
-(function(){ var _pd=window.pgDash; if(typeof _pd==='function') window.pgDash=function(){ return khataHomeCard()+_pd.apply(this,arguments); }; })();
+(function(){ var _pd=window.pgDash; if(typeof _pd==='function') window.pgDash=function(){ var rest=_pd.apply(this,arguments); if(mekMode()==='simple') rest='<details style="margin-top:6px"><summary style="cursor:pointer;font-weight:800;font-size:15px;padding:12px;background:#ECEFF1;border-radius:12px">📊 '+exL('और जानकारी देखें','ਹੋਰ ਜਾਣਕਾਰੀ','More details')+'</summary>'+rest+'</details>'; return khataHomeCard()+rest; }; })();
 
 /* ===== Simple mode / Bank & CA mode ===== */
 var MEK_ADV=['journal','recon','emi','bankcalc','loanassess','cma','projections','analytics','incometax','hsnmaster','partycodes','template','ledgerstmt','healthcheck','reminders'];
@@ -3169,7 +3175,7 @@ function mzEl(){ var e=document.getElementById('mekz'); if(!e){ e=document.creat
 function mzClose(){ var e=document.getElementById('mekz'); if(e) e.remove(); document.body.classList.remove('mzopen'); Z=null; try{ window.speechSynthesis.cancel(); }catch(x){} try{ if(curPg==='dashboard') renderPage(); else go('dashboard'); }catch(x){} }
 function mzOpen(kind){ Z={kind:kind,step:0,d:{},buf:'',sub:''}; mzEnter(); }
 function mzEnter(){ var s=MZ_STEPS[Z.kind][Z.step]; if(MZ_KEYSTEPS[s]) Z.buf=(Z.d[s]!=null?String(Z.d[s]):''); mzShow(); try{ if(localStorage.getItem('mek_autoread')==='1') mzSpeak(); }catch(e){} }
-function mzBack(){ if(Z.sub==='madad'||Z.sub==='done') return mzClose(); if(Z.sub){ Z.sub=''; return mzShow(); } if(Z.step<=0) return mzClose(); Z.step--; mzEnter(); }
+function mzBack(){ if(Z.kind==='make'&&!Z.sub&&MZ_STEPS.make[Z.step]==='mok'&&!(mzNum(Z.d.mo)>0)){ Z.step-=2; return mzEnter(); } if(Z.sub==='madad'||Z.sub==='done') return mzClose(); if(Z.sub){ Z.sub=''; return mzShow(); } if(Z.step<=0) return mzClose(); Z.step--; mzEnter(); }
 function mzCur(){ return Z.sub||MZ_STEPS[Z.kind][Z.step]; }
 function mzKey(k){ if(k==='<'){ Z.buf=Z.buf.slice(0,-1); } else if(k==='.'){ if(Z.buf.indexOf('.')<0) Z.buf+=(Z.buf?'.':'0.'); } else { if(Z.buf.length<9) Z.buf+=k; } if(Z.buf==='00') Z.buf='0'; mzShow(); }
 function mzChip(v){ Z.buf=String(v); mzShow(); }
@@ -3336,7 +3342,7 @@ function mzInp(id,lbl,type,val,extra){ return '<label style="font-weight:700;dis
 function mzV(id){ var e=document.getElementById(id); return e?String(e.value||'').trim():''; }
 function mzMicBtn(id){ return '<button class="mzn" style="width:60px;min-height:52px;background:#1565C0;font-size:22px" onclick="mzMic(\''+id+'\')">🎤</button>'; }
 function mzPhBtn(key,after){ return '<button class="mzb" onclick="mzTake(\''+escJs(key)+'\',\''+(after||'mzRe()')+'\')">📷 '+mzL(MZPH[key]?'फोटो बदलें':'फोटो खींचें',MZPH[key]?'Change photo':'Take photo')+'</button>'; }
-function mzTake(key,after){ mzPhotoPick(function(d){ mzPhPut(key,d).then(function(){ try{ eval(after); }catch(e){} }); }); }
+function mzTake(key,after){ mzPhotoPick(function(d){ mzPhPut(key,d).then(function(){ try{ if(after==='mzRe()') mzRe(); else if(after==='mzKeepDraft();mzRe()'){ mzKeepDraft(); mzRe(); } }catch(e){} }); }); }
 function mzIso(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
 function mzAddMonths(iso,m){ var p=iso.split('-'), d=new Date(+p[0],+p[1]-1,+p[2]); d.setMonth(d.getMonth()+m); return mzIso(d); }
 function mzDaysTo(iso){ var p=iso.split('-'), t=new Date(); t.setHours(0,0,0,0); return Math.round((new Date(+p[0],+p[1]-1,+p[2])-t)/86400000); }
@@ -3428,18 +3434,20 @@ MZV.bomnew=function(a){ var d=a.draft, fgs=(D.inventory||[]).filter(function(i){
 function mzKeepDraft(){ var d=Z.args.draft; d.name=mzV('mz_bn')||d.name; d.unit=mzV('mz_bu')||d.unit; }
 function mzBomLine(){ mzKeepDraft(); var id=mzV('mz_br'), q=parseFloat(mzV('mz_bq'))||0; if(!id||q<=0){ toast(mzT('माल और मात्रा चुनें','Choose material and quantity'),'e'); return; } Z.args.draft.lines.push({itemId:id,qty:q}); mzRe(); }
 function mzBomSave(){ mzKeepDraft(); var d=Z.args.draft; if(!d.name){ toast(mzT('नाम लिखें','Enter the product name'),'e'); return; } if(!d.lines.length){ toast(mzT('कम से कम एक माल जोड़ें','Add at least one material'),'e'); return; } var fg=findOrCreateItem(d.name,d.unit||'Pcs','FG'); if(!fg){ toast('Error','e'); return; } if(!D.bom) D.bom=[]; var m={id:uid(),name:d.name,unit:d.unit||'Pcs',fgId:fg.id,lines:d.lines.slice()}; D.bom.push(m); if(MZPH.bmtmp){ mzPhPut('bm_'+m.id,MZPH.bmtmp); mzPhDel('bmtmp'); } sv(); Z.stack.pop(); Z.view='bom'; Z.args={}; toast(mzT('BOM सेव हुआ','BOM saved')); mzShow(); }
-MZ_STEPS.make=['mb','mq','mr','mok']; MZ_KEYSTEPS.mq='mq'; MZ_KEYSTEPS.mr='mr';
+MZ_STEPS.make=['mb','mq','mr','mo','mop','mok']; MZ_KEYSTEPS.mq='mq'; MZ_KEYSTEPS.mr='mr'; MZ_KEYSTEPS.mo='mo';
 function mzOpenMake(bomId){ if(!(D.bom||[]).length){ toast(mzT('पहले BOM बनाएँ','Create a BOM first'),'w'); mzHub('bom'); return; } Z={kind:'make',step:0,d:{},buf:'',sub:''}; if(bomId){ Z.d.bom=bomId; Z.step=1; } mzEnter(); }
-function mzMakeCalc(){ var m=(D.bom||[]).filter(function(x){ return x.id===Z.d.bom; })[0]; if(!m) return null; var g=mzNum(Z.d.mq), r=mzNum(Z.d.mr), tot=g+r, need=[], cost=0, short=[]; m.lines.forEach(function(l){ var it=mzItem(l.itemId)||{}, q=l.qty*tot; need.push({itemId:l.itemId,itemName:it.itemName,unit:it.unit,qty:q}); cost+=q*(+it.avgCost||0); if(q>mzStock(it)+0.0001) short.push(it.itemName); }); return {m:m,good:g,rej:r,need:need,cost:cost,per:g>0?cost/g:0,yield:tot>0?g/tot*100:0,short:short}; }
-(function(){ var _s2=mzShow; mzShow=function(){ if(Z&&Z.kind==='make'&&!Z.hub) return mzMakeRender(); _s2(); }; var _n=mzNext; mzNext=function(){ if(Z&&Z.kind==='make'){ var s=MZ_STEPS.make[Z.step]; if(s==='mq'){ if(mzNum(Z.buf)<=0) return; Z.d.mq=Z.buf; } else if(s==='mr'){ Z.d.mr=Z.buf||'0'; } Z.step++; return mzEnter(); } return _n(); }; })();
+function mzMakeCalc(){ var m=(D.bom||[]).filter(function(x){ return x.id===Z.d.bom; })[0]; if(!m) return null; var g=mzNum(Z.d.mq), r=mzNum(Z.d.mr), oc=mzNum(Z.d.mo), tot=g+r, need=[], cost=oc, short=[]; m.lines.forEach(function(l){ var it=mzItem(l.itemId)||{}, q=l.qty*tot; need.push({itemId:l.itemId,itemName:it.itemName,unit:it.unit,qty:q}); cost+=q*(+it.avgCost||0); if(q>mzStock(it)+0.0001) short.push(it.itemName); }); return {m:m,good:g,rej:r,oc:oc,need:need,cost:cost,per:g>0?cost/g:0,yield:tot>0?g/tot*100:0,short:short}; }
+(function(){ var _s2=mzShow; mzShow=function(){ if(Z&&Z.kind==='make'&&!Z.hub) return mzMakeRender(); _s2(); }; var _n=mzNext; mzNext=function(){ if(Z&&Z.kind==='make'){ var s=MZ_STEPS.make[Z.step]; if(s==='mq'){ if(mzNum(Z.buf)<=0) return; Z.d.mq=Z.buf; } else if(s==='mr'){ Z.d.mr=Z.buf||'0'; } else if(s==='mo'){ Z.d.mo=Z.buf||'0'; if(mzNum(Z.d.mo)<=0) Z.step++; } Z.step++; return mzEnter(); } return _n(); }; })();
 function mzMakeRender(){ var el=mzEl(), s=MZ_STEPS.make[Z.step], q='', b='', f=''; var back='<button onclick="mzBack()">◀</button>';
   if(Z.sub==='done'){ b='<div style="text-align:center;padding-top:20px"><div style="font-size:80px">✅</div><div class="zq">'+mzL('माल बन गया!','Production done!')+'</div><div style="font-size:17px;margin-bottom:14px">'+esc(Z.msg||'')+'</div><button class="mzb" onclick="mzClose()">🏠 '+mzL('होम','Home')+'</button></div>'; }
   else if(s==='mb'){ q=mzL('क्या बनाया?','What did you make?'); (D.bom||[]).forEach(function(m){ b+='<button class="mzb" style="display:flex;gap:10px;align-items:center" onclick="Z.d.bom=\''+escJs(m.id)+'\';Z.step=1;mzEnter()">'+mzPhImg('bm_'+m.id,48,'🏭')+'<span>'+esc(m.name)+'</span></button>'; }); }
   else if(s==='mq'){ var m0=(D.bom||[]).filter(function(x){ return x.id===Z.d.bom; })[0]||{}; q=mzL('कितने अच्छे पीस बने?','How many good pieces?')+'<small>'+esc(m0.name||'')+'</small>'; b='<div class="mzd">'+(Z.buf||'0')+'</div>'+mzChips(['10','50','100','500'])+mzKeypad(false); f=mzNextBtn(mzNum(Z.buf)>0); }
   else if(s==='mr'){ q=mzL('कितने पीस ख़राब / बेकार हुए?','How many pieces spoiled / rejected?'); b='<div class="mzd">'+(Z.buf||'0')+'</div>'+mzChips(['0','1','2','5','10'].filter(function(x){ return x!=='0'; }))+mzKeypad(false); f='<div class="zf"><button class="mzn" onclick="mzNext()">'+mzL('आगे  ▶','Next')+'</button></div>'; }
-  else { var c=mzMakeCalc(); q=mzL('सही है? माल बनाएँ','All correct? Make it'); b='<div class="mzd" style="color:#E65100;font-size:30px">₹'+c.per.toFixed(2)+' / '+esc(c.m.unit||'pc')+'<div style="font-size:13px;color:#546E7A">'+mzT('1 अच्छे पीस की लागत','Cost of 1 good piece')+'</div></div><div style="background:#fff;border-radius:14px;padding:8px 12px;margin-top:10px">'; [[mzT('अच्छे पीस','Good pieces'),c.good],[mzT('ख़राब पीस','Rejected'),c.rej],['Yield',c.yield.toFixed(1)+'%'],[mzT('कुल लागत','Batch cost'),exMoney(c.cost)]].forEach(function(r){ b+='<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ECEFF1;font-size:16px"><span style="color:#546E7A">'+esc(r[0])+'</span><b>'+esc(String(r[1]))+'</b></div>'; }); b+='</div><div style="margin-top:8px;font-size:14px"><b>'+mzT('लगने वाला माल','Material used')+'</b></div>'; c.need.forEach(function(n){ b+='<div style="font-size:14px;padding:2px 0">'+esc(n.itemName||'')+': '+fmtq(n.qty)+' '+esc(n.unit||'')+'</div>'; }); if(c.short.length) b+='<div style="color:#C62828;font-weight:800;margin-top:8px">⚠ '+mzT('स्टॉक कम है: ','Not enough stock: ')+esc(c.short.join(', '))+'</div>'; f='<div class="zf"><button class="mzn" '+(c.short.length?'disabled':'')+' onclick="mzMakeCommit()">✅ '+mzL('माल बनाएँ','Make it')+'</button></div>'; }
+  else if(s==='mo'){ q=mzL('मज़दूरी / बिजली / पैकिंग का खर्चा इस बैच का (₹)? नहीं तो 0','Labour / power / packing cost for this batch (₹)? 0 if none'); b='<div class="mzd">₹ '+(Z.buf||'0')+'</div>'+mzChips(['100','500','1000','2000'])+mzKeypad(false); f='<div class="zf"><button class="mzn" onclick="mzNext()">'+mzL('आगे  ▶','Next')+'</button></div>'; }
+  else if(s==='mop'){ q=mzL('यह खर्चा कैसे दिया?','How was this cost paid?'); b='<button class="mzb" onclick="Z.d.mom=\'cash\';Z.step++;mzEnter()">💵 '+mzL('नकद','Cash')+'</button><button class="mzb" onclick="Z.d.mom=\''+escJs(mzBankMode())+'\';Z.step++;mzEnter()">📱 UPI / Bank</button>'; }
+  else { var c=mzMakeCalc(); q=mzL('सही है? माल बनाएँ','All correct? Make it'); b='<div class="mzd" style="color:#E65100;font-size:30px">₹'+c.per.toFixed(2)+' / '+esc(c.m.unit||'pc')+'<div style="font-size:13px;color:#546E7A">'+mzT('1 अच्छे पीस की लागत','Cost of 1 good piece')+'</div></div><div style="background:#fff;border-radius:14px;padding:8px 12px;margin-top:10px">'; [[mzT('अच्छे पीस','Good pieces'),c.good],[mzT('ख़राब पीस','Rejected'),c.rej],['Yield',c.yield.toFixed(1)+'%'],[mzT('मज़दूरी/बिजली आदि','Labour/power etc.'),exMoney(c.oc)],[mzT('कुल लागत','Batch cost'),exMoney(c.cost)]].forEach(function(r){ b+='<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ECEFF1;font-size:16px"><span style="color:#546E7A">'+esc(r[0])+'</span><b>'+esc(String(r[1]))+'</b></div>'; }); b+='</div><div style="margin-top:8px;font-size:14px"><b>'+mzT('लगने वाला माल','Material used')+'</b></div>'; c.need.forEach(function(n){ b+='<div style="font-size:14px;padding:2px 0">'+esc(n.itemName||'')+': '+fmtq(n.qty)+' '+esc(n.unit||'')+'</div>'; }); if(c.short.length) b+='<div style="color:#C62828;font-weight:800;margin-top:8px">⚠ '+mzT('स्टॉक कम है: ','Not enough stock: ')+esc(c.short.join(', '))+'</div>'; f='<div class="zf"><button class="mzn" '+(c.short.length?'disabled':'')+' onclick="mzMakeCommit()">✅ '+mzL('माल बनाएँ','Make it')+'</button></div>'; }
   el.innerHTML='<div class="zh">'+back+'<div class="zt">'+mzL('माल बनाओ','Make goods')+'</div><button onclick="mzSpeak()">🔊</button><button onclick="mzClose()">✕</button></div><div class="zb">'+(q?'<div class="zq">'+q+'</div>':'')+b+'</div>'+f; }
-function mzMakeCommit(){ var c=mzMakeCalc(); if(!c) return; var snap=JSON.stringify(D), n0=(D.productions||[]).length; try{ window._prodCart=c.need.map(function(n){ return {itemId:n.itemId,itemName:n.itemName,qty:n.qty}; }); window._prodHasOutput=true; window._prodFG=c.m.fgId; go('production'); mzFill('prod_fg',c.m.fgId); mzFill('prod_qty',String(c.good)); mzFill('prod_d',td()); mzFill('prod_notes','BOM: '+c.m.name+' · yield '+c.yield.toFixed(1)+'% · rejected '+c.rej); addProduction(); }catch(e){}
+function mzMakeCommit(){ var c=mzMakeCalc(); if(!c) return; var snap=JSON.stringify(D), n0=(D.productions||[]).length; try{ window._prodCart=c.need.map(function(n){ return {itemId:n.itemId,itemName:n.itemName,qty:n.qty}; }); window._prodHasOutput=true; window._prodFG=c.m.fgId; go('production'); mzFill('prod_fg',c.m.fgId); mzFill('prod_qty',String(c.good)); mzFill('prod_d',td()); mzFill('prod_notes','BOM: '+c.m.name+' · yield '+c.yield.toFixed(1)+'% · rejected '+c.rej); if(c.oc>0){ mzFill('prod_oc',String(c.oc)); mzFill('prod_ocm',Z.d.mom||'cash'); } addProduction(); }catch(e){}
   setTimeout(function(){ if(!Z) return; if((D.productions||[]).length>n0){ var p=D.productions[D.productions.length-1]; p.rejected=c.rej; p.yieldPct=Math.round(c.yield*10)/10; p.bomId=c.m.id; sv(); window._mzUndo={t:Date.now(),snap:snap,label:'make'}; Z.msg=c.good+' '+(c.m.unit||'pc')+' · ₹'+c.per.toFixed(2)+'/'+(c.m.unit||'pc')+' · yield '+c.yield.toFixed(1)+'%'; Z.sub='done'; mzShow(); } },500); }
 /* ---------- Backup All / Restore / Merge ---------- */
 MZV.backup=function(a){ var b=mzInp('mz_pw',mzT('पासवर्ड (खाली छोड़ें तो बिना पासवर्ड)','Password (leave blank for none)'),'t','','type="password" autocomplete="off"')+'<div style="font-size:12px;color:#546E7A;margin:4px 0 10px">'+esc(mzT('पासवर्ड भूले तो बैकअप नहीं खुलेगा। पासवर्ड https लिंक पर ही चलता है।','If you forget the password the backup cannot be opened. Passwords work only on an https link.'))+'</div>'+mzBtn('⬇️','पूरा बैकअप (डेटा + फोटो)','Backup All (data + photos)',"mzBackupAll()",'#2E7D32')+'<div style="font-weight:800;margin:12px 0 4px">'+mzT('बैकअप वापस लाएँ','Restore a backup')+'</div><input type="file" id="mz_rf" accept=".json,application/json" onchange="mzRestorePick(this)" style="width:100%;font-size:15px;padding:10px;border:2px dashed #90CAF9;border-radius:12px;background:#fff">';
@@ -3448,7 +3456,7 @@ MZV.backup=function(a){ var b=mzInp('mz_pw',mzT('पासवर्ड (खा�
 function mzFname(){ try{ return bizFileSlug2(); }catch(e){ return 'MSME_Khata'; } }
 function mzBackupAll(){ var pw=mzV('mz_pw'); mzPhAll().then(function(ph){ var txt=JSON.stringify({mekAll:1,saved:new Date().toISOString(),app:MEK_SEC.name,D:D,photos:ph}); var fin=function(content,name){ var blob=new Blob([content],{type:'application/json'}), u=URL.createObjectURL(blob), a=document.createElement('a'); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },5000); D.settings.lastBackupDate=td(); sv(); toast('✅ '+mzT('पूरा बैकअप बन गया: ','Full backup saved: ')+name); mzRe(); };
     if(pw){ if(!window.crypto||!crypto.subtle){ toast(mzT('पासवर्ड सिर्फ़ https लिंक पर चलता है','Password needs an https link'),'e'); return; } exEncrypt(txt,pw).then(function(enc){ fin(enc,mzFname()+'_'+td()+'_ALL_encrypted.json'); }); } else fin(txt,mzFname()+'_'+td()+'_ALL.json'); }); }
-function mzRestorePick(inp){ var f=inp.files&&inp.files[0]; if(!f) return; var r=new FileReader(); r.onload=function(){ var txt=String(r.result||''); var go2=function(t){ try{ var o=JSON.parse(t); var d=o.mekAll?o.D:o; if(!d||!d.profile||!Array.isArray(d.sales)) throw new Error('x'); Z.args.inc={D:d,photos:o.mekAll?(o.photos||{}):{}}; mzRe(); }catch(e){ toast(mzT('यह ME Khata बैकअप नहीं लगता','This does not look like a ME Khata backup'),'e'); } };
+function mzRestorePick(inp){ var f=inp.files&&inp.files[0]; if(!f) return; var r=new FileReader(); r.onload=function(){ var txt=String(r.result||''); var go2=function(t){ try{ var o=JSON.parse(t); var d=o.mekAll?o.D:o; if(!d||!d.profile||!Array.isArray(d.sales)) throw new Error('x'); Z.args.inc={D:d,photos:o.mekAll?(o.photos||{}):{}}; mzRe(); }catch(e){ toast(mzT('यह MSME Khata बैकअप नहीं लगता','This does not look like a MSME Khata backup'),'e'); } };
     try{ var o=JSON.parse(txt); if(o&&o.mek===1){ var pw=mzV('mz_pw'); if(!pw){ toast(mzT('ऊपर पासवर्ड लिखकर फ़ाइल दोबारा चुनें','Type the password above and choose the file again'),'e'); return; } exDecrypt(txt,pw).then(go2).catch(function(){ toast(mzT('पासवर्ड ग़लत है','Wrong password'),'e'); }); return; } }catch(e){} go2(txt); }; r.readAsText(f,'UTF-8'); }
 var MZ_MERGE_SKIP={settings:1,profile:1,capital:1,gst:1,dayCloseState:1};
 function mzMergeKeys(inc){ var ks=[]; Object.keys(inc||{}).forEach(function(k){ if(MZ_MERGE_SKIP[k]) return; if(Array.isArray(inc[k])&&Array.isArray(D[k])&&inc[k].length&&inc[k][0]&&typeof inc[k][0]==='object'&&inc[k][0].id!==undefined) ks.push(k); }); return ks; }
@@ -3477,6 +3485,162 @@ function mzKaam(){ var h='', amc=(D.amc||[]).filter(function(a){ return mzDaysTo
 
 function mzAfterSave(kind){ if(Z.jobId) mzJobDone(Z.jobId); if(Z.karPay) mzKarPaid(Z.karPay); if(Z.d.photo&&(kind==='sale'||kind==='exp')){ var l=kind==='sale'?D.sales:D.expenses, e=l[l.length-1]; if(e) mzPhPut((kind==='sale'?'sl_':'ex_')+e.id,Z.d.photo); } }
 function mzExPrice(){ var it=mzItem(Z.d.item)||{}, rate=gstEnabled()?(it.gstRate!==undefined?+it.gstRate:(+(D.gst&&D.gst.defaultRate)||0)):0; var p=mzNum(Z.d.price); return (Z.d.gstInc&&rate>0)?String(Math.round(p*100/(100+rate)*100)/100):String(Z.d.price); }
+
+/* ===== audit batch: first-open chooser, skippable wizard, back button, GST challan ===== */
+function mekFirstOpen(){
+  var o=document.createElement('div'); o.id='mek-first';
+  o.style.cssText='position:fixed;inset:0;z-index:99998;background:#fff;display:flex;flex-direction:column;justify-content:center;padding:22px;gap:14px;font-family:inherit';
+  o.innerHTML='<div style="text-align:center;font-size:22px;font-weight:800;color:#1B5E20">🙏 '+(typeof MEK_SEC!=='undefined'?MEK_SEC.name:'MSME Khata')+'</div>'+
+   '<div style="text-align:center;font-size:15px;color:#455A64">आप क्या करना चाहेंगे?<br><small>What would you like to do?</small></div>'+
+   '<button id="mf-own" style="padding:20px;font-size:20px;font-weight:800;border:0;border-radius:14px;background:#2E7D32;color:#fff">🏪 मेरी दुकान शुरू करें<br><small style="font-weight:500;font-size:13px">Start my own shop (empty books)</small></button>'+
+   '<button id="mf-demo" style="padding:20px;font-size:20px;font-weight:800;border:2px solid #1565C0;border-radius:14px;background:#fff;color:#1565C0">👀 नमूना देखें<br><small style="font-weight:500;font-size:13px">See a sample (practice data — your books stay empty)</small></button>';
+  document.body.appendChild(o);
+  document.getElementById('mf-own').onclick=function(){ try{ localStorage.setItem('mek_noDemo_'+SK,'1'); }catch(e){} o.remove(); try{ sv(); }catch(e){} showWelcomeIfNeeded(); };
+  document.getElementById('mf-demo').onclick=function(){
+    try{ var snap=JSON.stringify(D); localStorage.setItem('mek_practice_'+SK,snap); localStorage.setItem('mek_noDemo_'+SK,'1'); }catch(e){ toast('Storage full','e'); return; }
+    D=migrateData(JSON.parse(JSON.stringify(_DEMO_DATA))); try{ D.profile.businessType=BIZ_TYPE; }catch(e){}
+    try{ syncOtherAssets(); }catch(e){} try{ sv(); }catch(e){} o.remove(); go('dashboard'); renderPage(); toast('🧪 नमूना डेटा — "प्रैक्टिस खत्म" दबाकर अपनी दुकान शुरू करें');
+  };
+}
+(function(){
+  var _w=window.showWizStep; if(typeof _w==='function') window.showWizStep=function(){ var r=_w.apply(this,arguments);
+    try{ var ov=document.getElementById('wiz-overlay'); if(ov&&!document.getElementById('wiz-skip')){ var b=document.createElement('button'); b.id='wiz-skip'; b.textContent='छोड़ें / Skip setup'; b.style.cssText='position:fixed;top:8px;right:8px;z-index:100000;padding:6px 10px;border:1px solid #999;border-radius:8px;background:#fff;font-size:12px'; b.onclick=function(){ try{ localStorage.setItem('mfm_welcome_done','1'); }catch(e){} ov.remove(); b.remove(); go('dashboard'); }; document.body.appendChild(b); } if(!ov){ var s=document.getElementById('wiz-skip'); if(s) s.remove(); } }catch(e){} return r; };
+  var _x=window.exPracticeExit; if(typeof _x==='function') window.exPracticeExit=function(){ var r=_x.apply(this,arguments); setTimeout(function(){ try{ if(!exPracticeOn() && !((D.sales||[]).length||(D.purchases||[]).length)){ localStorage.removeItem('mfm_welcome_done'); showWelcomeIfNeeded(); } }catch(e){} },2500); return r; };
+})();
+(function(){
+  try{ history.replaceState({mek:0},''); history.pushState({mek:1},''); }catch(e){ return; }
+  window.addEventListener('popstate',function(){
+    var done=false;
+    var z=document.getElementById('mekz'); if(z&&z.innerHTML&&z.style.display!=='none'){ try{ if(typeof mzClose==='function') mzClose(); else z.remove(); }catch(e){} done=true; }
+    if(!done && typeof curPg!=='undefined' && curPg!=='dashboard'){ try{ go('dashboard'); }catch(e){} done=true; }
+    try{ history.pushState({mek:1},''); }catch(e){}
+    if(!done && !window._mekBackAsk){ window._mekBackAsk=1; toast('बाहर जाने के लिए फिर से Back दबाएँ / Press Back again to exit'); setTimeout(function(){ window._mekBackAsk=0; },2500); }
+    else if(!done){ try{ history.go(-2); }catch(e){} }
+  });
+})();
+function recordGstChallan(){
+  var amt=+((document.getElementById('gc_amt')||{}).value)||0, mode=(document.getElementById('gc_m')||{}).value||'cash', date=(document.getElementById('gc_d')||{}).value||td();
+  if(!(amt>0)){ toast('रकम डालें / Enter amount','e'); return; }
+  if(amt>gstPayableBalance()+0.5){ toast('More than GST payable ₹'+Math.round(gstPayableBalance()),'e'); return; }
+  if(typeof allowNewEntry==='function' && !allowNewEntry()) return;
+  postCB(mode,'payment',amt,'GST Department','GST challan payment',date);
+  D.gstLedger=D.gstLedger||[]; D.gstLedger.push({id:'gc'+Date.now(),date:date,type:'challan',amount:amt,ref:'GST challan'});
+  sv(); toast('✅ GST challan recorded'); renderPage();
+}
+(function(){
+  var _p=window.pgGST; if(typeof _p!=='function') return;
+  window.pgGST=function(){ var h=_p.apply(this,arguments); if(typeof h!=='string'||!(D.gst&&D.gst.enabled)) return h;
+    return h+'<div class="card" style="margin-top:10px;border:2px solid #1565C0"><h3 style="margin:0 0 8px">🏛️ GST challan paid</h3><div style="font-size:13px;margin-bottom:6px">GST payable: <b>'+exMoney(gstPayableBalance())+'</b></div>'+
+     inp('Amount','gc_amt','number','')+inp('Date','gc_d','date',td())+payModeSel('gc_m','cash')+'<button class="btn" style="margin-top:8px;background:#1565C0" onclick="recordGstChallan()">Record challan payment</button></div>'; };
+})();
+
+/* ===== one-question Purchase (buy) and Supplier-payment (cpay) flows ===== */
+MZ_STEPS.buy=['bitem','bqty','brate','bsup','bpay','bok'];
+MZ_STEPS.cpay=['cwho','camt','cpm','cok'];
+MZ_KEYSTEPS.bqty='bqty'; MZ_KEYSTEPS.brate='brate'; MZ_KEYSTEPS.camt='camt';
+(function(){
+  var _t=mzTitle; mzTitle=function(){ if(Z.kind==='buy') return mzL('माल खरीदा','Maal Kharida'); if(Z.kind==='cpay') return mzL('सप्लायर को भुगतान','Supplier Payment'); return _t(); };
+  var _show=mzShow, _next=mzNext, _commit=mzCommit;
+  function mine(s){ return /^(bitem|bqty|brate|bsup|bpay|bok|cwho|camt|cpm|cok|bnew)$/.test(s); }
+  function payBtns(k,credit){ return '<button class="mzb" onclick="mzPick(\''+k+'\',\'cash\')">💵 '+mzL('नकद','Cash')+'</button><button class="mzb" onclick="mzPick(\''+k+'\',\''+escJs(mzBankMode())+'\')">📱 UPI / Bank</button>'+(credit?'<button class="mzb" onclick="mzPick(\''+k+'\',\'credit\')">📒 '+mzL('उधार (बाद में दूँगा)','Udhaar (pay later)')+'</button>':''); }
+  mzShow=function(){
+    if(!Z) return _show();
+    var s=Z.sub||(MZ_STEPS[Z.kind]?MZ_STEPS[Z.kind][Z.step]:''); if(!mine(s)||(Z.kind!=='buy'&&Z.kind!=='cpay')) return _show();
+    var el=mzEl(), d=Z.d, b='', f='', q='', steps=MZ_STEPS[Z.kind], n=steps.length;
+    var back='<button onclick="mzBack()" aria-label="Back">◀</button>';
+    if(s==='bitem'){ q=mzL('क्या ख़रीदा?','What did you buy?'); (D.inventory||[]).forEach(function(i){ b+='<button class="mzb'+(d.item===i.id?' sel':'')+'" onclick="mzPick(\'bitem\',\''+escJs(i.id)+'\')">'+esc(i.itemName)+'<small>'+fmtq(mzStock(i))+' '+esc(i.unit||'')+' '+mzT('अभी','now')+'</small></button>'; }); b+='<button class="mzb" style="border-color:#2E7D32" onclick="Z.sub=\'bnew\';mzShow()">➕ '+mzL('नया सामान','New item')+'</button>'; }
+    else if(s==='bnew'){ q=mzL('नया सामान','New item'); b='<label style="font-weight:700">'+mzT('नाम','Name')+'</label><input id="mz_bn" style="width:100%;font-size:20px;padding:12px;border:2px solid #90CAF9;border-radius:12px"><label style="font-weight:700">'+mzT('इकाई (Kg, No., Litre…)','Unit (Kg, No., Litre…)')+'</label><input id="mz_bu" value="No." style="width:100%;font-size:20px;padding:12px;border:2px solid #90CAF9;border-radius:12px">'; f='<div class="zf"><button class="mzn" onclick="mzSaveBnew()">'+mzL('आगे  ▶','Next')+'</button></div>'; }
+    else if(s==='bqty'){ q=mzL('कितना आया?','How much came?')+'<small>'+esc(d.newName||(mzItem(d.item)||{}).itemName||'')+'</small>'; b='<div class="mzd">'+(Z.buf||'0')+'</div>'+mzChips(['1','5','10','25','50'])+mzKeypad(true); f=mzNextBtn(mzNum(Z.buf)>0); }
+    else if(s==='brate'){ var it=mzItem(d.item)||{}; q=mzL('एक का भाव (₹)?','Rate per unit (₹)?'); b='<div class="mzd">₹ '+(Z.buf||'0')+'</div>'+mzChips([it.avgCost?Math.round(it.avgCost):0])+mzKeypad(true); f=mzNextBtn(mzNum(Z.buf)>0); }
+    else if(s==='bsup'){ q=mzL('किससे ख़रीदा?','Bought from whom?'); var seen={}, names=[]; (D.purchases||[]).slice().reverse().forEach(function(p){ if(p.supplierName&&!seen[p.supplierName]){ seen[p.supplierName]=1; names.push(p.supplierName); } }); names.slice(0,8).forEach(function(c){ b+='<button class="mzb" onclick="mzPick(\'bsup\',\''+escJs(c)+'\')">'+esc(c)+'</button>'; }); b+='<div style="margin:6px 0;font-weight:700">'+mzT('नया सप्लायर का नाम','New supplier name')+'</div><div style="display:flex;gap:6px"><input id="mz_bs" style="flex:1;font-size:20px;padding:12px;border:2px solid #90CAF9;border-radius:12px"><button class="mzn" style="width:64px;background:#1565C0" onclick="mzMic(\'mz_bs\')">🎤</button></div>'; f='<div class="zf"><button class="mzn" onclick="mzSaveBsup()">'+mzL('आगे  ▶','Next')+'</button></div>'; }
+    else if(s==='bpay'){ q=mzL('पैसे कैसे दिए?','How did you pay?'); b=payBtns('bpay',true); }
+    else if(s==='cwho'){ q=mzL('किसको पैसे दिए?','Whom did you pay?'); var cb=creditorBalances().filter(function(x){ return x.balance>0.5; }); if(!cb.length) b='<div class="mzq" style="font-size:16px">'+mzL('कोई देनदारी बाक़ी नहीं 🎉','Nothing pending to pay 🎉')+'</div>'; cb.forEach(function(x){ b+='<button class="mzb" onclick="mzPick(\'cwho\',\''+escJs(x.name)+'\')">'+esc(x.name)+'<small>'+mzT('देना है','Due')+' '+exMoney(x.balance)+'</small></button>'; }); }
+    else if(s==='camt'){ var owed=0; creditorBalances().forEach(function(x){ if(x.name===d.cwho) owed=x.balance; }); q=mzL('कितने रुपये दिए?','How many rupees paid?')+'<small>'+esc(d.cwho||'')+' — '+mzT('देना है','Due')+' '+exMoney(owed)+'</small>'; b='<div class="mzd">₹ '+(Z.buf||'0')+'</div>'+mzChips([Math.round(owed),Math.round(owed/2)])+mzKeypad(false); f=mzNextBtn(mzNum(Z.buf)>0); }
+    else if(s==='cpm'){ q=mzL('पैसे कैसे दिए?','How did you pay?'); b=payBtns('cpm',false); }
+    else if(s==='bok'||s==='cok'){ q=mzL('सही है? सेव करें','All correct? Save'); var rows, amtTxt;
+      if(s==='bok'){ rows=[[mzT('सामान','Item'),d.newName||(mzItem(d.item)||{}).itemName],[mzT('मात्रा','Qty'),d.bqty],[mzT('भाव','Rate'),'₹'+d.brate],[mzT('सप्लायर','Supplier'),d.bsup],[mzT('भुगतान','Payment'),mzPayName(d.bpay)]]; amtTxt=exMoney(mzNum(d.bqty)*mzNum(d.brate)); }
+      else { rows=[[mzT('किसको','To'),d.cwho],[mzT('भुगतान','Payment'),mzPayName(d.cpm)]]; amtTxt=exMoney(mzNum(d.camt)); }
+      b='<div class="mzd" style="color:#2E7D32">'+amtTxt+'</div><div style="background:#fff;border-radius:14px;padding:8px 12px;margin-top:10px">'; rows.forEach(function(r){ b+='<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #ECEFF1;font-size:16px"><span style="color:#546E7A">'+esc(r[0])+'</span><b>'+esc(String(r[1]||''))+'</b></div>'; }); b+='</div>';
+      f='<div class="zf"><button class="mzn" onclick="mzCommit()">✅ '+mzL('सेव करें','Save')+'</button></div>'; }
+    var prog=(s!=='bnew')?'<span style="font-size:12px;opacity:.9">'+(Z.step+1)+'/'+n+'</span>':'';
+    el.innerHTML='<div class="zh">'+back+'<div class="zt">'+mzTitle()+'</div>'+prog+'<button onclick="mzSpeak()" aria-label="Read aloud">🔊</button><button onclick="mzClose()" aria-label="Close">✕</button></div><div class="zb">'+(q?'<div class="zq">'+q+'</div>':'')+b+'</div>'+f;
+  };
+  mzNext=function(){
+    if(!Z) return _next();
+    var s=MZ_STEPS[Z.kind][Z.step], v=mzNum(Z.buf);
+    if(s==='bqty'){ if(v<=0) return; Z.d.bqty=Z.buf; }
+    else if(s==='brate'){ if(v<=0) return; Z.d.brate=Z.buf; }
+    else if(s==='camt'){ if(v<=0) return; var owed=0; creditorBalances().forEach(function(x){ if(x.name===Z.d.cwho) owed=x.balance; }); if(v>owed+0.5){ toast(mzT('देय रकम से ज़्यादा नहीं: ','More than due: ')+exMoney(owed),'e'); return; } Z.d.camt=Z.buf; }
+    else return _next();
+    Z.step++; mzEnter();
+  };
+  mzCommit=function(){
+    if(!Z||(Z.kind!=='buy'&&Z.kind!=='cpay')) return _commit();
+    var d=Z.d, kind=Z.kind, snap=JSON.stringify(D), before, cnt, ok=true;
+    try{
+      if(kind==='buy'){ before=(D.purchases||[]).length; window._purItem=d.item||'__new__'; window._purSupplier=d.bsup; go('purchase');
+        ok=mzFill('pu_i',d.item||'__new__'); if(!d.item){ ok=ok&&mzFill('pu_newname',d.newName)&&mzFill('pu_newunit',d.newUnit||'No.'); }
+        ok=ok&&mzFill('pu_s',d.bsup)&&mzFill('pu_q',d.bqty)&&mzFill('pu_r',d.brate)&&mzFill('pu_m',d.bpay); mzFill('pu_d',td()); if(ok) addPur(); cnt=function(){ return (D.purchases||[]).length; }; }
+      else { before=(D.cashBook||[]).length; window._dcTab='creditors'; window._drForm='payment'; go('debtcred');
+        ok=mzFill('cp_name',d.cwho)&&mzFill('cp_amt',d.camt)&&mzFill('cp_mode',d.cpm); mzFill('cp_date',td()); if(ok) recordCreditorPayment(); cnt=function(){ return (D.cashBook||[]).length; }; }
+    }catch(e){ ok=false; }
+    if(!ok){ toast(mzT('कुछ गड़बड़ हुई — सामान्य स्क्रीन से लिखें','Something went wrong — use the normal screen'),'e'); return; }
+    setTimeout(function(){ if(!Z) return;
+      if(cnt()>before){ window._mzUndo={t:Date.now(),snap:snap,label:kind}; Z.msg=(kind==='buy'?mzT('ख़रीद लिख ली गई','Purchase saved')+' — '+exMoney(mzNum(d.bqty)*mzNum(d.brate)):mzT('भुगतान लिख लिया गया','Payment saved')+' — '+exMoney(mzNum(d.camt))); Z.sub='done'; mzShow(); try{ speakRobust(Z.msg, mekLang()!=='en'); }catch(e){} }
+      else { var t=document.querySelector('#toast,.toast'); /* app toast already explained (limit/duplicate) */ }
+    },450);
+  };
+  var _pick=mzPick; mzPick=function(field,val){
+    if(Z&&(Z.kind==='buy'||Z.kind==='cpay')){ if(field==='bitem'){ Z.d.item=val; Z.d.newName=''; var it=mzItem(val)||{}; Z.d.brate=it.avgCost?String(Math.round(it.avgCost)):''; } else Z.d[field]=val; Z.step++; return mzEnter(); }
+    return _pick(field,val);
+  };
+  var _six=mzSix; mzSix=function(){ return _six()+'<div style="display:flex;gap:8px;margin-top:8px"><button class="mzb" style="flex:1;border-color:#1565C0;font-size:15px" onclick="mzOpen(\'buy\')">🛒 '+mzL('माल ख़रीदा','Maal Kharida')+'</button><button class="mzb" style="flex:1;border-color:#C62828;font-size:15px" onclick="mzOpen(\'cpay\')">💳 '+mzL('सप्लायर को दिया','Supplier Payment')+'</button></div>'; };
+})();
+function mzSaveBnew(){ var n=((document.getElementById('mz_bn')||{}).value||'').trim(), u=((document.getElementById('mz_bu')||{}).value||'').trim()||'No.'; if(!n){ toast(mzT('नाम लिखें','Enter the name'),'e'); return; } Z.d.item=''; Z.d.newName=n; Z.d.newUnit=u; Z.sub=''; Z.step++; mzEnter(); }
+function mzSaveBsup(){ var n=((document.getElementById('mz_bs')||{}).value||'').trim(); if(!n){ toast(mzT('नाम लिखें','Enter the name'),'e'); return; } Z.d.bsup=n; Z.step++; mzEnter(); }
+/* ===== 10-item Simple menu ===== */
+(function(){
+  var _bn=window.buildNav;
+  window.buildNav=function(){
+    var r=_bn.apply(this,arguments);
+    try{
+      if(mekMode()!=='simple') return r;
+      var nb=document.getElementById('nav'); if(!nb) return r;
+      var tg=nb.querySelector('[onclick="mekToggleMode()"]'); 
+      var stock=MEK_SEC.k==='svc'?"mzGo('jobs')":"go('inventory')";
+      var items=[['🏠','होम','Home',"go('dashboard')"],['💰','बिक्री','Sale',"mzOpen('sale')"],['🛒','माल ख़रीदा','Purchase',"mzOpen('buy')"],['💸','खर्चा','Expense',"mzOpen('exp')"],['📒','उधार','Udhaar (Dues)',"go('debtcred')"],[MEK_SEC.k==='svc'?'🧾':'📦',MEK_SEC.k==='svc'?'जॉब / सामान':MEK_SEC.k==='mfg'?'माल / बनाना':'स्टॉक',MEK_SEC.k==='svc'?'Jobs / Items':MEK_SEC.k==='mfg'?'Stock / Make':'Stock',stock],['🏦','नकद / बैंक','Cash / Bank',"go('cashbank')"],['📊','रिपोर्ट','Reports',"go('reports')"]];
+      if(D.gst&&D.gst.enabled) items.push(['🧮','GST','GST',"go('gstmodule')"]);
+      items.push(['💾','बैकअप','Backup',"go('data')"],['❓','मदद','Help',"go('help')"]);
+      var h=''; items.forEach(function(i){ h+='<button class="navitem" style="font-size:17px;padding:14px 16px" onclick="closeNavDrawer();'+i[3]+'"><span style="font-size:22px;margin-right:10px">'+i[0]+'</span>'+(mekLang()==='en'?i[2]:i[1]+' <small style="opacity:.7">'+i[2]+'</small>')+'</button>'; });
+      nb.innerHTML=h; if(tg){ nb.insertBefore(tg,nb.firstChild); }
+    }catch(e){}
+    return r;
+  };
+})();
+/* ===== Service: job cost / profit ===== */
+if(typeof MZV!=='undefined' && MZV.job){ (function(){
+  var _j=MZV.job;
+  MZV.job=function(a){ var r=_j(a), j=mzJob(a.id)||{}; if(!r||!j.id) return r;
+    var cost=(+j.cp||0)+(+j.cl||0)+(+j.co||0), price=(+j.final||+j.est||0), profit=price-cost;
+    var h='<div style="background:#FFF8E1;border-radius:14px;padding:10px;margin-top:10px"><div style="font-weight:800;margin-bottom:4px">🧮 '+mzT('इस काम की लागत','Job cost')+'</div>'+
+      mzInp('mz_cp',mzT('पुर्ज़े / सामान ₹','Parts / material ₹'),'n',j.cp||'')+mzInp('mz_cl',mzT('मज़दूरी ₹','Labour ₹'),'n',j.cl||'')+mzInp('mz_co',mzT('अन्य ₹','Other ₹'),'n',j.co||'')+
+      '<button class="mzn" style="margin-top:8px;background:#6D4C41" onclick="mzJobCostSave(\''+escJs(a.id)+'\')">💾 '+mzL('लागत सेव करें','Save cost')+'</button>'+
+      (cost>0?'<div style="font-size:17px;margin-top:8px">'+mzT('लागत','Cost')+' <b>'+exMoney(cost)+'</b> · '+mzT('मुनाफ़ा','Profit')+' <b style="color:'+(profit>=0?'#2E7D32':'#C62828')+'">'+exMoney(profit)+'</b></div>':'')+
+      (cost>0&&!j.costPosted?'<button class="mzb" style="margin-top:8px;border-color:#C62828" onclick="mzJobCostPost(\''+escJs(a.id)+'\')">📒 '+mzL('यह लागत खर्चे में लिखें (नकद)','Post this cost as expense (cash)')+'</button>':'')+(j.costPosted?'<div style="font-size:13px;color:#2E7D32;margin-top:6px">✅ '+mzT('खर्चे में लिखा जा चुका','Already posted as expense')+'</div>':'')+'</div>';
+    r.b+=h; return r; };
+})(); }
+function mzJobCostSave(id){ var j=mzJob(id); if(!j) return; j.cp=parseFloat(mzV('mz_cp'))||0; j.cl=parseFloat(mzV('mz_cl'))||0; j.co=parseFloat(mzV('mz_co'))||0; if(j.costPosted){ toast(mzT('लागत खर्चे में लिखी जा चुकी — बदली नहीं जा सकती','Cost already posted — cannot change'),'e'); return; } sv(); mzRe(); }
+function mzJobCostPost(id){ var j=mzJob(id); if(!j||j.costPosted) return; var amt=(+j.cp||0)+(+j.cl||0)+(+j.co||0); if(!(amt>0)) return;
+  confirmDialog(mzT('लागत ₹'+Math.round(amt)+' नकद खर्चे में लिखें?','Post cost ₹'+Math.round(amt)+' as a cash expense?'),function(){
+    var cats=D.expenseCategories||[], cat=cats.filter(function(c){ return /repair|material|parts|labou?r|direct/i.test(c); })[0]||cats[0]||'Other', n0=(D.expenses||[]).length;
+    var keep=Z; try{ go('expenses'); mzFill('ex_c',cat); mzFill('ex_a',String(amt)); mzFill('ex_m','cash'); mzFill('ex_d',td()); mzFill('ex_r','Job #'+j.no+' cost: '+j.cust); addExp(); }catch(e){}
+    setTimeout(function(){ if((D.expenses||[]).length>n0){ j.costPosted=true; sv(); toast('✅ '+mzT('खर्चे में लिखा','Posted as expense')); } if(typeof mzHub==='function'&&keep) mzHub('job',{id:id}); },450); }); }
+/* ===== import: warn when backup is from another business type ===== */
+(function(){ var _i=window.importFromData; if(typeof _i!=='function') return;
+  window.importFromData=function(t){ var w='';
+    try{ var o=JSON.parse(String(t||'').trim()), d=o&&(o.D||o); var bt=d&&d.profile&&d.profile.businessType; if(bt && typeof BIZ_TYPE!=='undefined' && bt!==BIZ_TYPE) w=bt; }catch(e){}
+    var r=_i.apply(this,arguments); if(w&&r!==false) toast('⚠ यह बैकअप "'+w+'" का है, इस ऐप ('+BIZ_TYPE+') का नहीं / Backup is from a different business type: '+w,'w'); return r; };
+})();
 
 function paToDev(t){ try{ var out='',s=String(t),i,c,n; for(i=0;i<s.length;i++){ c=s.charCodeAt(i);
   if(c===0x0A71){ n=s.charCodeAt(i+1); if(n>=0x0A15&&n<=0x0A39){ out+=String.fromCharCode(n-0x100+0)+'्'; } continue; }
@@ -5690,7 +5854,7 @@ function analyseWhyProfitReduced(){
 function analyseReorderNeeded(){
   var now=new Date();
   var t30=new Date(); t30.setDate(t30.getDate()-30);
-  var t30str=t30.toISOString().slice(0,10);
+  var t30str=mekIso(t30);
   var salesVel={};
   D.sales.forEach(function(s){if(s.date>=t30str)salesVel[s.itemName]=(salesVel[s.itemName]||0)+(s.qty||0);});
 
@@ -6090,6 +6254,7 @@ function analyseBusinessHealth(){
   scores.push({name:'Stock Health',score:cs>0?80:60,weight:15});
 
   var overall=Math.round(scores.reduce(function(s,sc){return s+sc.score*sc.weight/100;},0));
+  if(!(ts>0)&&!(f.te>0)&&!(f.cs>0)) overall=0;
   var overallColor=overall>=75?'#2E7D32':overall>=50?'#E65100':'#C62828';
   var overallLabel=overall>=75?'🟢 Healthy':overall>=50?'🟡 Needs Attention':'🔴 Needs Urgent Action';
 
@@ -6232,7 +6397,7 @@ function pgAIAdvisor(){
         var isUser=msg.role==='user';
         return '<div style="margin-bottom:8px;display:flex;justify-content:'+(isUser?'flex-end':'flex-start')+'">'+
           '<div style="max-width:85%;padding:8px 10px;border-radius:'+(isUser?'10px 10px 0 10px':'10px 10px 10px 0')+';background:'+(isUser?'#6A1B9A':'#fff')+';color:'+(isUser?'#fff':'#37474F')+';font-size:12px;line-height:1.5;border:'+(isUser?'none':'1px solid #E0E0E0')+'">'+
-          msg.content+'</div></div>';
+          aiSafeHtml(msg.content)+'</div></div>';
       }).join('')
     )+'</div>'+
     '<div style="display:flex;gap:8px">'+
@@ -6623,7 +6788,7 @@ function pgDash(){
   var todayStr=td2;
   // Week start (Monday)
   var wkStart=new Date(now); wkStart.setDate(now.getDate()-((now.getDay()+6)%7)); wkStart.setHours(0,0,0,0);
-  var wkStartStr=wkStart.toISOString().slice(0,10);
+  var wkStartStr=mekIso(wkStart);
   // Month
   var moStr=now.getFullYear()+'-'+(now.getMonth()<9?'0':'')+(now.getMonth()+1);
   // Year (financial year Apr-Mar)
@@ -6674,7 +6839,7 @@ function pgDash(){
   Object.values(dMap).forEach(function(d){
     if(d.amount<=0)return;
     var due=new Date(d.date);due.setDate(due.getDate()+creditDays);
-    var dueStr=due.toISOString().slice(0,10);
+    var dueStr=mekIso(due);
     var daysLeft=Math.round((due-new Date())/(86400000));
     if(daysLeft<0) overdueDebtors.push({name:d.name,amount:d.amount,days:-daysLeft});
     else if(daysLeft<=3) dueSoonDebtors.push({name:d.name,amount:d.amount,days:daysLeft});
@@ -7609,7 +7774,7 @@ function pgCap(){
     ],allRepayments()));
   }
   else if(tab==='interest'){
-    var rows=D.loans.map(function(l){return{bankName:l.bankName,loanType:l.loanType,outstandingBalance:l.outstandingBalance,rate:l.rate,accrued:loanAccruedInterest(l),from:l.lastInterestDate||l.sanctionDate,nextEMIDue:(function(){var pays=l.payments||[];var lastStr=pays.length>0?pays.reduce(function(a,b){return a.date>b.date?a:b;}).date:(l.lastInterestDate||l.sanctionDate||'');if(!lastStr)return '';var d=new Date(lastStr);d.setMonth(d.getMonth()+1);return d.toISOString().slice(0,10);}())};});
+    var rows=D.loans.map(function(l){return{bankName:l.bankName,loanType:l.loanType,outstandingBalance:l.outstandingBalance,rate:l.rate,accrued:loanAccruedInterest(l),from:l.lastInterestDate||l.sanctionDate,nextEMIDue:(function(){var pays=l.payments||[];var lastStr=pays.length>0?pays.reduce(function(a,b){return a.date>b.date?a:b;}).date:(l.lastInterestDate||l.sanctionDate||'');if(!lastStr)return '';var d=new Date(lastStr);d.setMonth(d.getMonth()+1);return mekIso(d);}())};});
     var tot=rows.reduce(function(a,r){return a+r.accrued;},0);
     h+=card('Provisional Interest Outstanding (as on '+td()+')',
       tbl([
@@ -8298,8 +8463,8 @@ function pgInv(){
   var today2=new Date(), thirtyDays=30, ninetyDays=90;
   var t30=new Date(today2); t30.setDate(t30.getDate()-thirtyDays);
   var t90=new Date(today2); t90.setDate(t90.getDate()-ninetyDays);
-  var t30Str=t30.toISOString().slice(0,10);
-  var t90Str=t90.toISOString().slice(0,10);
+  var t30Str=mekIso(t30);
+  var t90Str=mekIso(t90);
   var salesIn30={}, salesIn90={};
   D.sales.forEach(function(s){
     if(s.date>=t30Str){salesIn30[s.itemName]=(salesIn30[s.itemName]||0)+(s.qty||0);}
@@ -10402,7 +10567,7 @@ function expTodayEntries(){
       lowStockItems.forEach(function(it){ text += '  • '+it.itemName+' — only '+fmt((+it.currentStock||0)+(+it.importedStock||0))+' '+(it.unit||'')+' left\n'; });
     }
   }
-  text += '\nSent from ME Khata app.';
+  text += '\nSent from MSME Khata app.';
 
   var url = 'https://wa.me/?text='+encodeURIComponent(text);
   var win = window.open(url,'_blank');
@@ -11179,7 +11344,7 @@ function computeStatementInterest(txns, ratePct, openingBal, acctType, periodSta
   // ending mid-month (e.g. 26th) still gets interest calculated through to month-end.
   var defaultFrom = firstTxnDate.slice(0,8) + '01';
   var defaultToDate = new Date(+lastTxnDate.slice(0,4), +lastTxnDate.slice(5,7), 0); // last day of that month
-  var defaultTo = defaultToDate.toISOString().slice(0,10);
+  var defaultTo = mekIso(defaultToDate);
   var fromDate = periodStart || defaultFrom;
   var toDate = periodEnd || defaultTo;
   if(fromDate > toDate){
@@ -11200,7 +11365,7 @@ function computeStatementInterest(txns, ratePct, openingBal, acctType, periodSta
   var dailyInterest = []; // [{date, interest}] — used to build settlement-based comparison below
 
   while(cur <= end){
-    var iso = cur.toISOString().slice(0,10);
+    var iso = mekIso(cur);
     if(balByDate.hasOwnProperty(iso)) runningBal = balByDate[iso];
     var interestToday = runningBal * dayRate;
     totalInterest += interestToday;
@@ -11242,7 +11407,7 @@ function computeStatementInterest(txns, ratePct, openingBal, acctType, periodSta
       });
       // next segment starts the day after this settlement
       var nextDay=new Date(be.date+'T00:00:00'); nextDay.setDate(nextDay.getDate()+1);
-      segStart = nextDay.toISOString().slice(0,10);
+      segStart = mekIso(nextDay);
     });
     // any calculated interest accrued after the last bank posting, up to period end, is still
     // pending — show it separately rather than as a "discrepancy"
@@ -12498,7 +12663,7 @@ function loadMidSizeDemo(withGST){
         var src;
         try{ src = JSON.parse(ev.target.result); }
         catch(err){ toast('That file is not valid JSON — pick '+fileName+'.','e'); return; }
-        if(!src || !src.sales || !src.profile){ toast('That does not look like a valid ME Khata demo data file.','e'); return; }
+        if(!src || !src.sales || !src.profile){ toast('That does not look like a valid MSME Khata demo data file.','e'); return; }
         applyDemo(src);
       };
       reader.readAsText(file);
@@ -12589,7 +12754,7 @@ function runSelfTest(){
 function generateProblemReport(){
   var desc = (document.getElementById('problem_desc')?document.getElementById('problem_desc').value:'').trim();
   var lines = [];
-  lines.push('ME Khata — Problem Report');
+  lines.push('MSME Khata — Problem Report');
   lines.push('Generated: '+new Date().toLocaleString('en-IN'));
   lines.push('App: '+(D.profile&&D.profile.businessType||'')+' Khata | Business: '+(D.profile&&D.profile.businessName||''));
   lines.push('');
@@ -15553,7 +15718,7 @@ function reconcile(bankTxns, appTxns){
       var at=appTxns[j];
       var appAmt = at.type==='receipt'?at.amount:-at.amount;
       if(Math.abs(appAmt-bankAmt)>0.5) continue;
-      var dayDiff=Math.abs(daysBetween(at.date,bt.date));
+      var dayDiff=Math.abs(Math.round((new Date(bt.date)-new Date(at.date))/86400000));
       if(dayDiff>3) continue;
       if(dayDiff<bestDiff){ bestDiff=dayDiff; bestMatch=j; }
     }
@@ -15856,7 +16021,7 @@ function faPendingDep(a){
   var days = daysBetween(a.lastDepDate||a.purchaseDate||td(), td());
   if(days<=0) return 0;
   var annualDep = wdv * ((+a.depRate||0)/100);
-  return annualDep * (days/365);
+  return Math.min(annualDep * (days/365), wdv);
 }
 function applyDepreciation(){
   var fas = D.fixedAssets || [];
@@ -16569,7 +16734,7 @@ function pgHelp(){
 
   // Credit banner
   h += '<div style="background:linear-gradient(135deg,#1565C0,#0D47A1);border-radius:10px;padding:14px 16px;margin-bottom:12px;color:#fff">';
-  h += '<div style="font-weight:700;font-size:14px">ME Khata Suite</div>';
+  h += '<div style="font-weight:700;font-size:14px">MSME Khata Suite</div>';
   h += '<div style="font-size:11px;opacity:0.9;margin-top:2px">' + (isHi ? 'विकसित: अनिल शर्मा, पूर्व महाप्रबंधक — सेंट्रल बैंक ऑफ इंडिया' : 'Developed by: Anil Sharma, Former General Manager — Central Bank of India') + '</div>';
   h += '<div style="font-size:11px;opacity:0.85">' + (isHi ? 'पूर्व महाप्रबंधक — सेंट्रल बैंक ऑफ इंडिया' : 'Former General Manager, Central Bank of India') + '</div>';
   h += '</div>';
@@ -16767,7 +16932,7 @@ function pgHelp(){
   // ── SECTION 1: GETTING STARTED ──
   h += card('📄 Step-by-Step User Guide (PDF)',
     '<div style="font-size:13px;color:#37474F;margin-bottom:10px">Download the complete visual guide — covers all menus, first-time setup, margin settings, payment alerts, accuracy checks — in English & Hindi (अंग्रेज़ी और हिंदी में).</div>'+
-    '<a href="ME_Khata_User_Guide.pdf" download="ME_Khata_User_Guide.pdf" style="display:block;width:100%;padding:13px;background:linear-gradient(135deg,#1565C0,#0D47A1);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box">📥 Download PDF Guide — ME Khata User Manual</a>'+
+    '<a href="ME_Khata_User_Guide.pdf" download="ME_Khata_User_Guide.pdf" style="display:block;width:100%;padding:13px;background:linear-gradient(135deg,#1565C0,#0D47A1);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;box-sizing:border-box">📥 Download PDF Guide — MSME Khata User Manual</a>'+
     '<div style="font-size:11px;color:#90A4AE;margin-top:6px;text-align:center">8 sections | Step-by-step screenshots | English + Hindi</div>'
   );
   h += hs(
@@ -17403,7 +17568,7 @@ h += hs(
   );
     // Developer credit at bottom
   h += '<div style="margin-top:16px;padding:12px;background:#F0F4FF;border-radius:8px;text-align:center">';
-  h += '<div style="font-size:11px;color:#1565C0;font-weight:700">ME Khata Suite</div>';
+  h += '<div style="font-size:11px;color:#1565C0;font-weight:700">MSME Khata Suite</div>';
   h += '<div style="font-size:10px;color:#546E7A;margin-top:2px">' + (isHi ? 'विकसित: अनिल शर्मा | पूर्व महाप्रबंधक — सेंट्रल बैंक ऑफ इंडिया' : 'Developed by Anil Sharma | Former General Manager — Central Bank of India') + '</div>';
   h += '<div style="font-size:10px;color:#90A4AE;margin-top:2px">Trading • Manufacturing • Service • Version 2025-26</div>';
   h += '</div>';
@@ -18439,12 +18604,12 @@ function addToBillCart(){
   if(qty<0||price<0){toast('Quantity and price cannot be negative','e');return;}
   var item=null; for(var i=0;i<D.inventory.length;i++) if(D.inventory[i].id===iid){item=D.inventory[i];break;}
   if(!item) return;
-  if(qty>item.currentStock){toast('Insufficient stock! Available: '+fmtq(item.currentStock),'e');return;}
+  if(qty>item.currentStock+(item.importedStock||0)){toast('Insufficient stock! Available: '+fmtq(item.currentStock+(item.importedStock||0)),'e');return;}
   window._billCart = window._billCart || [];
   // check available stock considering items already in cart for same item
   var alreadyInCart=0;
   window._billCart.forEach(function(c){ if(c.itemId===iid) alreadyInCart += c.qty; });
-  if(qty+alreadyInCart>item.currentStock){toast('Insufficient stock for total quantity! Available: '+fmtq(item.currentStock),'e');return;}
+  if(qty+alreadyInCart>item.currentStock+(item.importedStock||0)){toast('Insufficient stock for total quantity! Available: '+fmtq(item.currentStock+(item.importedStock||0)),'e');return;}
   window._billCart.push({itemId:iid, itemName:item.itemName, unit:item.unit, qty:qty, price:price, amount:qty*price, avgCost:item.avgCost});
   window._billItem=''; window._billQty=''; window._billPrice='';
   renderPage();
@@ -18593,12 +18758,12 @@ function generateBill(){
       // New item being sold now - record as a normal sale, with the same GST treatment as the
       // regular Sales page (separate taxable value + gstAmount, posted and ledgered).
       if(!item) return;
-      var cogs=c.qty*item.avgCost, gp=tot-cogs, pct=+(tot>0?((gp/tot)*100).toFixed(1):0);
+      var _dw=drawStock(item,c.qty), cogs=_dw.cogs, gp=tot-cogs, pct=+(tot>0?((gp/tot)*100).toFixed(1):0);
       var itemGstAmt = lineRate>0 ? Math.round(tot*lineRate/100*100)/100 : 0;
       var newSaleId = uid();
       D.sales.push({id:newSaleId,date:date,customerName:cust,itemId:c.itemId,itemName:item.itemName,unit:item.unit,qty:c.qty,sellingPrice:c.price,totalAmount:tot,cogs:cogs,grossProfit:gp,profitPct:pct,paymentMode:mode,billNo:billNo,gstRate:lineRate,gstType:billGstType,taxableValue:tot,gstAmount:itemGstAmt,buyerGSTIN:(buyerG&&lineRate>0)?buyerG:undefined});
       if(ld>0){ var _sd=D.sales[D.sales.length-1]; _sd.discountAmt=ld; _sd.listAmount=gross; }
-      item.currentStock -= c.qty;
+      (function(){ var _s0=D.sales[D.sales.length-1]; _s0.fromIndig=_dw.fromIndig; _s0.fromImp=_dw.fromImp; _s0.indigCostEach=_dw.fromIndig>0?_dw.cogs/Math.max(_dw.fromIndig+_dw.fromImp,1e-9):0; })();
       newSaleTotal += tot;
       if(tot+itemGstAmt>0.005){
         if(newSaleMode==='credit') addDebtor(cust, tot+itemGstAmt, date, 'Sale: '+item.itemName);
@@ -19749,9 +19914,10 @@ function computeMPBFFull(y){
   var actualNWC = tca - tclExclBank - (y.bankFinanceUtilized||0);
   var row7 = wcg - actualNWC;
   var row8 = wcg - minMargin;
-  var mpbf = Math.min(row7, row8);
+  var mpbf = Math.max(0, Math.min(row7, row8));
+  var method1 = Math.max(0, 0.75*wcg);
   return {netSales:y.netSales||0, tca:tca, tcl:tclExclBank, wcg:wcg, minMargin:minMargin, actualNWC:actualNWC,
-          row7:row7, row8:row8, mpbf:mpbf};
+          row7:row7, row8:row8, mpbf:mpbf, method1:method1};
 }
 // Turnover Method (Nayak Committee) — for MSME borrowers with aggregate WC limits up to ₹5 Cr.
 // WC required = 25% of projected turnover; borrower margin = 5% of turnover; bank finance = 20% of turnover (80% of the 25%).
@@ -20411,10 +20577,11 @@ function pgCMAFormIV(cols, mode){
     {label:'6. Actual / Projected NWC', get:function(y){return computeMPBFFull(y).actualNWC;}},
     {label:'7. (4 − 6)', get:function(y){return computeMPBFFull(y).row7;}},
     {label:'8. (4 − 5)', get:function(y){return computeMPBFFull(y).row8;}},
-    {label:'9. MPBF — lower of Row 7 or Row 8', get:function(y){return computeMPBFFull(y).mpbf;}, bold:true}
+    {label:'9. MPBF — lower of Row 7 or Row 8 (not below 0)', get:function(y){return computeMPBFFull(y).mpbf;}, bold:true},
+    {label:'10. For comparison — 1st Method (75% of Row 4)', get:function(y){return computeMPBFFull(y).method1;}}
   ];
   var h = cmaTable('Form IV — MPBF (2nd Method of Lending, Tandon Committee)', mpbfRows, cols,
-    'Method II is the stricter, more commonly used Tandon approach — it requires 25% of Total Current Assets (not just the gap) as the borrower\'s own long-term margin.');
+    'Method II is the stricter, more commonly used Tandon approach — it requires 25% of Total Current Assets (not just the gap) as the borrower\'s own long-term margin. Note: Row 6 here is derived from the bank finance utilised entered in the ratio inputs; for a new or enhanced limit enter the projected figures, and compare Row 10 (1st Method).');
 
   var nayakRows = [
     {label:'a. Projected/Estimated Sales', get:function(y){return computeNayakMethod(y).sales;}},
@@ -21256,7 +21423,7 @@ function computeBankRatios(y){
   return {
     // 1. Liquidity
     currentRatio: div(y.currentAssets, (y.currentLiabilities||0)+(y.bankFinanceUtilized||0)),
-    currentRatioExclTL: div(y.currentAssets, (y.currentLiabilities||0) - (y.tlInstalmentsDue||0)),
+    currentRatioExclTL: div(y.currentAssets, (y.currentLiabilities||0) + (y.bankFinanceUtilized||0) - (y.tlInstalmentsDue||0)),
     quickRatio: div((y.currentAssets||0)-(y.inventory||0), (y.currentLiabilities||0)+(y.bankFinanceUtilized||0)),
     // 2. Leverage
     debtEquity: div(y.totalDebt, y.tnw),
@@ -21326,7 +21493,7 @@ function fmtRatio(v, decimals, suffix){
 // ── Maps live/projected app data into the unified shape computeBankRatios() expects ──
 function annualDepreciationEstimate(){
   var dep = 0;
-  (D.fixedAssets||[]).forEach(function(a){ if(!a.disposed) dep += (+a.cost||0)*(+a.depRate||0)/100; });
+  (D.fixedAssets||[]).forEach(function(a){ if(!a.disposed) dep += Math.max(0,faWDV(a))*(+a.depRate||0)/100; });
   return dep;
 }
 function intangibleNetTotal(){
@@ -21364,7 +21531,7 @@ function getCompletedMonthEnds(){
   var curMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
   while(d < curMonthStart){
     var monthEnd = new Date(d.getFullYear(), d.getMonth()+1, 0);
-    dates.push(monthEnd.toISOString().slice(0,10));
+    dates.push(mekIso(monthEnd));
     d = new Date(d.getFullYear(), d.getMonth()+1, 1);
   }
   return dates;
@@ -21373,7 +21540,7 @@ function computeDrawingPower(bal){
   var s = D.stockStatementSettings || {stockMarginPct:25, debtorMarginPct:40};
   var stockMargin = bal.stock*(s.stockMarginPct/100);
   var debtorMargin = bal.receivables*(s.debtorMarginPct/100);
-  var dp = Math.max(0,(bal.stock-stockMargin)) + Math.max(0,(bal.receivables-debtorMargin)) - bal.creditors;
+  var paidStock = Math.max(0, bal.stock - (bal.creditors||0)); var dp = paidStock*(1-(s.stockMarginPct/100)) + Math.max(0,(bal.receivables-debtorMargin));
   return Math.max(0, dp);
 }
 function autoGenerateMissingStockStatements(){
@@ -22523,7 +22690,7 @@ function pgReminders(){
     var age  = daysBetween(txDate, today);
     var dueDate = new Date(txDate);
     dueDate.setDate(dueDate.getDate()+creditDays);
-    var dueDateStr = dueDate.toISOString().slice(0,10);
+    var dueDateStr = mekIso(dueDate);
     var daysOverdue = daysBetween(dueDateStr, today); // days past due date
     var isOverdue = today > dueDateStr;
     if(isOverdue) overdue.push({name:d.name,balance:d.balance,date:txDate,latDate:latDate,age:age,daysOverdue:daysOverdue,dueDateStr:dueDateStr});
@@ -22732,7 +22899,7 @@ function pgGST(){
   }
 
   if(tab==='gstr1'){
-    var gstr1 = computeGSTR1();
+    var gstr1 = computeGSTR1(true);
     // Split B2B (GST registered buyers) and B2C (unregistered/consumer)
     var b2b=[], b2c=[], exports=[];
     gstF(D.sales).forEach(function(s){
@@ -22756,7 +22923,7 @@ function pgGST(){
       '</tr></thead><tbody>'+
       b2b.map(function(s){
         var tax=Math.round(s.totalAmount*s.gstRate/100);
-        var cgst=s.gstType==='inter'?0:Math.round(tax/2), sgst=cgst, igst=s.gstType==='inter'?tax:0;
+        var cgst=s.gstType==='inter'?0:Math.round(tax/2), sgst=s.gstType==='inter'?0:tax-cgst, igst=s.gstType==='inter'?tax:0;
         return '<tr><td style="padding:4px 6px;font-size:11px">'+esc(s.date)+'</td>'+
           '<td style="padding:4px 6px;font-size:11px">'+esc(s.customerName)+'</td>'+
           '<td style="padding:4px 6px;font-size:11px;color:#1565C0">'+esc(s.buyerGSTIN||'—')+'</td>'+
@@ -22826,7 +22993,7 @@ function pgGST(){
       byHSN[key].taxable += s.totalAmount;
       var tax=Math.round(s.totalAmount*s.gstRate/100);
       if(s.gstType==='inter') byHSN[key].igst+=tax;
-      else {byHSN[key].cgst+=Math.round(tax/2); byHSN[key].sgst+=Math.round(tax/2);}
+      else {byHSN[key].cgst+=Math.round(tax/2); byHSN[key].sgst+=tax-Math.round(tax/2);}
     });
     var hsnRows=[];
     for(var k in byHSN) hsnRows.push(byHSN[k]);
@@ -22919,13 +23086,13 @@ function pgGST(){
       if(!p.gstAmount||p.gstAmount<=0) return;
       var tax=p.gstAmount;
       var isInter=p.gstType==='inter';
-      itcItems.push({date:p.date,supplier:p.supplierName,item:p.itemName,taxable:(p.taxableValue!==undefined?p.taxableValue:p.amount),rate:p.gstRate,tax:tax,cgst:isInter?0:Math.round(tax/2),sgst:isInter?0:Math.round(tax/2),igst:isInter?tax:0});
+      itcItems.push({date:p.date,supplier:p.supplierName,item:p.itemName,taxable:(p.taxableValue!==undefined?p.taxableValue:p.amount),rate:p.gstRate,tax:tax,cgst:isInter?0:Math.round(tax/2),sgst:isInter?0:tax-Math.round(tax/2),igst:isInter?tax:0});
     });
     (D.purchaseReturns||[]).forEach(function(rt){
       if(!rt.gstAmount||rt.gstAmount<=0) return;
       var tax=-rt.gstAmount;
       var isInter=rt.gstType==='inter';
-      itcItems.push({date:rt.date,supplier:rt.supplierName,item:rt.itemName+' (Return)',taxable:-rt.amount,rate:rt.gstRate,tax:tax,cgst:isInter?0:Math.round(tax/2),sgst:isInter?0:Math.round(tax/2),igst:isInter?tax:0});
+      itcItems.push({date:rt.date,supplier:rt.supplierName,item:rt.itemName+' (Return)',taxable:-rt.amount,rate:rt.gstRate,tax:tax,cgst:isInter?0:Math.round(tax/2),sgst:isInter?0:tax-Math.round(tax/2),igst:isInter?tax:0});
     });
     var totITC=itcItems.reduce(function(s,r){return s+r.tax;},0);
     var totTax=itcItems.reduce(function(s,r){return s+r.taxable;},0);
@@ -23081,10 +23248,11 @@ function computeGSTSummary(allT){ var F=allT?function(x){return x||[];}:gstF;
   return {outputGST:Math.round(outputGST),cgst:Math.round(cgst),sgst:Math.round(sgst),igst:Math.round(igst),itc:Math.round(itc),taxableValue:Math.round(taxableValue)};
 }
 
-function computeGSTR1(){ var F=gstF;
+function computeGSTR1(b2cOnly){ var F=gstF;
   var byRate={};
   F(D.sales).forEach(function(s){
     if(!s.gstAmount||s.gstAmount<=0) return;
+    if(b2cOnly && s.buyerGSTIN) return;
     var r=s.gstRate; if(!byRate[r]) byRate[r]={rate:r,taxable:0,cgst:0,sgst:0,igst:0};
     var tax=s.gstAmount;
     byRate[r].taxable+=(s.taxableValue!==undefined?s.taxableValue:s.totalAmount);
@@ -23112,7 +23280,7 @@ function billGstInfo(bill){
   if(hasLine){
     items.forEach(function(it){ var r=+it.gstRate||0, net=(it.net!==undefined?+it.net:+it.amount)||0; if(r>0){ any=true; var k=String(r); if(!groups[k]) groups[k]={rate:r,taxable:0}; groups[k].taxable+=net; } });
   } else if(bill.gstRate>0){ any=true; groups[String(bill.gstRate)]={rate:+bill.gstRate,taxable:+bill.totalAmount||0}; }
-  var arr=[], tot=0; Object.keys(groups).sort(function(a,b){return a-b;}).forEach(function(k){ var g=groups[k]; g.taxable=Math.round(g.taxable*100)/100; g.gst=Math.round(g.taxable*g.rate/100); tot+=g.gst; arr.push(g); });
+  var arr=[], tot=0; Object.keys(groups).sort(function(a,b){return a-b;}).forEach(function(k){ var g=groups[k]; g.taxable=Math.round(g.taxable*100)/100; g.gst=Math.round(g.taxable*g.rate)/100; tot+=g.gst; arr.push(g); });
   return {has:any&&arr.length>0, groups:arr, gst:tot};
 }
 function buildGSTRows(bill){
@@ -23122,7 +23290,7 @@ function buildGSTRows(bill){
   var td1='style="padding:6px;border:1px solid #ddd;text-align:right"';
   info.groups.forEach(function(x){
     if(inter){ out+='<tr style="color:#555"><td colspan="4" '+td1+'>IGST ('+x.rate+'% on '+fc(x.taxable)+')</td><td '+td1+'>'+fc(x.gst)+'</td></tr>'; }
-    else { var c=Math.round(x.gst/2), s=x.gst-c;
+    else { var c=Math.round(x.gst*100/2)/100, s=Math.round((x.gst-c)*100)/100;
       out+='<tr style="color:#555"><td colspan="4" '+td1+'>CGST ('+(x.rate/2)+'% on '+fc(x.taxable)+')</td><td '+td1+'>'+fc(c)+'</td></tr>'+
            '<tr style="color:#555"><td colspan="4" '+td1+'>SGST ('+(x.rate/2)+'% on '+fc(x.taxable)+')</td><td '+td1+'>'+fc(s)+'</td></tr>'; }
   });
@@ -24668,7 +24836,7 @@ function wizStepHtml(step){
 
   // ── STEP 0: New or Existing Business ──
   if(step===0) return progress + '<div style="padding:16px">' +
-    '<div style="font-size:20px;font-weight:800;color:#1565C0;margin-bottom:4px">🙏 ME Khata में आपका स्वागत है!</div>' +
+    '<div style="font-size:20px;font-weight:800;color:#1565C0;margin-bottom:4px">🙏 MSME Khata में आपका स्वागत है!</div>' +
     '<div style="font-size:13px;color:#546E7A;margin-bottom:12px">पहले बताएं — आपका व्यवसाय कैसा है?</div>' +
     '<div style="margin-bottom:16px"><button onclick="showTutorialVideo()" style="width:100%;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:700;color:#fff;background:linear-gradient(135deg,#C62828,#E65100);cursor:pointer">🎬 Watch Video Tutorial · वीडियो देखें · ਵੀਡੀਓ ਵੇਖੋ<br><span style="font-size:11px;font-weight:400">English · हिन्दी · ਪੰਜਾਬੀ</span></button></div>' +
 
@@ -24727,6 +24895,7 @@ function wizStepHtml(step){
        ['Partnership','🤝 Partnership<br><span style="font-size:10px;color:#546E7A">साझेदारी</span>'],
        ['Private Limited','🏢 Pvt Ltd Company<br><span style="font-size:10px;color:#546E7A">प्राइवेट लिमिटेड</span>'],
        ['LLP','⚖️ LLP<br><span style="font-size:10px;color:#546E7A">Limited Liability</span>'],
+       ['SHG','🤝 SHG / स्वयं सहायता समूह<br><span style="font-size:10px;color:#546E7A">SHG</span>'],
        ['HUF','👨‍👩‍👧 HUF<br><span style="font-size:10px;color:#546E7A">हिंदू अविभाजित</span>'],
        ['Trust / NGO',('🕌 Trust/NGO<br><span style="font-size:10px;color:#546E7A">'+LX('ट्रस्ट','NGO')+'</span>')],
       ].map(function(c){
@@ -24921,7 +25090,7 @@ function wizSaveProfile(){
 
 function wizSaveCapital(){
   var cap = document.getElementById('wiz_capital') ? +document.getElementById('wiz_capital').value : _wiz.data.capital;
-  if(!cap||cap<=0){toast('Capital amount डालें','e');return;}
+  if(isNaN(cap)||cap<0){toast('Capital amount डालें (शून्य भी चलेगा)','e');return;}
   _wiz.data.capital=cap;
   var cash=0, bank=0;
   if(_wiz.data.capitalMode==='cash'){ cash=cap; bank=0; }
@@ -24973,7 +25142,7 @@ function wizFinish(pg){
   }
   setTimeout(function(){
     if(typeof _faqOpen==='function'){
-      _faqOpen("🎉 Welcome, "+(_wiz.data.name||'there')+"! I'm your ME Khata assistant. Ask me things like <i>\"how to add inventory\"</i>, <i>\"how to enter a purchase\"</i>, or <i>\"how to view balance sheet\"</i> — I'll guide you step by step.");
+      _faqOpen("🎉 Welcome, "+(_wiz.data.name||'there')+"! I'm your MSME Khata assistant. Ask me things like <i>\"how to add inventory\"</i>, <i>\"how to enter a purchase\"</i>, or <i>\"how to view balance sheet\"</i> — I'll guide you step by step.");
     }
   }, 500);
 }
@@ -25005,11 +25174,11 @@ function tutChapters(){
   var C=[];
   function add(k,ic,route,page,t,s,rows,btn){ C.push({k:k,ic:ic,go:route,page:page,t:t,s:s,rows:rows||[],btn:btn||''}); }
 
-  add('welcome','🙏',null,'ME Khata',
+  add('welcome','🙏',null,'MSME Khata',
     {en:'Welcome',hi:'स्वागत',pa:'ਜੀ ਆਇਆਂ ਨੂੰ'},
-    {en:'Welcome to ME Khata. This short video shows how to start from zero and enter your data step by step. Everything is saved on your own phone or computer, and the app works without internet. Use the language button at the top to change language, and tap the film icon any time to watch this video again.',
-     hi:'ME Khata में आपका स्वागत है। इस छोटे वीडियो में बताया गया है कि शून्य से शुरू करके अपना डेटा कदम-दर-कदम कैसे भरें। आपका सारा डेटा आपके अपने फ़ोन या कंप्यूटर में सुरक्षित रहता है और ऐप बिना इंटरनेट के चलता है। भाषा बदलने के लिए ऊपर का भाषा बटन दबाएं, और यह वीडियो दोबारा देखने के लिए कभी भी फ़िल्म आइकन दबाएं।',
-     pa:'ME Khata ਵਿੱਚ ਤੁਹਾਡਾ ਸੁਆਗਤ ਹੈ। ਇਸ ਛੋਟੀ ਵੀਡੀਓ ਵਿੱਚ ਦੱਸਿਆ ਗਿਆ ਹੈ ਕਿ ਜ਼ੀਰੋ ਤੋਂ ਸ਼ੁਰੂ ਕਰਕੇ ਆਪਣਾ ਡੇਟਾ ਕਦਮ-ਦਰ-ਕਦਮ ਕਿਵੇਂ ਭਰਨਾ ਹੈ। ਤੁਹਾਡਾ ਸਾਰਾ ਡੇਟਾ ਤੁਹਾਡੇ ਆਪਣੇ ਫ਼ੋਨ ਜਾਂ ਕੰਪਿਊਟਰ ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਐਪ ਬਿਨਾਂ ਇੰਟਰਨੈੱਟ ਦੇ ਚੱਲਦੀ ਹੈ। ਭਾਸ਼ਾ ਬਦਲਣ ਲਈ ਉੱਪਰ ਭਾਸ਼ਾ ਬਟਨ ਦਬਾਓ, ਅਤੇ ਇਹ ਵੀਡੀਓ ਦੁਬਾਰਾ ਵੇਖਣ ਲਈ ਕਦੇ ਵੀ ਫ਼ਿਲਮ ਆਈਕਨ ਦਬਾਓ।'},
+    {en:'Welcome to MSME Khata. This short video shows how to start from zero and enter your data step by step. Everything is saved on your own phone or computer, and the app works without internet. Use the language button at the top to change language, and tap the film icon any time to watch this video again.',
+     hi:'MSME Khata में आपका स्वागत है। इस छोटे वीडियो में बताया गया है कि शून्य से शुरू करके अपना डेटा कदम-दर-कदम कैसे भरें। आपका सारा डेटा आपके अपने फ़ोन या कंप्यूटर में सुरक्षित रहता है और ऐप बिना इंटरनेट के चलता है। भाषा बदलने के लिए ऊपर का भाषा बटन दबाएं, और यह वीडियो दोबारा देखने के लिए कभी भी फ़िल्म आइकन दबाएं।',
+     pa:'MSME Khata ਵਿੱਚ ਤੁਹਾਡਾ ਸੁਆਗਤ ਹੈ। ਇਸ ਛੋਟੀ ਵੀਡੀਓ ਵਿੱਚ ਦੱਸਿਆ ਗਿਆ ਹੈ ਕਿ ਜ਼ੀਰੋ ਤੋਂ ਸ਼ੁਰੂ ਕਰਕੇ ਆਪਣਾ ਡੇਟਾ ਕਦਮ-ਦਰ-ਕਦਮ ਕਿਵੇਂ ਭਰਨਾ ਹੈ। ਤੁਹਾਡਾ ਸਾਰਾ ਡੇਟਾ ਤੁਹਾਡੇ ਆਪਣੇ ਫ਼ੋਨ ਜਾਂ ਕੰਪਿਊਟਰ ਵਿੱਚ ਸੁਰੱਖਿਅਤ ਰਹਿੰਦਾ ਹੈ ਅਤੇ ਐਪ ਬਿਨਾਂ ਇੰਟਰਨੈੱਟ ਦੇ ਚੱਲਦੀ ਹੈ। ਭਾਸ਼ਾ ਬਦਲਣ ਲਈ ਉੱਪਰ ਭਾਸ਼ਾ ਬਟਨ ਦਬਾਓ, ਅਤੇ ਇਹ ਵੀਡੀਓ ਦੁਬਾਰਾ ਵੇਖਣ ਲਈ ਕਦੇ ਵੀ ਫ਼ਿਲਮ ਆਈਕਨ ਦਬਾਓ।'},
     [['Works offline','Yes ✓'],['Data stored','On your device'],['Languages','English · हिन्दी · ਪੰਜਾਬੀ']],'');
 
   add('profile','🏪','profile','Profile',
@@ -25144,7 +25313,7 @@ function tutChapters(){
      pa:'ਆਖ਼ਰੀ ਅਤੇ ਸਭ ਤੋਂ ਜ਼ਰੂਰੀ ਗੱਲ: ਰੋਜ਼ ਆਪਣਾ ਡੇਟਾ ਬੈਕਅੱਪ ਕਰੋ। ਜਦੋਂ ਤੁਹਾਡਾ ਹਿਸਾਬ ਮਿਲ ਜਾਵੇ ਤਾਂ Dashboard \'ਤੇ Close Day ਦਬਾਓ। ਫਿਰ ਇੱਕ ਪੌਪ-ਅੱਪ ਵਿੱਚ Download Backup Now ਦਾ ਵਿਕਲਪ ਆਉਂਦਾ ਹੈ। ਉਸਨੂੰ ਦਬਾਓ ਅਤੇ ਫ਼ਾਈਲ ਸੁਰੱਖਿਅਤ ਰੱਖੋ, ਜਿਵੇਂ Google Drive ਜਾਂ WhatsApp ਵਿੱਚ। ਐਪ ਇਸ ਡਿਵਾਈਸ \'ਤੇ ਹਰ ਕੁਝ ਮਿੰਟ ਬਾਅਦ ਆਪਣੇ-ਆਪ ਸਨੈਪਸ਼ਾਟ ਵੀ ਸੰਭਾਲਦੀ ਹੈ। ਇਹਨਾਂ ਨੂੰ Data ਵਿੱਚ Backup & Safety ਅੰਦਰ ਵੇਖ ਅਤੇ ਵਾਪਸ ਲਿਆ ਸਕਦੇ ਹੋ।'},
     [['Close Day','✅ Books balanced'],['Backup','⬇ Download Backup Now'],['Auto snapshots','Every 15 minutes'],['Restore','Data › Backup & Safety']],'⬇ Download Backup Now');
 
-  add('done','🎉',null,'ME Khata',
+  add('done','🎉',null,'MSME Khata',
     {en:'All Set!',hi:'सब तैयार!',pa:'ਸਭ ਤਿਆਰ!'},
     {en:'That\'s it. Enter your sales, purchases and expenses every day, take your backup at day end, and check the Dashboard. If you get stuck, open Help or ask the assistant. Tap the film icon any time to watch this again. Best wishes for your business.',
      hi:'बस इतना ही। हर दिन अपनी बिक्री, खरीद और खर्च दर्ज करें, दिन के अंत में बैकअप लें और Dashboard देखें। कहीं अटकें तो Help खोलें या असिस्टेंट से पूछें। यह वीडियो दोबारा देखने के लिए कभी भी फ़िल्म आइकन दबाएं। आपके व्यवसाय के लिए शुभकामनाएं।',
@@ -25597,7 +25766,7 @@ function checkStartupAlerts(){
     if(d.balance<=0) return;
     var txDate=dMap[d.name]||today;
     var dueDate=new Date(txDate);dueDate.setDate(dueDate.getDate()+creditDays);
-    var dueDateStr=dueDate.toISOString().slice(0,10);
+    var dueDateStr=mekIso(dueDate);
     var isOverdue=today>dueDateStr;
     var daysOvd=isOverdue?daysBetween(dueDateStr,today):0;
     var daysLeft=isOverdue?0:daysBetween(today,dueDateStr);
@@ -25623,7 +25792,7 @@ function checkStartupAlerts(){
     if(c.balance<=0) return;
     var txDate=cMap[c.name];if(!txDate)return;
     var dueDate=new Date(txDate);dueDate.setDate(dueDate.getDate()+creditDays);
-    var dueDateStr=dueDate.toISOString().slice(0,10);
+    var dueDateStr=mekIso(dueDate);
     var isOverdue=today>dueDateStr;
     var daysOvd=isOverdue?daysBetween(dueDateStr,today):0;
     var daysLeft=isOverdue?0:daysBetween(today,dueDateStr);
@@ -25658,12 +25827,12 @@ function checkStartupAlerts(){
       var schedDt=new Date(lastPayDt);
       schedDt.setMonth(schedDt.getMonth()+1);
       schedDt.setDate(emiDay);
-      var schedStr=schedDt.toISOString().slice(0,10);
+      var schedStr=mekIso(schedDt);
 
       // Grace period = 30 days from scheduled date
       var graceDt=new Date(schedDt);
       graceDt.setDate(graceDt.getDate()+30);
-      var graceStr=graceDt.toISOString().slice(0,10);
+      var graceStr=mekIso(graceDt);
 
       var daysSinceSched=daysBetween(schedStr,today);
       var daysToSched=schedStr>today?daysBetween(today,schedStr):0;
@@ -25695,8 +25864,8 @@ function checkStartupAlerts(){
         nextIntDt.setMonth(nextIntDt.getMonth()+1);
         var intGraceDt=new Date(nextIntDt);
         intGraceDt.setDate(intGraceDt.getDate()+30);
-        var intGraceStr=intGraceDt.toISOString().slice(0,10);
-        var nextIntStr=nextIntDt.toISOString().slice(0,10);
+        var intGraceStr=mekIso(intGraceDt);
+        var nextIntStr=mekIso(nextIntDt);
         var monthlyInt=Math.round(l.outstandingBalance*l.rate/100/12);
         var daysToIntGrace=intGraceStr>today?daysBetween(today,intGraceStr):0;
         if(today>intGraceStr){
@@ -25774,8 +25943,7 @@ async function loadFullApp() {
   var saved=await ldAsync();
   // Use demo data if no real business data saved yet (businessName is empty)
   if((!saved.profile.businessName||saved.profile.businessName==='') && !(saved.sales&&saved.sales.length) && !(saved.purchases&&saved.purchases.length) && !(saved.expenses&&saved.expenses.length) && !(function(){try{return localStorage.getItem('mek_noDemo_'+SK);}catch(e){return null;}})()){
-    D=migrateData(JSON.parse(JSON.stringify(_DEMO_DATA)));
-    D.profile.businessType=BIZ_TYPE;
+    D=migrateData(saved); D.profile.businessType=BIZ_TYPE; window._mekFirst=true;
   } else {
     D=migrateData(saved);
   }
@@ -25784,7 +25952,7 @@ async function loadFullApp() {
   buildNav();
   renderPage();
   setTimeout(checkStartupAlerts,800);
-  showWelcomeIfNeeded();
+  if(window._mekFirst && typeof mekFirstOpen==='function') mekFirstOpen(); else showWelcomeIfNeeded();
 }
 
 
@@ -25910,7 +26078,7 @@ function exportAllReportsPDF(){
   html+='<tr><td>Total Cash & Bank</td><td class="amt">'+fc2((bal.cb||0)+(bal.bb||0))+'</td></tr>';
   html+='</table></div>';
   
-  html+='<div style="margin-top:20px;text-align:center;font-size:10px;color:#999">Generated by ME Khata | Developed by Anil Sharma, Former GM, Central Bank of India | NRP DAY-NRLM</div>';
+  html+='<div style="margin-top:20px;text-align:center;font-size:10px;color:#999">Generated by MSME Khata | Developed by Anil Sharma, Former GM, Central Bank of India | NRP DAY-NRLM</div>';
   
   w.document.write(html);
   w.document.close();
@@ -26090,7 +26258,7 @@ function _faqOpen(greeting){
   var badge=document.getElementById('faq-badge'); if(badge) badge.style.display='none';
   var body=document.getElementById('faq-body');
   if(body && !body.dataset.greeted){
-    _faqAddMsg(greeting || "👋 Hi! I'm your ME Khata assistant. Ask me how to do anything — e.g. <i>\"how to add bank account\"</i>, <i>\"how to enter purchase\"</i>, or <i>\"why is my balance sheet not matching\"</i>.", 'bot');
+    _faqAddMsg(greeting || "👋 Hi! I'm your MSME Khata assistant. Ask me how to do anything — e.g. <i>\"how to add bank account\"</i>, <i>\"how to enter purchase\"</i>, or <i>\"why is my balance sheet not matching\"</i>.", 'bot');
     body.dataset.greeted='1';
     _faqBuildQuick();
   }
@@ -26165,7 +26333,7 @@ function _faqMicToggle(){
 <div id="faq-overlay" onclick="_faqClose()"></div>
 <div id="faq-panel">
   <div id="faq-hdr">
-    <div><h3>💬 ME Khata Assistant</h3><div class="sub">Ask how to do anything, or find a difference in any statement</div></div>
+    <div><h3>💬 MSME Khata Assistant</h3><div class="sub">Ask how to do anything, or find a difference in any statement</div></div>
     <button id="faq-x" onclick="_faqClose()">&#x2715;</button>
   </div>
   <div id="faq-body"></div>
