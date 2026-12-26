@@ -1802,7 +1802,247 @@ function exLoanPrint(){
   var rows=r.rows.map(function(x){ return '<tr><td>'+(x.ok?'✔':x.mid?'~':'✘')+'</td><td>'+x.label+'</td><td>'+x.txt+'</td></tr>'; }).join('');
   var html='<html><head><meta charset="utf-8"><title>Loan Readiness</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}h1{margin:0 0 4px}table{border-collapse:collapse;width:100%;margin-top:12px}td,th{border:1px solid #bbb;padding:6px;font-size:13px;text-align:left}.s{font-size:40px;font-weight:800}</style></head><body><h1>'+esc(p.businessName||'Business')+'</h1><div>'+esc(p.ownerName||'')+' · '+esc(p.constitution||'')+' · Udyam: '+esc(p.udyam||'-')+' · GST: '+esc(p.gst||'-')+'</div><div>Date: '+td()+'</div><hr><div>Loan Readiness Score</div><div class="s">'+r.score+' / 100</div>'+
    '<table><tr><th>Key figures</th><th>Amount (₹)</th></tr><tr><td>Sales</td><td>'+Math.round(f.ts)+'</td></tr><tr><td>Net profit</td><td>'+Math.round(f.np)+'</td></tr><tr><td>Capital</td><td>'+Math.round(f.cap)+'</td></tr><tr><td>Loans</td><td>'+Math.round(bs.loans)+'</td></tr><tr><td>Receivables</td><td>'+Math.round(f.dr)+'</td></tr><tr><td>Cash + Bank</td><td>'+Math.round((+f.cb||0)+(+f.bb||0))+'</td></tr><tr><td>Current assets / liabilities</td><td>'+Math.round(bs.currentAssets)+' / '+Math.round(bs.currentLiab)+'</td></tr></table>'+
-   '<table><tr><th></th><th>Check</th><th>Remark</th></tr>'+rows+'</table><p style="font-size:11px;color:#666">Indicative self-assessment prepared from the owner\'s own books in MSME Khata. It is not a bank sanction or credit rating.</p><script>window.onload=function(){window.print()}<\/script></body></html>';
+   '<table><tr><th></th><th>Check</th><th>Remark</th></tr>'+rows+'</table><p style="font-size:11px;color:#666">Indicative self-assessment prepared from the owner\'s own books in MSME Khata. It is not a bank sanction or credit rating.</p><script>window.onload=function(){window.print()}<\/script><script>
+/* ===== GitHub upload enhancement (26 Dec 2026): unit/parts, manual margin, discoverability,
+   Punjabi voice, edit-trap guards. Classic features untouched; wraps one-question flow only. ===== */
+(function(){
+"use strict";
+function mekConvOptions(unit,pack){
+  var u=String(unit||'').toLowerCase().replace(/\./g,'').trim();
+  if(/^(kg|kgs|kilogram|kilograms|किलो|किग्रा)$/.test(u)) return [{l:'Gram (ग्राम)',f:0.001},{l:'250g',f:0.25},{l:'500g',f:0.5},{l:'Kg (किलो)',f:1},{l:'Quintal (क्विंटल)',f:100}];
+  if(/^(g|gram|grams|ग्राम)$/.test(u)) return [{l:'Gram (ग्राम)',f:1},{l:'Kg (किलो)',f:1000}];
+  if(/^(litre|liter|litres|liters|l|लीटर)$/.test(u)) return [{l:'ml',f:0.001},{l:'250ml',f:0.25},{l:'500ml',f:0.5},{l:'Litre (लीटर)',f:1}];
+  if(/^(ml|millilitre|milliliter)$/.test(u)) return [{l:'ml',f:1},{l:'Litre (लीटर)',f:1000}];
+  if(/^(dozen|doz|दर्जन)$/.test(u)) return [{l:'Piece (पीस)',f:1/12},{l:'Dozen (दर्जन)',f:1}];
+  if(/^(pcs|pc|piece|pieces|no|nos|number|unit|units|पीस|नग)$/.test(u)) return [{l:'Piece (पीस)',f:1},{l:'Dozen (दर्जन)',f:12},{l:'Box/Packet (डिब्बा)',f:(+pack>0?+pack:12),pack:1}];
+  return [{l:(unit||'Unit'),f:1},{l:'Other unit (दूसरी इकाई)',f:(+pack>0?+pack:1),pack:1}];
+}
+function mekConvQty(entered,factor){ return Math.round((+entered||0)*(+factor||1)*1000000)/1000000; }
+function mekMarginPrice(cost,marginPct){ return Math.round((+cost||0)*(1+(+marginPct||0)/100)*100)/100; }
+window.MEK_CONV={options:mekConvOptions,qty:mekConvQty,marginPrice:mekMarginPrice};
+if(typeof document==='undefined') return;
+
+function curStep(){ try{ return Z?(Z.sub||(MZ_STEPS[Z.kind]&&MZ_STEPS[Z.kind][Z.step])):''; }catch(e){ return ''; } }
+function curItem(){ try{ return mzItem(Z.d.item)||{}; }catch(e){ return {}; } }
+function unitState(){ if(!Z.d._uu){ var it=curItem(),o=mekConvOptions(it.unit||Z.d.newUnit,it.packSize); var def=o.filter(function(x){return x.f===1;})[0]||o[0]; Z.d._uu=def.l; Z.d._uf=def.f; } return Z.d; }
+window.mekSetUnit=function(label,factor,isPack){
+  var it=curItem();
+  if(isPack){ var p=parseFloat((document.getElementById('mek_pack')||{}).value)||it.packSize||12; factor=p; if(it.id){ it.packSize=p; try{sv();}catch(e){} } }
+  Z.d._uu=label; Z.d._uf=factor; Z.d._pack=!!isPack; mzShow();
+};
+window.mekApplyMargin=function(){
+  var it=curItem(), cost=+it.avgCost||0, inp=document.getElementById('mek_margin');
+  var m=inp?parseFloat(inp.value):NaN; if(isNaN(m)||m<0){ toast(mzT('सही मुनाफ़ा % लिखें','Enter a valid margin %'),'e'); return; }
+  Z.d._margin=m; Z.d._pricePerSub=false; Z.buf=String(mekMarginPrice(cost,m)); mzShow();
+};
+window.mekPricePer=function(perSub){
+  var f=+Z.d._uf||1; if(!!Z.d._pricePerSub===!!perSub) return;
+  var v=mzNum(Z.buf); if(v>0) Z.buf=String(Math.round((perSub?v*f:v/f)*100)/100);
+  Z.d._pricePerSub=!!perSub; mzShow();
+};
+window.mekGoBank=function(page){ try{ if(typeof mekSetMode==='function') mekSetMode('bank'); }catch(e){} try{ var z=document.getElementById('mekz'); if(z)z.remove(); document.body.classList.remove('mzopen'); Z=null; }catch(e){} go(page); };
+window.mekSaveItemMargin=function(){
+  var it=mzItem(Z&&Z.args&&Z.args.id); if(!it) return;
+  var v=(document.getElementById('mek_item_margin')||{}).value;
+  if(v===''||v==null){ delete it.itemMargin; } else { var m=parseFloat(v); if(isNaN(m)||m<0){ toast(mzT('सही मुनाफ़ा % लिखें','Enter a valid margin %'),'e'); return; } it.itemMargin=m; }
+  var p=parseFloat((document.getElementById('mek_item_pack')||{}).value); if(p>0) it.packSize=p;
+  sv(); toast('✅ '+mzT('मुनाफ़ा सेव हुआ','Margin saved')); mzRe();
+};
+window.mekConvInto=function(targetId){
+  var q=parseFloat((document.getElementById('mek_cq')||{}).value)||0;
+  var f=parseFloat((document.getElementById('mek_cf')||{}).value)||1;
+  var el=document.getElementById(targetId); if(el&&q>0){ el.value=String(mekConvQty(q,f)); toast(mzT('बदल दिया: ','Converted: ')+el.value); }
+};
+function convHelperHtml(targetId){
+  return '<div style="background:#FFF8E1;border:2px solid #FFB300;border-radius:14px;padding:10px;margin:8px 0"><b>⚖️ '+mzT('इकाई बदलें (ग्राम/दर्जन/डिब्बा)','Convert unit (gram/dozen/box)')+'</b>'
+   +'<div style="display:flex;gap:6px;margin-top:6px"><input id="mek_cq" inputmode="decimal" placeholder="'+mzT('मात्रा','Qty')+'" style="flex:1;font-size:18px;padding:10px;border:2px solid #90CAF9;border-radius:10px;min-width:0">'
+   +'<select id="mek_cf" style="flex:1;font-size:16px;padding:10px;border:2px solid #90CAF9;border-radius:10px;min-width:0">'
+   +'<option value="0.001">Gram→Kg / ml→Litre</option><option value="0.25">250g/ml→Kg/Litre</option><option value="0.5">500g/ml→Kg/Litre</option>'
+   +'<option value="0.0833333">Piece→Dozen</option><option value="12">Dozen→Piece</option><option value="100">Quintal→Kg</option><option value="1">'+mzT('वही इकाई','Same unit')+'</option></select></div>'
+   +'<button class="mzb" style="margin-top:6px" onclick="mekConvInto(\''+targetId+'\')">'+mzL('बदलकर ऊपर भरें','Convert and fill above')+'</button></div>';
+}
+function unitPickerHtml(){
+  var it=curItem(), d=unitState(), opts=mekConvOptions(it.unit||d.newUnit,it.packSize);
+  var h='<div style="background:#E3F2FD;border-radius:14px;padding:10px;margin:8px 0"><b>⚖️ '+mzT('किस इकाई में मात्रा है?','Quantity in which unit?')+'</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">';
+  opts.forEach(function(o){ var sel=d._uu===o.l;
+    h+='<button onclick="mekSetUnit(\''+o.l.replace(/'/g,"\\'")+'\','+o.f+','+(o.pack?1:0)+')" style="min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid '+(sel?'#1565C0':'#90CAF9')+';background:'+(sel?'#1565C0':'#fff')+';color:'+(sel?'#fff':'#0D2137')+';font-weight:800;font-size:16px">'+esc(o.l)+'</button>'; });
+  h+='</div>';
+  if(d._pack) h+='<label style="font-weight:700;display:block;margin-top:8px">'+mzT('1 डिब्बे/इकाई में कितने?','How many in 1 box/unit?')+'</label><input id="mek_pack" inputmode="decimal" value="'+esc(String(it.packSize||d._uf||12))+'" onchange="mekSetUnit(\''+String(d._uu).replace(/'/g,"\\'")+'\',0,1)" style="width:100%;font-size:20px;padding:10px;border:2px solid #90CAF9;border-radius:10px;box-sizing:border-box">';
+  var entered=mzNum(Z.buf), conv=mekConvQty(entered,d._uf);
+  if(entered>0) h+='<div style="margin-top:6px;font-weight:800;color:#2E7D32">= '+fmtq(conv)+' '+esc(it.unit||d.newUnit||'')+' '+mzT('स्टॉक इकाई में','in stock unit')+'</div>';
+  return h+'</div>';
+}
+function marginHtml(){
+  var it=curItem(), cost=+it.avgCost||0;
+  var gm=(it.itemMargin!=null&&it.itemMargin>=0)?it.itemMargin:(+(D.settings&&D.settings.defaultMargin)||20);
+  var last=mzLastPrice(Z.d.item), sugg=mzSuggest(it);
+  var h='<div style="background:#E8F5E9;border-radius:14px;padding:10px;margin:8px 0">'
+   +'<div style="font-size:15px">'+mzT('लागत','Cost')+': <b>₹'+cost.toFixed(2)+'</b> · '+mzT(it.itemMargin!=null?'इस माल का मुनाफ़ा':'सामान्य मुनाफ़ा',it.itemMargin!=null?'Item margin':'Global margin')+': <b>'+gm+'%</b></div>'
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">'
+   +(last>0?'<button class="mzb" style="flex:1" onclick="Z.d._pricePerSub=false;mzChip(\''+last+'\')">🕐 '+mzL('पिछला भाव ₹'+last,'Last price ₹'+last)+'</button>':'')
+   +'<button class="mzb" style="flex:1;border-color:#2E7D32" onclick="Z.d._pricePerSub=false;mzChip(\''+sugg+'\')">✅ '+mzL('मुनाफ़ा भाव ₹'+sugg,'Margin price ₹'+sugg)+'</button></div>'
+   +'<label style="font-weight:700;display:block;margin-top:8px">'+mzT('अपना मुनाफ़ा % (लागत पर)','Your margin % (on cost)')+'</label>'
+   +'<div style="display:flex;gap:6px"><input id="mek_margin" inputmode="decimal" value="'+esc(String(Z.d._margin!=null?Z.d._margin:gm))+'" style="flex:1;font-size:20px;padding:10px;border:2px solid #81C784;border-radius:10px;min-width:0">'
+   +'<button class="mzn" style="flex:1;background:#2E7D32" onclick="mekApplyMargin()">'+mzL('भाव बनाएँ','Make price')+'</button></div>'
+   +'<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:700"><input type="checkbox" id="mek_save_margin" '+(Z.d._saveMargin?'checked':'')+' onchange="Z.d._saveMargin=this.checked" style="width:24px;height:24px"> '+mzT('यह मुनाफ़ा इस माल के लिए सेव करें','Save this margin for this item')+'</label>'
+   +'<button class="mzb" style="margin-top:6px" onclick="mekGoBank(\'margin\')">⚙️ '+mzL('सामान्य मुनाफ़ा बदलें','Change global margin')+'</button></div>';
+  var d=unitState();
+  if((+d._uf||1)!==1) h+='<div style="display:flex;gap:6px;margin:8px 0"><button class="mzb" style="flex:1;'+(!d._pricePerSub?'border-color:#1565C0;background:#E3F2FD':'')+'" onclick="mekPricePer(false)">'+mzL('भाव प्रति '+(it.unit||'unit'),'Price per '+(it.unit||'unit'))+'</button><button class="mzb" style="flex:1;'+(d._pricePerSub?'border-color:#1565C0;background:#E3F2FD':'')+'" onclick="mekPricePer(true)">'+mzL('भाव प्रति '+d._uu,'Price per '+d._uu)+'</button></div>';
+  return h;
+}
+function inject(){
+  try{
+    var zb=document.querySelector('#mekz .zb'); if(!zb||!Z) return;
+    if(zb.querySelector('[data-mek-enh]')) return;
+    var s=curStep(), html='';
+    if((Z.kind==='sale'&&s==='qty')||(Z.kind==='buy'&&s==='bqty')) html=unitPickerHtml();
+    else if(Z.kind==='sale'&&s==='price') html=marginHtml();
+    else if(Z.kind==='buy'&&s==='brate'){ var d=unitState(); if((+d._uf||1)!==1) html='<div style="display:flex;gap:6px;margin:8px 0"><button class="mzb" style="flex:1;'+(!d._pricePerSub?'border-color:#1565C0;background:#E3F2FD':'')+'" onclick="mekPricePer(false)">'+mzL('रेट प्रति '+(curItem().unit||Z.d.newUnit||'unit'),'Rate per '+(curItem().unit||Z.d.newUnit||'unit'))+'</button><button class="mzb" style="flex:1;'+(d._pricePerSub?'border-color:#1565C0;background:#E3F2FD':'')+'" onclick="mekPricePer(true)">'+mzL('रेट प्रति '+d._uu,'Rate per '+d._uu)+'</button></div>'; }
+    else if(Z.hub&&Z.view==='item'){ var it=mzItem(Z.args.id)||{};
+      html='<div style="background:#E8F5E9;border-radius:14px;padding:10px;margin:8px 0"><b>💹 '+mzT('इस माल का मुनाफ़ा %','Item margin %')+'</b><small style="display:block">'+mzT('खाली = सामान्य मुनाफ़ा '+((D.settings&&D.settings.defaultMargin)||20)+'%','Blank = global margin '+((D.settings&&D.settings.defaultMargin)||20)+'%')+' · '+mzT('लागत','Cost')+' ₹'+(+it.avgCost||0).toFixed(2)+'</small>'
+      +mzInp('mek_item_margin',mzT('मुनाफ़ा %','Margin %'),'n',it.itemMargin!=null?it.itemMargin:'')
+      +mzInp('mek_item_pack',mzT('1 डिब्बे में कितने पीस (Box pack)','Pieces in 1 box'),'n',it.packSize||'')
+      +'<button class="mzn" style="margin-top:8px;background:#2E7D32" onclick="mekSaveItemMargin()">'+mzL('मुनाफ़ा सेव करें','Save margin')+'</button></div>'; }
+    else if(Z.hub&&Z.view==='bomnew') html=convHelperHtml('mz_bq');
+    else if(Z.hub&&Z.view==='karw') html=convHelperHtml('mz_wq');
+    else if(Z.kind==='make'&&(s==='mq'||s==='mr')) html='<div style="background:#FFF8E1;border-radius:14px;padding:10px;margin:8px 0">⚖️ '+mzT('दर्जन में गिना है? पीस = दर्जन × 12. डिब्बा = डिब्बे × 1 डिब्बे के पीस. ऊपर पीस में मात्रा लिखें।','Counted in dozen? Pieces = dozen × 12. Box = boxes × pieces per box. Enter pieces above.')+'</div>';
+    if(html){ var div=document.createElement('div'); div.setAttribute('data-mek-enh','1'); div.innerHTML=html; zb.appendChild(div); }
+  }catch(e){}
+}
+/* wrap show/next/pick/six/mic/open */
+var _show=window.mzShow;
+window.mzShow=function(){ var r=_show.apply(this,arguments); inject(); return r; };
+var _next=window.mzNext;
+window.mzNext=function(){
+  try{
+    var s=curStep();
+    if(Z&&(s==='qty'||s==='bqty')){ var d=unitState(), f=+d._uf||1;
+      if(f!==1&&mzNum(Z.buf)>0){ Z.d._qtyNote=Z.buf+' '+d._uu; Z.buf=String(mekConvQty(Z.buf,f)); } }
+    if(Z&&(s==='price'||s==='brate')&&Z.d._pricePerSub){ var f2=+Z.d._uf||1; if(f2!==1&&mzNum(Z.buf)>0) Z.buf=String(Math.round(mzNum(Z.buf)/f2*100)/100); Z.d._pricePerSub=false; }
+    if(Z&&Z.kind==='sale'&&s==='price'&&Z.d._saveMargin){ var it=curItem(), cost=+it.avgCost||0;
+      var m=Z.d._margin!=null?+Z.d._margin:(cost>0?Math.round((mzNum(Z.buf)/cost-1)*1000)/10:null);
+      if(it.id&&m!=null&&m>=0){ it.itemMargin=m; try{sv();}catch(e){} toast('✅ '+mzT('माल का मुनाफ़ा सेव: '+m+'%','Item margin saved: '+m+'%')); } }
+  }catch(e){}
+  return _next.apply(this,arguments);
+};
+var _pick=window.mzPick;
+window.mzPick=function(field,val){
+  var r=_pick.apply(this,arguments);
+  try{ if(field==='item'&&Z&&Z.kind==='sale'&&!(Z.skip&&Z.skip.price)){ var it=mzItem(val)||{}; Z.d.price=String(mzSuggest(it)||Z.d.price||''); Z.d._uu=null; Z.d._uf=null; Z.d._margin=null; Z.d._pricePerSub=false; } }catch(e){}
+  return r;
+};
+var _six=window.mzSix;
+if(typeof _six==='function') window.mzSix=function(){
+  var h=_six.apply(this,arguments);
+  try{
+    var gstOn=(typeof gstEnabled==='function'&&gstEnabled())||(D.gst&&D.gst.enabled);
+    h+='<div style="background:#E3F2FD;border:2px solid #1565C0;border-radius:16px;padding:12px;margin-top:10px">'
+      +'<div style="font-weight:900;font-size:18px">🏦 '+mzT('बैंक / CA — सभी सुविधाएँ','Bank & CA — All features')+'</div>'
+      +'<div style="font-size:14px;margin:4px 0 8px">'+mzT('CMA डेटा, लोन आवेदन, मुनाफ़ा सेटिंग, ट्रेनिंग — सब यहाँ है','CMA data, loan application, margin setting, training — all here')+'</div>'
+      +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'
+      +'<button class="mzb" onclick="mekGoBank(\'cma\')">📋 '+mzL('CMA / लोन आवेदन','CMA / Loan application')+'</button>'
+      +'<button class="mzb" onclick="mekGoBank(\'loanassess\')">🏦 '+mzL('लोन तैयारी','Loan readiness')+'</button>'
+      +'<button class="mzb" onclick="mekGoBank(\'margin\')">💹 '+mzL('मुनाफ़ा सेटिंग','Margin setting')+'</button>'
+      +'<button class="mzb" onclick="mekGoBank(\'training\')">🎓 '+mzL('ट्रेनिंग','Training')+'</button>'
+      +'<button class="mzb" onclick="mekGoBank(\'gstmodule\')">🧾 '+mzL(gstOn?'GST खोलें':'GST चालू करें',gstOn?'Open GST':'Enable GST')+'</button>'
+      +'<button class="mzb" onclick="mekGoBank(\'financials\')">📊 '+mzL('P&L / बैलेंस शीट','P&L / Balance Sheet')+'</button>'
+      +'</div></div>';
+  }catch(e){}
+  return h;
+};
+/* Punjabi voice in one-question mic */
+var _mic=window.mzMic;
+window.mzMic=function(mode){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR) return _mic.apply(this,arguments);
+  try{
+    var lang='hi-IN'; try{ var l=mekLang(); lang=(l==='en')?'en-IN':(l==='pa'||l==='pb')?'pa-IN':'hi-IN'; }catch(e){}
+    var r=new SR(); r.lang=lang; r.interimResults=false; r.maxAlternatives=1;
+    r.onresult=function(ev){ var t=ev.results[0][0].transcript||'';
+      if(mode==='num'){ var n=mzParseNum(t); if(n){ Z.buf=n; mzShow(); } else toast(mzT('रकम समझ नहीं आई — दोबारा बोलें','Could not catch the amount — say it again'),'w'); }
+      else { var e=document.getElementById(mode); if(e) e.value=t; } };
+    r.onerror=function(){ toast(mzT('आवाज़ नहीं सुनी — दोबारा कोशिश करें','Did not hear — try again'),'w'); };
+    r.start(); toast(mzT('🎤 बोलिए…','🎤 Speak now…'));
+  }catch(e){ return _mic.apply(this,arguments); }
+};
+/* edit traps: tab switch disarms; settled party survives failed save; simple flow disarms */
+var _render=window.renderPage;
+if(typeof _render==='function') window.renderPage=function(){
+  try{ var E=window._mekEdit;
+    if(E&&window._dcTab&&window._dcTab!==(E.isRc?'debtors':'creditors')){ window._mekEdit=null; window._drForm=null; }
+  }catch(e){}
+  var r=_render.apply(this,arguments);
+  try{ var E2=window._mekEdit;
+    if(E2){ var sel=document.getElementById(E2.isRc?'rd_name':'cp_name');
+      if(sel&&E2.old&&E2.old.party){ var found=false;
+        for(var i=0;i<sel.options.length;i++) if(sel.options[i].value===E2.old.party) found=true;
+        if(!found){ var o=document.createElement('option'); o.value=E2.old.party; o.textContent=E2.old.party; sel.appendChild(o); }
+        if(!sel.value) sel.value=E2.old.party; } }
+  }catch(e){}
+  return r;
+};
+var _open=window.mzOpen;
+if(typeof _open==='function') window.mzOpen=function(){ try{ if(window._mekEdit){ window._mekEdit=null; window._drForm=null; } }catch(e){} return _open.apply(this,arguments); };
+})();
+</script>
+<script>
+/* Practice sample loader: snapshots real data first (same key as Practice mode), never overwrites without confirmation. */
+(function(){
+"use strict";
+function sampleFile(){ var k=(typeof MEK_SEC!=='undefined'&&MEK_SEC.k)||'trd'; return k==='svc'?'sample-data-service.js':k==='mfg'?'sample-data-mfg.js':'sample-data-trading.js'; }
+function parseSample(txt){
+  var s=String(txt||''); var a=s.indexOf('{'), b=s.lastIndexOf('}');
+  if(a<0||b<=a) throw new Error('bad sample file');
+  var d=JSON.parse(s.slice(a,b+1));
+  if(!d||!d.profile||!Array.isArray(d.sales)||!Array.isArray(d.purchases)) throw new Error('bad sample shape');
+  return d;
+}
+window.MEK_SAMPLE_PARSE=parseSample;
+if(typeof document==='undefined') return;
+function applySample(d){
+  try{
+    var snap=JSON.stringify(D);
+    localStorage.setItem('mek_practice_'+SK,snap);
+    if(localStorage.getItem('mek_practice_'+SK)!==snap) throw new Error('verify');
+  }catch(e){ toast(mzT('असली डेटा सुरक्षित नहीं रख पाया — पहले Backup लें, फिर कोशिश करें','Could not safely store your real data — take a Backup first'),'e'); return; }
+  D=migrateData(JSON.parse(JSON.stringify(d)));
+  try{ D.profile.businessType=BIZ_TYPE; }catch(e){}
+  sv(); var z=document.getElementById('mekz'); if(z)z.remove(); document.body.classList.remove('mzopen'); Z=null;
+  go('dashboard'); renderPage();
+  toast('🧪 '+mzT('प्रैक्टिस नमूना डेटा चालू — असली डेटा सुरक्षित है, बाहर निकलने पर वापस आएगा','PRACTICE sample loaded — real data is safe and returns on Exit practice'));
+}
+function pickSampleFile(){
+  var inp=document.createElement('input'); inp.type='file'; inp.accept='.js,.json,application/json,text/javascript';
+  inp.onchange=function(){ var f=inp.files&&inp.files[0]; if(!f) return;
+    var r=new FileReader(); r.onload=function(){ try{ applySample(parseSample(r.result)); }catch(e){ toast(mzT('यह सही नमूना फ़ाइल नहीं है','Not a valid sample file'),'e'); } };
+    r.readAsText(f); };
+  inp.click();
+}
+window.mekLoadSample=function(){
+  var fn=sampleFile();
+  confirmDialog(mzT('प्रैक्टिस नमूना डेटा (पूरे साल का) खुलेगा। आपका असली डेटा पहले सुरक्षित रखा जाएगा और "प्रैक्टिस से बाहर" पर वापस आएगा। फिर भी पहले Backup लेना अच्छा है। आगे बढ़ें?',
+                    'Full-year PRACTICE sample will open. Your real data is snapshotted first and restored on Exit practice. Taking a Backup first is still advised. Continue?'),
+  function(){
+    fetch(fn+'?v='+Date.now()).then(function(r){ if(!r.ok) throw new Error('missing'); return r.text(); })
+    .then(function(txt){ applySample(parseSample(txt)); })
+    .catch(function(){
+      toast(mzT('नमूना फ़ाइल साथ में नहीं मिली — फ़ाइल चुनें ('+fn+')','Sample file not found beside app — pick the file ('+fn+')'),'w');
+      pickSampleFile();
+    });
+  });
+};
+var _six2=window.mzSix;
+if(typeof _six2==='function') window.mzSix=function(){
+  var h=_six2.apply(this,arguments);
+  try{ h+='<button class="mzb" style="border-color:#FB8C00;margin-top:10px" onclick="mekLoadSample()">🧪 '
+    +mzL('प्रैक्टिस नमूना डेटा — पूरे साल का (असली डेटा सुरक्षित)','Practice sample data — full year (real data safe)')
+    +'<small>'+mzT('सीखने के लिए · बाहर निकलने पर असली डेटा वापस','For learning · Exit practice restores real data')+'</small></button>'; }catch(e){}
+  return h;
+};
+})();
+</script>
+
+</body></html>';
   var w=window.open('','_blank'); if(!w){ toast('Allow pop-ups to print','e'); return; } w.document.write(html); w.document.close();
 }
 // ---- Full voice sale ----
