@@ -246,3 +246,10 @@ Not done: Punjabi for new strings; real phone test.
 ## Round 35 — Version 1.5.0: Punjabi mode; audit 44/47/47 pass; regression pass.
 
 ## Round 36 — Version 1.5.1: audit 7 fixes; audit 44/47/47 pass.
+
+## Round 37 — Version 1.6.0 (deep GST / bank audit, partial)
+DONE & tested (Trading/Service/Mfg): CSV formula guard; practice-data print watermark; challan allows RCM tax; GSTR-1 B2B credit notes not netted into B2C; memo books ITC incl. expense ITC; bank-wise reconciliation first-day fix (opening 1000, receipt 500, payment 200 -> opening 1000, closing 1300, reconciles); DP margins 1-99%; restore identity/older-backup warning.
+NOT DONE (needs larger redesign or a decision): GSTR-1 table-complete (B2CL, exports, exempt, CDN, advances, documents), POS state code and supplier GSTIN/invoice capture, GSTR-3B tables 3.1-6, one ITC figure on every screen and return-only month carry-forward, PMT-06 challan heads, CMP-08 export/RCM checks, post-Sep-2025 HSN rates and 40% slab (rates cannot be verified here), GSTR-1 JSON / return CSV export, Tally GST ledgers, filed-period lock, annualisation basis, seeded-default watermarking (Service/Mfg manual sales), MPBF recommendation cap (conflicts with the 'higher of MPBF and Nayak' convention - needs your decision), single ratio definitions, projected BS/CF tie and WC sign fix, DP stock-creditors/min(limit,DP), full CMA pack export, backup checksum, invoice series/reprint freeze, Service SAC + advance GST, Mfg job-work/ITC-04.
+
+## Round 38 — Version 1.6.1
+MPBF/Nayak rule per author decision: limit <= Rs 5 Cr -> higher of MPBF and Nayak; > Rs 5 Cr -> MPBF only. Tested at Rs 2 Cr and Rs 8 Cr in all three apps.

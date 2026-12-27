@@ -3535,7 +3535,7 @@ function mekFirstOpen(){
 function recordGstChallan(){
   var amt=+((document.getElementById('gc_amt')||{}).value)||0, mode=(document.getElementById('gc_m')||{}).value||'cash', date=(document.getElementById('gc_d')||{}).value||td();
   if(!(amt>0)){ toast('रकम डालें / Enter amount','e'); return; }
-  if(amt>gstPayableBalance()+0.5){ toast('More than GST payable ₹'+Math.round(gstPayableBalance()),'e'); return; }
+  var _rcmAllow=0; try{ Object.keys(D.gstAdj||{}).forEach(function(k){ var g=D.gstAdj[k]; _rcmAllow+=Math.round((+g.rcmVal||0)*(+g.rcmRate||0))/100; }); }catch(e){} if(amt>Math.max(0,gstPayableBalance())+_rcmAllow+0.5){ toast('More than GST payable ₹'+Math.round(Math.max(0,gstPayableBalance()))+(_rcmAllow>0?' + RCM tax ₹'+Math.round(_rcmAllow):''),'e'); return; }
   if(typeof allowNewEntry==='function' && !allowNewEntry()) return;
   postCB(mode,'payment',amt,'GST Department','GST challan payment',date);
   D.gstLedger=D.gstLedger||[]; D.gstLedger.push({id:'gc'+Date.now(),date:date,type:'challan',amount:amt,ref:'GST challan'});
@@ -4394,8 +4394,8 @@ function mekJobNet(j){ return (j&&j.status==='delivered'&&+j.net>0)?+j.net:(+j.f
 }catch(e){ console.error('sector30',e); } })();
 
 /* sector31: visible version; Mfg WIP (open batches); GST RCM / blocked ITC / GSTR-2B calculator; first-time setup checklist; auto read-aloud toggle */
-var MEK_VERSION='1.5.1', MEK_VERSION_DATE='27 Dec 2026';
-var MEK_CHANGELOG=['1.5.1 — GST sheet: total cash line, excess-ITC carry-forward label, RCM wording, 2B-not-entered note; WIP finish tracking made reliable','1.5.0 — Punjabi mode (machine-assisted, needs Punjabi-speaker review). GST/CMA cards show Hindi converted to Gurmukhi, which reads less naturally; changelog shown in Madad','1.4.0 — Version number shown; Mfg open batches (WIP); GST RCM / blocked ITC / GSTR-2B sheet; start checklist; auto read-aloud','1.3.0 — Hindi for help text and admin screens','1.2.0 — Hindi on daily screens (menu, headings, hints)','1.1.0 — Mfg batch-delete stock guard; Service bill lock and open-job profit; Madad WhatsApp stays hidden'];
+var MEK_VERSION='1.6.1', MEK_VERSION_DATE='27 Dec 2026';
+var MEK_CHANGELOG=['1.6.1 — CMA recommended amount: higher of MPBF and Nayak only up to ₹5 Cr limit; above ₹5 Cr MPBF only.','1.6.0 — Deep-audit fixes: CSV formula guard, practice-data print watermark, RCM challan allowed, B2B credit notes not netted into B2C, bank-recon first-day fix, DP margin check, restore warnings, memo ITC includes expense ITC','1.5.1 — GST sheet: total cash line, excess-ITC carry-forward label, RCM wording, 2B-not-entered note; WIP finish tracking made reliable','1.5.0 — Punjabi mode (machine-assisted, needs Punjabi-speaker review). GST/CMA cards show Hindi converted to Gurmukhi, which reads less naturally; changelog shown in Madad','1.4.0 — Version number shown; Mfg open batches (WIP); GST RCM / blocked ITC / GSTR-2B sheet; start checklist; auto read-aloud','1.3.0 — Hindi for help text and admin screens','1.2.0 — Hindi on daily screens (menu, headings, hints)','1.1.0 — Mfg batch-delete stock guard; Service bill lock and open-job profit; Madad WhatsApp stays hidden'];
 (function(){ try{
   function verLine(){ return 'MSME Khata · '+((typeof MEK_SEC!=='undefined'&&MEK_SEC.name)?MEK_SEC.name+' · ':'')+'Version '+MEK_VERSION+' · '+MEK_VERSION_DATE; }
   window.mekVersionLine=verLine;
@@ -4420,7 +4420,7 @@ var MEK_CHANGELOG=['1.5.1 — GST sheet: total cash line, excess-ITC carry-forwa
   window.gxSave=function(){ var k=gstPerVal(); D.gstAdj=D.gstAdj||{}; var n=function(id){ return Math.max(0,parseFloat((document.getElementById(id)||{}).value)||0); }; D.gstAdj[k]={rcmVal:n('gx_rv'),rcmRate:n('gx_rr'),blocked:n('gx_bl'),itc2b:n('gx_2b')}; sv(); toast(mekT('Saved','सेव हो गया')); renderPage(); };
   window.pgGST=function(){ var h=_g.apply(this,arguments); try{ if(typeof h==='string'&&window._gsttab==='itc'&&typeof gstF==='function'){
       var k=gstPerVal(), a=(D.gstAdj&&D.gstAdj[k])||{}, books=0, out=0;
-      gstF(D.purchases).forEach(function(p){ books+=(+p.gstAmount||0); }); (D.purchaseReturns||[]).forEach(function(r){ if(gstInPer(r.date)) books-=(+r.gstAmount||0); });
+      gstF(D.purchases).forEach(function(p){ books+=(+p.gstAmount||0); }); (D.purchaseReturns||[]).forEach(function(r){ if(gstInPer(r.date)) books-=(+r.gstAmount||0); }); gstF(D.gstLedger).forEach(function(g){ if(g.type==='input'&&g.expenseId) books+=(+g.amount||0); });
       gstF(D.sales).forEach(function(s){ out+=(+s.gstAmount||0); }); (D.salesReturns||[]).forEach(function(r){ if(gstInPer(r.date)) out-=(+r.gstAmount||0); });
       var rcm=Math.round((+a.rcmVal||0)*(+a.rcmRate||0))/100, blk=Math.min(+a.blocked||0,Math.max(0,books)), b2=+a.itc2b||0, elig=Math.max(0,books-blk), claim=b2>0?Math.min(elig,b2):elig, risk=b2>0?Math.max(0,elig-b2):0, extra=b2>0?Math.max(0,b2-elig):0, net=out-claim, payable=Math.max(0,net), carry=Math.max(0,-net), f=function(x){ return fc(Math.round(x*100)/100); };
       var inp=function(id,l,v){ return '<label style="display:block;font-weight:700;margin:6px 0 2px;font-size:13px">'+l+'</label><input id="'+id+'" inputmode="decimal" value="'+(v||'')+'" style="width:100%;padding:8px;border:1px solid #90A4AE;border-radius:8px;font-size:15px">'; };
@@ -4484,6 +4484,29 @@ var MEK_CHANGELOG=['1.5.1 — GST sheet: total cash line, excess-ITC carry-forwa
   /* extra proper-Punjabi labels for the home and menu */
 
 }catch(e){ console.error('sector32',e); } })();
+
+/* sector33 (v1.6.0): CSV formula-injection guard; practice-data print watermark; DP margin validation; restore identity/old-backup warning */
+(function(){ try{
+  /* 1. CSV formula guard: neutralise cells starting with = + @ or - (non-numeric) in any text/csv Blob */
+  var _B=window.Blob;
+  function guard(txt){ return txt.replace(/(^|[,\n\r])("?)([=+@]|-(?![0-9.]))/g,function(m,a,q,c){ return a+q+"'"+c; }); }
+  window.Blob=function(parts,opts){ try{ if(opts&&/csv/i.test(opts.type||'')&&Array.isArray(parts)){ parts=parts.map(function(p){ return typeof p==='string'?guard(p):p; }); } }catch(e){} return new _B(parts,opts); };
+  window.Blob.prototype=_B.prototype; window.mekCsvGuard=guard;
+  /* 2. practice-data watermark on printouts */
+  var st=document.createElement('style'); st.textContent='@media print{ body.mekprac::before{ content:"PRACTICE DATA — NOT FOR FILING / BANK"; position:fixed; top:40%; left:0; right:0; text-align:center; font-size:48px; font-weight:900; color:rgba(198,40,40,.18); transform:rotate(-20deg); z-index:99999; pointer-events:none; } body.mekprac #pg::before{ content:"⚠ PRACTICE DATA — NOT FOR FILING / BANK"; display:block; font-weight:800; color:#C62828; margin-bottom:6px; } }'; document.head.appendChild(st);
+  function prac(){ try{ return typeof exPracticeOn==='function'&&exPracticeOn(); }catch(e){ return false; } }
+  var _rp=window.renderPage; if(typeof _rp==='function') window.renderPage=function(){ var r=_rp.apply(this,arguments); try{ document.body.classList.toggle('mekprac',prac()); }catch(e){} return r; };
+  /* 3. DP margins must be between 1 and 99 */
+  var _sm=window.saveStockStatementSettings; if(typeof _sm==='function') window.saveStockStatementSettings=function(){ var a=gvn('ss_stock_margin'), b=gvn('ss_debtor_margin'); if(!(a>=1&&a<=99)||!(b>=1&&b<=99)){ toast('Margins must be between 1% and 99% (a blank or 0 margin inflates drawing power)','e'); return; } return _sm.apply(this,arguments); };
+  /* 4. restore warnings: different business/sector, or older backup */
+  var _rg=window.mzReplaceGo; if(typeof _rg==='function') window.mzReplaceGo=function(){ var inc=Z&&Z.args&&Z.args.inc, self=this, args=arguments;
+    try{ if(inc&&inc.D&&inc.D.profile){ var p=inc.D.profile||{}, c=D.profile||{}, w=[];
+        if(c.businessType&&p.businessType&&c.businessType!==p.businessType) w.push('This backup is from a different kind of business ('+p.businessType+') than this app ('+c.businessType+').');
+        if(c.businessName&&p.businessName&&c.businessName!==p.businessName) w.push('Business name differs: backup "'+p.businessName+'" vs current "'+c.businessName+'".');
+        var bn=(inc.D.sales||[]).length, cn=(D.sales||[]).length; if(bn<cn) w.push('The backup is OLDER: '+bn+' sales vs '+cn+' now. Restoring loses '+(cn-bn)+' sales and may reuse invoice numbers already issued.');
+        if(w.length){ confirmDialog('⚠ '+w.join('\n')+'\n\nRestore anyway?',function(){ _rg.apply(self,args); }); return; } } }catch(e){}
+    return _rg.apply(this,arguments); };
+}catch(e){ console.error('sector33',e); } })();
 
 function paToDev(t){ try{ var out='',s=String(t),i,c,n; for(i=0;i<s.length;i++){ c=s.charCodeAt(i);
   if(c===0x0A71){ n=s.charCodeAt(i+1); if(n>=0x0A15&&n<=0x0A39){ out+=String.fromCharCode(n-0x100+0)+'्'; } continue; }
@@ -21955,18 +21978,18 @@ function pgCMAFormIV(cols, mode){
     {label:'c. Eligible Bank Finance (80% of b, i.e. 20% of Sales)', get:function(y){return computeNayakMethod(y).eligibleBankFinance;}, bold:true}
   ];
   h += cmaTable('Turnover Method (Nayak Committee — for MSME limits up to ₹5 Cr)', nayakRows, cols,
-    'Applicable for MSME borrowers with aggregate working capital limits up to ₹5 crore. Bank sanctions the HIGHER of this and the MPBF Method II figure, typically capped by the amount actually requested.');
+    'Applicable for MSME borrowers with aggregate working capital limits up to ₹5 crore. Up to ₹5 crore the HIGHER of this and the MPBF Method II figure is taken; above ₹5 crore only MPBF applies. Capped by the amount actually requested.');
 
   var estCol = cols.filter(function(c){return c.sub==='Estimate';})[0];
   if(estCol){
     var mpbfEst = computeMPBFFull(estCol.y).mpbf;
     var nayakEst = computeNayakMethod(estCol.y).eligibleBankFinance;
-    var recommended = Math.max(mpbfEst, nayakEst); if(computeMPBFFull(estCol.y).provisional) recommended = mpbfEst;
+    var nayakOK = ((proposedCC>0?proposedCC:Math.max(mpbfEst,nayakEst))<=50000000); var recommended = nayakOK?Math.max(mpbfEst, nayakEst):mpbfEst; if(computeMPBFFull(estCol.y).provisional) recommended = mpbfEst;
     var final = Math.min(recommended, proposedCC>0?proposedCC:recommended);
     h += card('Recommended '+(mode==='enhancement'?'Enhanced':'Sanction')+' Amount (This Year Estimate)',
       '<div class="fsr"><span>'+(computeMPBFFull(estCol.y).provisional?'MPBF (provisional)':'MPBF (Method II)')+'</span><span>'+fc(mpbfEst)+'</span></div>'+
       '<div class="fsr"><span>Turnover Method (Nayak) — indicative only, not a sanctioned limit</span><span>'+fc(nayakEst)+'</span></div>'+
-      '<div class="fsr"><span>'+(computeMPBFFull(estCol.y).provisional?'Provisional — capped at existing limit':'Higher of the two')+'</span><span>'+fc(recommended)+'</span></div>'+
+      '<div class="fsr"><span>'+(computeMPBFFull(estCol.y).provisional?'Provisional — capped at existing limit':(nayakOK?'Higher of the two (limit up to ₹5 Cr)':'MPBF only (limit above ₹5 Cr — Nayak not applicable)'))+'</span><span>'+fc(recommended)+'</span></div>'+
       (proposedCC>0?'<div class="fsr"><span>Amount Requested</span><span>'+fc(proposedCC)+'</span></div>':'')+
       fsr('➤ Recommended Amount (lower of eligible vs requested)', final, 1, 0, 1, '#1565C0')
     );
@@ -22959,7 +22982,7 @@ function computeBankWiseMonthlyReconciliation(fromDate, toDate){
       if(x.mode!=='bank') return;
       var aid = x.bankAccountId || accts[0].id;
       if(aid!==a.id) return;
-      if((x.date||'')<fromDate || (x.date||'')>toDate) return;
+      if((x.date||'')<=fromDate || (x.date||'')>toDate) return;
       if(x.type==='receipt') receipts += (x.amount||0); else payments += (x.amount||0);
     });
     var closingBal = isCurrentPeriod ? (liveBalances.find(function(b){return b.id===a.id;})||{balance:0}).balance
@@ -24320,6 +24343,7 @@ function computeGSTR1(b2cOnly){ var F=gstF;
   });
   F(D.salesReturns).forEach(function(rt){
     if(!rt.gstAmount||rt.gstAmount<=0) return;
+    if(b2cOnly){ var _os=(D.sales||[]).filter(function(x){ return x.id===rt.originalSaleId; })[0]; if(_os&&_os.buyerGSTIN) return; }
     var r=rt.gstRate; if(!byRate[r]) byRate[r]={rate:r,taxable:0,cgst:0,sgst:0,igst:0};
     var tax=rt.gstAmount;
     byRate[r].taxable-=rt.amount;

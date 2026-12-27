@@ -1,4 +1,16 @@
 # MSME Khata — Changelog
+## 1.6.1 — 27 Dec 2026
+- CMA Form IV recommended amount: up to ₹5 Cr limit the higher of MPBF (Method II) and Nayak; above ₹5 Cr MPBF only (label shows which rule applied).
+## 1.6.0 — 27 Dec 2026 (deep GST/bank audit, partial)
+- CSV formula-injection guard on every CSV export.
+- Practice-data watermark and heading on every printout while practice mode is on.
+- GST challan: RCM tax recorded in the GST sheet can be paid even when ITC exceeds output.
+- GSTR-1: credit notes of B2B sales are no longer netted into the B2C table.
+- GST sheet: books ITC now includes expense ITC.
+- Bank-wise reconciliation: first-day receipts/payments no longer double-counted in opening.
+- Drawing power margins must be 1%-99%.
+- Restore: warns for different business/sector and for an older backup (invoice-number reuse risk).
+- NOT done (see report): GSTR-1 full tables, GSTR-3B tables, portal JSON, Tally GST, HSN post-2025 rates, filed-period lock, annualisation basis, projected BS/CF fixes, CMA pack export.
 ## 1.5.1 — 27 Dec 2026
 - GST sheet: total cash line (net GST + RCM), excess-ITC carry-forward label, RCM-ITC wording, "2B not entered" note, no negative-zero.
 - WIP finish tracking made reliable (waits up to 3 minutes). Unused Punjabi table removed. Punjabi scope stated correctly: GST/CMA cards show Hindi converted to Gurmukhi (reads less naturally). sw cache v34.
