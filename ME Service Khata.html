@@ -4380,8 +4380,8 @@ function mekJobNet(j){ return (j&&j.status==='delivered'&&+j.net>0)?+j.net:(+j.f
 }catch(e){ console.error('sector30',e); } })();
 
 /* sector31: visible version; Mfg WIP (open batches); GST RCM / blocked ITC / GSTR-2B calculator; first-time setup checklist; auto read-aloud toggle */
-var MEK_VERSION='1.6.1', MEK_VERSION_DATE='27 Dec 2026';
-var MEK_CHANGELOG=['1.6.1 — CMA recommended amount: higher of MPBF and Nayak only up to ₹5 Cr limit; above ₹5 Cr MPBF only.','1.6.0 — Deep-audit fixes: CSV formula guard, practice-data print watermark, RCM challan allowed, B2B credit notes not netted into B2C, bank-recon first-day fix, DP margin check, restore warnings, memo ITC includes expense ITC','1.5.1 — GST sheet: total cash line, excess-ITC carry-forward label, RCM wording, 2B-not-entered note; WIP finish tracking made reliable','1.5.0 — Punjabi mode (machine-assisted, needs Punjabi-speaker review). GST/CMA cards show Hindi converted to Gurmukhi, which reads less naturally; changelog shown in Madad','1.4.0 — Version number shown; Mfg open batches (WIP); GST RCM / blocked ITC / GSTR-2B sheet; start checklist; auto read-aloud','1.3.0 — Hindi for help text and admin screens','1.2.0 — Hindi on daily screens (menu, headings, hints)','1.1.0 — Mfg batch-delete stock guard; Service bill lock and open-job profit; Madad WhatsApp stays hidden'];
+var MEK_VERSION='1.8.0', MEK_VERSION_DATE='27 Dec 2026';
+var MEK_CHANGELOG=['1.8.0 — Verify before filing/submitting: automatic checks plus owner sign-off on GST, CMA, Loan Assessment and Stock Statement pages; sign-off prints with the page (VERIFIED BY OWNER / NOT VERIFIED).','1.6.1 — CMA recommended amount: higher of MPBF and Nayak only up to ₹5 Cr limit; above ₹5 Cr MPBF only.','1.6.0 — Deep-audit fixes: CSV formula guard, practice-data print watermark, RCM challan allowed, B2B credit notes not netted into B2C, bank-recon first-day fix, DP margin check, restore warnings, memo ITC includes expense ITC','1.5.1 — GST sheet: total cash line, excess-ITC carry-forward label, RCM wording, 2B-not-entered note; WIP finish tracking made reliable','1.5.0 — Punjabi mode (machine-assisted, needs Punjabi-speaker review). GST/CMA cards show Hindi converted to Gurmukhi, which reads less naturally; changelog shown in Madad','1.4.0 — Version number shown; Mfg open batches (WIP); GST RCM / blocked ITC / GSTR-2B sheet; start checklist; auto read-aloud','1.3.0 — Hindi for help text and admin screens','1.2.0 — Hindi on daily screens (menu, headings, hints)','1.1.0 — Mfg batch-delete stock guard; Service bill lock and open-job profit; Madad WhatsApp stays hidden'];
 (function(){ try{
   function verLine(){ return 'MSME Khata · '+((typeof MEK_SEC!=='undefined'&&MEK_SEC.name)?MEK_SEC.name+' · ':'')+'Version '+MEK_VERSION+' · '+MEK_VERSION_DATE; }
   window.mekVersionLine=verLine;
@@ -4493,6 +4493,62 @@ var MEK_CHANGELOG=['1.6.1 — CMA recommended amount: higher of MPBF and Nayak o
         if(w.length){ confirmDialog('⚠ '+w.join('\n')+'\n\nRestore anyway?',function(){ _rg.apply(self,args); }); return; } } }catch(e){}
     return _rg.apply(this,arguments); };
 }catch(e){ console.error('sector33',e); } })();
+
+/* sector35 (v1.8.0): Verify-before-filing/submitting — automatic checks + sign-off that prints */
+(function(){
+ var KIND={gstmodule:'gst',cma:'cma',loanassess:'loan',stockstmt:'dp'};
+ var NAME={gst:['GST return filing','GST रिटर्न भरने से पहले'],cma:['CMA / bank submission','CMA / बैंक को देने से पहले'],loan:['Loan application / pack','लोन आवेदन / पैक से पहले'],dp:['Stock statement / Drawing Power','स्टॉक स्टेटमेंट / DP से पहले']};
+ var TICKS={gst:['Figures agree with my books, bank statement and GSTR-2B','GSTIN, period and party details are correct','A CA / GST practitioner has reviewed this (or I take full responsibility)','I understand this app prepares working papers; filing on the GST portal is my responsibility'],
+  cma:['Historical and projected figures agree with audited / books data','Loan amount, margin and security details are correct','Reviewed by my CA / accountant (or I take full responsibility)','I understand these are working papers, not audited statements'],
+  loan:['Applicant, business and KYC details are correct','Figures agree with my books and bank statements','Reviewed by my CA / accountant (or I take full responsibility)','I understand the bank takes its own decision on this application'],
+  dp:['Stock and debtor values agree with physical stock and ledgers','Margins and eligible debtors are as per my sanction letter','Reviewed before sending to the bank']};
+ function T(a,b){ return (typeof mekT==='function')?mekT(a,b):a; }
+ function esc2(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+ function checks(kind){ var o=[]; function add(st,en,hi,fix){ o.push({st:st,t:T(en,hi),fix:fix||''}); }
+  var bs=null,f=null; try{ bs=getBS(); f=getF(); }catch(e){}
+  try{ if(typeof exPracticeOn==='function'&&exPracticeOn()) add('f','Practice / example data is ON — do not file or submit','प्रैक्टिस डेटा चालू है — इसे फाइल या जमा न करें','Settings → clear practice data'); else add('p','Practice data is off','प्रैक्टिस डेटा बंद है'); }catch(e){}
+  try{ if(bs){ var d=Math.abs((bs.totalAssets||0)-(bs.totalLiab||0)); add(d<1?'p':'f','Balance sheet balances (difference ₹'+Math.round(d)+')','बैलेंस शीट मिलती है (अंतर ₹'+Math.round(d)+')','Check journal / opening entries'); } }catch(e){}
+  try{ var bad=0; ['sales','purchases','expenses','debtors','creditors'].forEach(function(k){ (D[k]||[]).forEach(function(r){ if(r&&r.amount!==undefined&&!isFinite(+r.amount)) bad++; }); }); add(bad?'f':'p',bad?bad+' entries have an invalid amount':'No invalid amounts in entries',bad?bad+' एंट्री में गलत राशि है':'किसी एंट्री में गलत राशि नहीं'); }catch(e){}
+  try{ var pr=D.profile||{}; add(pr.businessName?'p':'f','Business name entered','व्यवसाय का नाम भरा है','Profile'); }catch(e){}
+  if(kind==='gst'){
+   try{ var g=D.gst||{}; add(g.enabled?'p':'f','GST module is enabled','GST मॉड्यूल चालू है','Enable GST'); var gn=String(g.gstin||'').toUpperCase(); add(/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(gn)?'p':'f','Your GSTIN is in a valid format','आपका GSTIN सही फ़ॉर्मेट में है','GST setup'); }catch(e){}
+   try{ var per=(typeof gstPerVal==='function')?gstPerVal():''; add(per&&per!=='all'?'p':'w','Return period selected: '+(typeof gstPerLabel==='function'?gstPerLabel():per),'रिटर्न अवधि चुनी है: '+(typeof gstPerLabel==='function'?gstPerLabel():per),'Select one month, not "All time"'); var badG=0; (D.sales||[]).forEach(function(s){ if(s.buyerGSTIN && typeof gstInPer==='function' && gstInPer(s.date) && !/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(String(s.buyerGSTIN).toUpperCase())) badG++; }); add(badG?'f':'p',badG?badG+' sales in this period have an invalid buyer GSTIN':'All buyer GSTINs in this period look valid',badG?'इस अवधि की '+badG+' बिक्री में खरीदार का GSTIN गलत है':'इस अवधि के सभी खरीदार GSTIN सही दिखते हैं','Edit those sales'); }catch(e){}
+   try{ var pb=gstPayableBalance(); add(isFinite(pb)?'p':'f','GST payable balance is a valid number (₹'+Math.round(pb)+')','GST देय शेष सही संख्या है (₹'+Math.round(pb)+')'); var adj=(D.gstAdj||{})[(typeof gstPerVal==='function'?gstPerVal():'')]; add(adj&&+adj.itc2b>0?'p':'w',adj&&+adj.itc2b>0?'GSTR-2B figure entered':'GSTR-2B figure NOT entered — compare ITC with the portal first',adj&&+adj.itc2b>0?'GSTR-2B की राशि भरी है':'GSTR-2B की राशि नहीं भरी — पहले पोर्टल से ITC मिलाएँ','GST → ITC tab'); }catch(e){}
+   add('w','Return-only credit notes, amendments, exports and advances are not fully covered — check them on the portal','क्रेडिट नोट, संशोधन, निर्यात और एडवांस पूरी तरह कवर नहीं हैं — पोर्टल पर जाँचें');
+  }
+  if(kind==='cma'||kind==='loan'||kind==='dp'){
+   try{ var s0=(D.stockStatementSettings)||{stockMarginPct:25,debtorMarginPct:40}; var ok=(typeof MEK_CALC!=='undefined')?MEK_CALC.marginsOk(+s0.stockMarginPct,+s0.debtorMarginPct):((+s0.stockMarginPct>=1&&+s0.stockMarginPct<=99)&&(+s0.debtorMarginPct>=1&&+s0.debtorMarginPct<=99)); add(ok?'p':'f','Drawing Power margins are valid (1–99%)','DP मार्जिन सही हैं (1–99%)','Stock Statement → margins'); }catch(e){}
+  }
+  if(kind==='cma'||kind==='loan'){
+   try{ var la=D.loanAssessment||{}; add((+la.ccLimit>0||+la.tlAmount>0)?'p':'w','Loan amount entered (CC ₹'+Math.round(+la.ccLimit||0)+', TL ₹'+Math.round(+la.tlAmount||0)+')','लोन राशि भरी है (CC ₹'+Math.round(+la.ccLimit||0)+', TL ₹'+Math.round(+la.tlAmount||0)+')','Loan Details'); }catch(e){}
+   try{ var cols=getCMAYearColumns(); add(cols.length>=2?'p':'f',cols.length+' year columns available','उपलब्ध वर्ष कॉलम: '+cols.length,'Enter Historical Data'); var nan=0; cols.forEach(function(c){ var r=computeBankRatios(c.y); Object.keys(r).forEach(function(k){ var v=r[k]; if(typeof v==='number'&&!isFinite(v)) nan++; }); }); add(nan?'f':'p',nan?nan+' ratios are not valid numbers':'All CMA ratios are valid numbers',nan?nan+' अनुपात सही संख्या नहीं हैं':'सभी CMA अनुपात सही संख्याएँ हैं'); }catch(e){}
+   try{ if(typeof MEK_CALC!=='undefined'&&bs&&f){ var cols2=getCMAYearColumns(), ty=cols2.filter(function(c){return c.label==='This Year';})[0]; if(ty){ var a=MEK_CALC.curRatio(ty.y), b=bs.currentAssets/mekCurLiab(bs,f); add(Math.abs(a-b)<0.01?'p':'f','Current ratio is the same on CMA and balance sheet ('+(a||0).toFixed(2)+')','करंट रेशियो CMA और बैलेंस शीट पर समान है ('+(a||0).toFixed(2)+')'); } var nm=computeNayakMethod({netSales:1e7}); add(Math.round(nm.wcRequired)===2500000&&Math.round(nm.eligibleBankFinance)===2000000?'p':'f','Nayak method: ₹100 lakh sales → WC need ₹25 lakh, bank finance ₹20 lakh','नायक: ₹100 लाख बिक्री → WC ज़रूरत ₹25 लाख, बैंक फाइनेंस ₹20 लाख'); } }catch(e){}
+   try{ var ex=(typeof mekCcLimit==='function')?mekCcLimit():0; add(ex>0?'p':'w',ex>0?'Existing CC/OD limit recorded':'No existing CC/OD limit recorded — recommended limit is PROVISIONAL',ex>0?'मौजूदा CC/OD सीमा दर्ज है':'मौजूदा CC/OD सीमा दर्ज नहीं — सुझाई गई सीमा अस्थायी (PROVISIONAL) है'); }catch(e){}
+  }
+  return o; }
+ function rec(kind){ D.verify=D.verify||{}; return D.verify[kind]||null; }
+ function summary(c){ var p=0,w=0,f=0; c.forEach(function(x){ if(x.st==='p')p++; else if(x.st==='w')w++; else f++; }); return {p:p,w:w,f:f}; }
+ function html(kind){ var c=checks(kind), s=summary(c), r=rec(kind), tk=TICKS[kind]||[], done=r&&r.ticks&&r.ticks.length===tk.length&&r.ticks.every(Boolean);
+  var col=s.f?'#C62828':(s.w?'#E65100':'#2E7D32');
+  var h='<div class="card mekverify" id="mekv_'+kind+'" style="border:2px solid '+col+'"><div class="ch" style="color:'+col+'">'+T('✔ Verify before ','✔ जाँच करें — ')+T(NAME[kind][0],NAME[kind][1])+'</div><div class="cb">'+
+   '<div style="font-size:13px;font-weight:700;margin-bottom:6px">'+T('Automatic checks: ','स्वचालित जाँच: ')+s.p+' '+T('passed','ठीक')+', '+s.w+' '+T('warnings','चेतावनी')+', '+s.f+' '+T('failed','फेल')+'</div>'+
+   '<details'+(s.f||s.w?' open':'')+'><summary style="cursor:pointer;font-size:12px;color:#1565C0">'+T('Show all checks','सभी जाँच देखें')+'</summary>'+c.map(function(x){ return '<div style="font-size:12px;padding:3px 0;border-bottom:1px solid #eee">'+(x.st==='p'?'✅':x.st==='w'?'⚠️':'❌')+' '+esc2(x.t)+(x.fix&&x.st!=='p'?' <span style="color:#546E7A">→ '+esc2(x.fix)+'</span>':'')+'</div>'; }).join('')+'</details>'+
+   '<div style="margin-top:10px;font-size:12px;font-weight:700">'+T('Owner sign-off','मालिक की पुष्टि')+'</div>'+
+   tk.map(function(t,i){ return '<label style="display:flex;gap:8px;font-size:12px;padding:3px 0;align-items:flex-start"><input type="checkbox" class="mekvt_'+kind+'" '+(r&&r.ticks&&r.ticks[i]?'checked':'')+' style="margin-top:2px"> <span>'+esc2(t)+'</span></label>'; }).join('')+
+   '<input id="mekvn_'+kind+'" placeholder="'+T('Your name','आपका नाम')+'" value="'+esc2(r?r.name:'')+'" style="width:100%;box-sizing:border-box;margin:6px 0;padding:8px;border:1px solid #BBDEFB;border-radius:8px;font-size:13px">'+
+   '<button onclick="mekVSave(\''+kind+'\')" style="padding:9px 14px;border:none;border-radius:8px;background:#1565C0;color:#fff;font-weight:700;font-size:13px;cursor:pointer">'+T('Save sign-off','पुष्टि सेव करें')+'</button>'+
+   (r?'<div style="font-size:11px;color:#546E7A;margin-top:6px">'+T('Last saved: ','पिछली बार सेव: ')+esc2(r.date)+' · '+esc2(r.name)+' · '+(done?T('all ticked','सब टिक'):T('INCOMPLETE','अधूरा'))+' · '+T('checks then: ','तब की जाँच: ')+r.pass+'/'+r.warn+'/'+r.fail+'</div>':'')+
+   (s.f?'<div class="al alw" style="margin-top:8px">'+T('Fix the failed checks before filing or submitting.','फाइल या जमा करने से पहले फेल जाँच ठीक करें।')+'</div>':'')+
+   '</div></div>';
+  var pr='<div class="mekvprint" style="display:none;margin-top:14px;padding:8px;border:1px solid #000;font-size:11px"><b>'+(done&&!s.f?'VERIFIED BY OWNER':'NOT VERIFIED')+'</b> — '+NAME[kind][0]+' · '+(r?esc2(r.name)+' · '+esc2(r.date):'no sign-off saved')+' · automatic checks now: '+s.p+' passed / '+s.w+' warnings / '+s.f+' failed. Working papers prepared by the app; not an audited statement.</div>';
+  return {card:h,print:pr}; }
+ window.mekVSave=function(kind){ var tk=TICKS[kind]||[], ticks=[]; var els=document.querySelectorAll('.mekvt_'+kind); for(var i=0;i<tk.length;i++) ticks.push(!!(els[i]&&els[i].checked)); var nm=(document.getElementById('mekvn_'+kind)||{}).value||''; if(!nm.trim()){ toast(T('Enter your name','अपना नाम लिखें'),'e'); return; }
+  var s=summary(checks(kind)); D.verify=D.verify||{}; D.verify[kind]={ticks:ticks,name:nm.trim(),date:td()+' '+new Date().toTimeString().slice(0,5),pass:s.p,warn:s.w,fail:s.f}; sv(); toast(ticks.every(Boolean)?T('Sign-off saved','पुष्टि सेव हुई'):T('Saved — some boxes are not ticked','सेव हुआ — कुछ बॉक्स टिक नहीं हैं'),ticks.every(Boolean)?undefined:'e'); renderPage(); };
+ window.mekVerifyChecks=checks;
+ var _r=window.renderPage; if(typeof _r!=='function') return;
+ window.renderPage=function(){ var r=_r.apply(this,arguments); try{ var k=KIND[curPg]; var host=document.getElementById('pg'); if(k&&host&&!host.querySelector('.mekverify')){ var x=html(k); host.insertAdjacentHTML('afterbegin',x.card); host.insertAdjacentHTML('beforeend',x.print); } }catch(e){} return r; };
+ try{ var st=document.createElement('style'); st.textContent='@media print{.mekvprint{display:block!important}.mekverify{display:none!important}}'; document.head.appendChild(st); }catch(e){}
+})();
 
 function paToDev(t){ try{ var out='',s=String(t),i,c,n; for(i=0;i<s.length;i++){ c=s.charCodeAt(i);
   if(c===0x0A71){ n=s.charCodeAt(i+1); if(n>=0x0A15&&n<=0x0A39){ out+=String.fromCharCode(n-0x100+0)+'्'; } continue; }

@@ -253,3 +253,10 @@ NOT DONE (needs larger redesign or a decision): GSTR-1 table-complete (B2CL, exp
 
 ## Round 38 — Version 1.6.1
 MPBF/Nayak rule per author decision: limit <= Rs 5 Cr -> higher of MPBF and Nayak; > Rs 5 Cr -> MPBF only. Tested at Rs 2 Cr and Rs 8 Cr in all three apps.
+
+## Round 39 — Version 1.7.0 (Trading, Mfg)
+DONE/tested: Nayak single answer; recommended-limit rule (MPBF 15L, Nayak 20L, DP 6L, requested 25L -> 6L; aggregate 6 Cr -> MPBF only); current ratio one definition (CMA This Year = Balance Sheet = 5.328 Trading / 13.544 Mfg); DP margins blank/0/-5/100 -> 0; advance ageing (10,000 before 10,000 -> 0); DP-eligible debtors 0 vs 10,000 without advance.
+NOT DONE: NWC/TOL/FACR/PAT/depreciation/break-even single definition + printed definitions; one reconciled ITC figure across GST screens, return-only credit carry-forward, IGST expense ITC, period-wise RCM challan; Mfg GP definition and print basis, batch cost 16 / 17.84 / 96.15%, seeded manual sale removal, DP stock statement RM/WIP/FG split, WIP/karigar advance ageing; annualisation basis, projected statements tie, restore/import margin check.
+
+## Round 40 — Version 1.8.0
+Verify-before-filing card + sign-off added to all three apps (gstmodule, cma, loanassess, stockstmt). Tested: card shows on all four pages, counts shown, bad buyer GSTIN fails, sign-off saves, print block shows NOT VERIFIED/VERIFIED. Checks are only as good as the data the app holds; they do not replace portal validation or CA review.

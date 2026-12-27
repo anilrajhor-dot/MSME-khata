@@ -1,4 +1,13 @@
 # MSME Khata — Changelog
+## 1.8.0 — 27 Dec 2026 (all three apps)
+- New "Verify before filing / submitting" card on GST, CMA, Loan Assessment and Stock Statement pages: automatic checks (practice data, balance sheet, invalid amounts, GSTIN formats, period, GSTR-2B entered, DP margins, current ratio and Nayak consistency, loan amount, existing limit) with pass / warning / fail and fix hints, plus owner sign-off checklist (name, date, ticks).
+- Printouts carry "VERIFIED BY OWNER" or "NOT VERIFIED" with the check counts.
+## 1.7.0 — 27 Dec 2026 (Trading and Mfg only; Service stays 1.6.1)
+- Shared calculation source MEK_CALC: Nayak (sales 100L -> WC need 25L, bank finance 20L everywhere; 15L and 18.75L variants removed).
+- Recommended limit = lowest of MPBF/Nayak eligibility, WC gap, Drawing Power, amount requested; Nayak tested on aggregate WC limits (existing + proposed); PROVISIONAL label when no existing limit / projected NWC blank.
+- One current-ratio definition (CA / all current liabilities incl. CC/OD, GST payable, other, TL instalments due) on Analytics, CMA, pack, letter.
+- DP margins must be 1-99% inside the calculation; blank/0/negative/100+ gives DP 0 with a Hindi message.
+- Debtor advances carried forward into ageing and DP-eligible debtors (advance 10,000 before invoice 10,000 -> 90+ and eligible both 0).
 ## 1.6.1 — 27 Dec 2026
 - CMA Form IV recommended amount: up to ₹5 Cr limit the higher of MPBF (Method II) and Nayak; above ₹5 Cr MPBF only (label shows which rule applied).
 ## 1.6.0 — 27 Dec 2026 (deep GST/bank audit, partial)

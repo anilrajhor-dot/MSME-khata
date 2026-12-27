@@ -1082,11 +1082,11 @@ function debtorBalances(){
 function computeAgeing180ForParty(entries, asOfDate){
   asOfDate = asOfDate || td();
   var sorted = entries.slice().sort(function(a,b){ return (a.date||'').localeCompare(b.date||''); });
-  var invoices = [];
+  var invoices = [], adv = 0;
   sorted.forEach(function(e){
     var amt = +e.amount||0;
     if(amt>0){
-      invoices.push({date:e.date, remaining:amt});
+      var _r=amt; if(adv>0.005){ var _a=Math.min(adv,_r); _r-=_a; adv-=_a; } invoices.push({date:e.date, remaining:_r});
     } else {
       var toApply = Math.abs(amt);
       for(var i=0;i<invoices.length && toApply>0.005;i++){
@@ -1095,6 +1095,7 @@ function computeAgeing180ForParty(entries, asOfDate){
         invoices[i].remaining -= apply;
         toApply -= apply;
       }
+      if(toApply>0.005) adv += toApply;
     }
   });
   var buckets = {upto180:0, over180:0, oldestDate:null};
@@ -1121,11 +1122,11 @@ function debtorAgeing180(){
 function computeAgeingForParty(entries, asOfDate){
   asOfDate = asOfDate || td();
   var sorted = entries.slice().sort(function(a,b){ return (a.date||'').localeCompare(b.date||''); });
-  var invoices = [];
+  var invoices = [], adv = 0;
   sorted.forEach(function(e){
     var amt = +e.amount||0;
     if(amt>0){
-      invoices.push({date:e.date, remaining:amt});
+      var _r=amt; if(adv>0.005){ var _a=Math.min(adv,_r); _r-=_a; adv-=_a; } invoices.push({date:e.date, remaining:_r});
     } else {
       var toApply = Math.abs(amt);
       for(var i=0;i<invoices.length && toApply>0.005;i++){
@@ -1134,6 +1135,7 @@ function computeAgeingForParty(entries, asOfDate){
         invoices[i].remaining -= apply;
         toApply -= apply;
       }
+      if(toApply>0.005) adv += toApply;
     }
   });
   var buckets = {current:0, d30:0, d60:0, d90plus:0, oldestDate:null};
@@ -3920,8 +3922,8 @@ function mekCmaDscr(y){ var TL=+y.termLoanOutstanding||0, bank=+y.bankFinanceUti
 
 /* ===== Drawing Power ===== */
 function mekEligibleDebtors(asOf,maxDays){ asOf=asOf||td(); maxDays=maxDays||90; var by={}; (D.debtors||[]).forEach(function(d){ if(!d.date||d.date>asOf) return; (by[d.name||'Customer']=by[d.name||'Customer']||[]).push(d); }); var tot=0;
-  Object.keys(by).forEach(function(nm){ var inv=[]; by[nm].slice().sort(function(a,b){ return (a.date||'').localeCompare(b.date||''); }).forEach(function(e){ var a=+e.amount||0; if(a>0) inv.push({date:e.date,rem:a}); else { var t=-a; for(var i=0;i<inv.length&&t>0.005;i++){ var x=Math.min(inv[i].rem,t); inv[i].rem-=x; t-=x; } } }); inv.forEach(function(v){ if(v.rem>0.005&&daysBetween(v.date,asOf)<=maxDays) tot+=v.rem; }); }); return tot; }
-function mekDpBreakdown(bal){ var s=D.stockStatementSettings||{stockMarginPct:25,debtorMarginPct:40}, sm=+s.stockMarginPct||0, dm=+s.debtorMarginPct||0, stock=+bal.stock||0, cred=+bal.creditors||0, rec=+bal.receivables||0;
+  Object.keys(by).forEach(function(nm){ var inv=[], adv=0; by[nm].slice().sort(function(a,b){ return (a.date||'').localeCompare(b.date||''); }).forEach(function(e){ var a=+e.amount||0; if(a>0){ var rr=a; if(adv>0.005){ var aa=Math.min(adv,rr); rr-=aa; adv-=aa; } inv.push({date:e.date,rem:rr}); } else { var t=-a; for(var i=0;i<inv.length&&t>0.005;i++){ var x=Math.min(inv[i].rem,t); inv[i].rem-=x; t-=x; } if(t>0.005) adv+=t; } }); inv.forEach(function(v){ if(v.rem>0.005&&daysBetween(v.date,asOf)<=maxDays) tot+=v.rem; }); }); return tot; }
+function mekDpBreakdown(bal){ var s=D.stockStatementSettings||{stockMarginPct:25,debtorMarginPct:40}, sm=+s.stockMarginPct, dm=+s.debtorMarginPct, mOk=MEK_CALC.marginsOk(sm,dm); if(!mOk){ MEK_CALC.dpWarn(); sm=100; dm=100; } else { } stock=+bal.stock||0, cred=+bal.creditors||0, rec=+bal.receivables||0;
   var elig=(bal.eligibleDebts!==undefined&&bal.eligibleDebts!==null)?+bal.eligibleDebts:(bal.asOf?mekEligibleDebtors(bal.asOf):mekEligibleDebtors(td()));
   elig=Math.min(rec>0?rec:elig,elig); var paid=Math.max(0,stock-cred), paidNet=paid*(1-sm/100), eligNet=Math.max(0,elig)*(1-dm/100);
   return {stock:stock,stockMargin:sm,paidStock:paid,creditorsDeducted:stock-paid,paidStockAfterMargin:paidNet,receivables:rec,eligible:Math.max(0,elig),debtorMargin:dm,eligibleAfterMargin:eligNet,dp:Math.max(0,paidNet+eligNet)}; }
@@ -4363,8 +4365,8 @@ function mekJobNet(j){ return (j&&j.status==='delivered'&&+j.net>0)?+j.net:(+j.f
 }catch(e){ console.error('sector30',e); } })();
 
 /* sector31: visible version; Mfg WIP (open batches); GST RCM / blocked ITC / GSTR-2B calculator; first-time setup checklist; auto read-aloud toggle */
-var MEK_VERSION='1.6.1', MEK_VERSION_DATE='27 Dec 2026';
-var MEK_CHANGELOG=['1.6.1 — CMA recommended amount: higher of MPBF and Nayak only up to ₹5 Cr limit; above ₹5 Cr MPBF only.','1.6.0 — Deep-audit fixes: CSV formula guard, practice-data print watermark, RCM challan allowed, B2B credit notes not netted into B2C, bank-recon first-day fix, DP margin check, restore warnings, memo ITC includes expense ITC','1.5.1 — GST sheet: total cash line, excess-ITC carry-forward label, RCM wording, 2B-not-entered note; WIP finish tracking made reliable','1.5.0 — Punjabi mode (machine-assisted, needs Punjabi-speaker review). GST/CMA cards show Hindi converted to Gurmukhi, which reads less naturally; changelog shown in Madad','1.4.0 — Version number shown; Mfg open batches (WIP); GST RCM / blocked ITC / GSTR-2B sheet; start checklist; auto read-aloud','1.3.0 — Hindi for help text and admin screens','1.2.0 — Hindi on daily screens (menu, headings, hints)','1.1.0 — Mfg batch-delete stock guard; Service bill lock and open-job profit; Madad WhatsApp stays hidden'];
+var MEK_VERSION='1.8.0', MEK_VERSION_DATE='27 Dec 2026';
+var MEK_CHANGELOG=['1.8.0 — Verify before filing/submitting: automatic checks plus owner sign-off on GST, CMA, Loan Assessment and Stock Statement pages; sign-off prints with the page (VERIFIED BY OWNER / NOT VERIFIED).','1.7.0 — One shared calculation source (MEK_CALC): single Nayak answer (WC need 25%, bank finance 20% of sales); recommended limit = lowest of MPBF/Nayak eligibility, WC gap, DP and requested; aggregate-limit Nayak test; Provisional label; one current-ratio definition; DP margin 1–99% check inside calculation; advances applied in ageing and DP-eligible debtors.','1.6.1 — CMA recommended amount: higher of MPBF and Nayak only up to ₹5 Cr limit; above ₹5 Cr MPBF only.','1.6.0 — Deep-audit fixes: CSV formula guard, practice-data print watermark, RCM challan allowed, B2B credit notes not netted into B2C, bank-recon first-day fix, DP margin check, restore warnings, memo ITC includes expense ITC','1.5.1 — GST sheet: total cash line, excess-ITC carry-forward label, RCM wording, 2B-not-entered note; WIP finish tracking made reliable','1.5.0 — Punjabi mode (machine-assisted, needs Punjabi-speaker review). GST/CMA cards show Hindi converted to Gurmukhi, which reads less naturally; changelog shown in Madad','1.4.0 — Version number shown; Mfg open batches (WIP); GST RCM / blocked ITC / GSTR-2B sheet; start checklist; auto read-aloud','1.3.0 — Hindi for help text and admin screens','1.2.0 — Hindi on daily screens (menu, headings, hints)','1.1.0 — Mfg batch-delete stock guard; Service bill lock and open-job profit; Madad WhatsApp stays hidden'];
 (function(){ try{
   function verLine(){ return 'MSME Khata · '+((typeof MEK_SEC!=='undefined'&&MEK_SEC.name)?MEK_SEC.name+' · ':'')+'Version '+MEK_VERSION+' · '+MEK_VERSION_DATE; }
   window.mekVersionLine=verLine;
@@ -4476,6 +4478,80 @@ var MEK_CHANGELOG=['1.6.1 — CMA recommended amount: higher of MPBF and Nayak o
         if(w.length){ confirmDialog('⚠ '+w.join('\n')+'\n\nRestore anyway?',function(){ _rg.apply(self,args); }); return; } } }catch(e){}
     return _rg.apply(this,arguments); };
 }catch(e){ console.error('sector33',e); } })();
+
+/* sector34 (v1.7.0): shared calculation source MEK_CALC — one definition used by Home, Reports, CMA, Analytics, Loan Pack */
+var MEK_CALC=(function(){ var warned=0;
+ function num(x){ return +x||0; }
+ return {
+  nayak:function(sales){ sales=num(sales); return {wcNeed:sales*0.25, bank:sales*0.20, margin:sales*0.05}; },
+  clAll:function(y){ return num(y.currentLiabilities)+num(y.bankFinanceUtilized)+num(y.tlInstalmentsDue)+num(y.gstPayableCL)+num(y.otherLiabCL); },
+  curRatio:function(y){ var d=MEK_CALC.clAll(y); return d>0?num(y.currentAssets)/d:null; },
+  marginsOk:function(a,b){ return isFinite(a)&&isFinite(b)&&a>=1&&a<=99&&b>=1&&b<=99; },
+  dpWarn:function(){ var t=Date.now(); if(t-warned<4000) return; warned=t; try{ toast('मार्जिन 1% से 99% के बीच होना चाहिए — Drawing Power की गणना रोकी गई (DP = 0)। Stock Statement सेटिंग ठीक करें।','e'); }catch(e){} },
+  aggLimit:function(requested,mode){ var ex=(typeof mekCcLimit==='function')?mekCcLimit():0; requested=num(requested); return mode==='enhancement'?Math.max(ex,requested):ex+requested; },
+  recommend:function(o){ var ex=(typeof mekCcLimit==='function')?mekCcLimit():0, agg=MEK_CALC.aggLimit(o.requested,o.mode)||Math.max(num(o.mpbf),num(o.nayak));
+   var nayakApplies=agg<=50000000, eligible=nayakApplies?Math.max(num(o.mpbf),num(o.nayak)):num(o.mpbf);
+   var dp=0; try{ var st=(D.stockStatements||[]).slice(-1)[0]; dp=st?num(st.drawingPower):0; }catch(e){}
+   var cands=[['MPBF/Nayak eligibility',eligible]]; var gap=num(o.wcg); if(gap>0) cands.push(['WC gap',gap]); if(dp>0) cands.push(['Drawing Power',dp]); if(num(o.requested)>0) cands.push(['Amount requested',num(o.requested)]);
+   var best=cands[0]; cands.forEach(function(c){ if(c[1]<best[1]) best=c; });
+   return {nayakApplies:nayakApplies, eligible:eligible, recommended:Math.max(0,best[1]), binding:best[0], gapUsed:gap>0?gap:0, dpUsed:dp, provisional:!!o.provisionalFlag||ex<=0}; }
+ }; })();
+
+/* sector35 (v1.8.0): Verify-before-filing/submitting — automatic checks + sign-off that prints */
+(function(){
+ var KIND={gstmodule:'gst',cma:'cma',loanassess:'loan',stockstmt:'dp'};
+ var NAME={gst:['GST return filing','GST रिटर्न भरने से पहले'],cma:['CMA / bank submission','CMA / बैंक को देने से पहले'],loan:['Loan application / pack','लोन आवेदन / पैक से पहले'],dp:['Stock statement / Drawing Power','स्टॉक स्टेटमेंट / DP से पहले']};
+ var TICKS={gst:['Figures agree with my books, bank statement and GSTR-2B','GSTIN, period and party details are correct','A CA / GST practitioner has reviewed this (or I take full responsibility)','I understand this app prepares working papers; filing on the GST portal is my responsibility'],
+  cma:['Historical and projected figures agree with audited / books data','Loan amount, margin and security details are correct','Reviewed by my CA / accountant (or I take full responsibility)','I understand these are working papers, not audited statements'],
+  loan:['Applicant, business and KYC details are correct','Figures agree with my books and bank statements','Reviewed by my CA / accountant (or I take full responsibility)','I understand the bank takes its own decision on this application'],
+  dp:['Stock and debtor values agree with physical stock and ledgers','Margins and eligible debtors are as per my sanction letter','Reviewed before sending to the bank']};
+ function T(a,b){ return (typeof mekT==='function')?mekT(a,b):a; }
+ function esc2(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+ function checks(kind){ var o=[]; function add(st,en,hi,fix){ o.push({st:st,t:T(en,hi),fix:fix||''}); }
+  var bs=null,f=null; try{ bs=getBS(); f=getF(); }catch(e){}
+  try{ if(typeof exPracticeOn==='function'&&exPracticeOn()) add('f','Practice / example data is ON — do not file or submit','प्रैक्टिस डेटा चालू है — इसे फाइल या जमा न करें','Settings → clear practice data'); else add('p','Practice data is off','प्रैक्टिस डेटा बंद है'); }catch(e){}
+  try{ if(bs){ var d=Math.abs((bs.totalAssets||0)-(bs.totalLiab||0)); add(d<1?'p':'f','Balance sheet balances (difference ₹'+Math.round(d)+')','बैलेंस शीट मिलती है (अंतर ₹'+Math.round(d)+')','Check journal / opening entries'); } }catch(e){}
+  try{ var bad=0; ['sales','purchases','expenses','debtors','creditors'].forEach(function(k){ (D[k]||[]).forEach(function(r){ if(r&&r.amount!==undefined&&!isFinite(+r.amount)) bad++; }); }); add(bad?'f':'p',bad?bad+' entries have an invalid amount':'No invalid amounts in entries',bad?bad+' एंट्री में गलत राशि है':'किसी एंट्री में गलत राशि नहीं'); }catch(e){}
+  try{ var pr=D.profile||{}; add(pr.businessName?'p':'f','Business name entered','व्यवसाय का नाम भरा है','Profile'); }catch(e){}
+  if(kind==='gst'){
+   try{ var g=D.gst||{}; add(g.enabled?'p':'f','GST module is enabled','GST मॉड्यूल चालू है','Enable GST'); var gn=String(g.gstin||'').toUpperCase(); add(/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(gn)?'p':'f','Your GSTIN is in a valid format','आपका GSTIN सही फ़ॉर्मेट में है','GST setup'); }catch(e){}
+   try{ var per=(typeof gstPerVal==='function')?gstPerVal():''; add(per&&per!=='all'?'p':'w','Return period selected: '+(typeof gstPerLabel==='function'?gstPerLabel():per),'रिटर्न अवधि चुनी है: '+(typeof gstPerLabel==='function'?gstPerLabel():per),'Select one month, not "All time"'); var badG=0; (D.sales||[]).forEach(function(s){ if(s.buyerGSTIN && typeof gstInPer==='function' && gstInPer(s.date) && !/^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]$/.test(String(s.buyerGSTIN).toUpperCase())) badG++; }); add(badG?'f':'p',badG?badG+' sales in this period have an invalid buyer GSTIN':'All buyer GSTINs in this period look valid',badG?'इस अवधि की '+badG+' बिक्री में खरीदार का GSTIN गलत है':'इस अवधि के सभी खरीदार GSTIN सही दिखते हैं','Edit those sales'); }catch(e){}
+   try{ var pb=gstPayableBalance(); add(isFinite(pb)?'p':'f','GST payable balance is a valid number (₹'+Math.round(pb)+')','GST देय शेष सही संख्या है (₹'+Math.round(pb)+')'); var adj=(D.gstAdj||{})[(typeof gstPerVal==='function'?gstPerVal():'')]; add(adj&&+adj.itc2b>0?'p':'w',adj&&+adj.itc2b>0?'GSTR-2B figure entered':'GSTR-2B figure NOT entered — compare ITC with the portal first',adj&&+adj.itc2b>0?'GSTR-2B की राशि भरी है':'GSTR-2B की राशि नहीं भरी — पहले पोर्टल से ITC मिलाएँ','GST → ITC tab'); }catch(e){}
+   add('w','Return-only credit notes, amendments, exports and advances are not fully covered — check them on the portal','क्रेडिट नोट, संशोधन, निर्यात और एडवांस पूरी तरह कवर नहीं हैं — पोर्टल पर जाँचें');
+  }
+  if(kind==='cma'||kind==='loan'||kind==='dp'){
+   try{ var s0=(D.stockStatementSettings)||{stockMarginPct:25,debtorMarginPct:40}; var ok=(typeof MEK_CALC!=='undefined')?MEK_CALC.marginsOk(+s0.stockMarginPct,+s0.debtorMarginPct):((+s0.stockMarginPct>=1&&+s0.stockMarginPct<=99)&&(+s0.debtorMarginPct>=1&&+s0.debtorMarginPct<=99)); add(ok?'p':'f','Drawing Power margins are valid (1–99%)','DP मार्जिन सही हैं (1–99%)','Stock Statement → margins'); }catch(e){}
+  }
+  if(kind==='cma'||kind==='loan'){
+   try{ var la=D.loanAssessment||{}; add((+la.ccLimit>0||+la.tlAmount>0)?'p':'w','Loan amount entered (CC ₹'+Math.round(+la.ccLimit||0)+', TL ₹'+Math.round(+la.tlAmount||0)+')','लोन राशि भरी है (CC ₹'+Math.round(+la.ccLimit||0)+', TL ₹'+Math.round(+la.tlAmount||0)+')','Loan Details'); }catch(e){}
+   try{ var cols=getCMAYearColumns(); add(cols.length>=2?'p':'f',cols.length+' year columns available','उपलब्ध वर्ष कॉलम: '+cols.length,'Enter Historical Data'); var nan=0; cols.forEach(function(c){ var r=computeBankRatios(c.y); Object.keys(r).forEach(function(k){ var v=r[k]; if(typeof v==='number'&&!isFinite(v)) nan++; }); }); add(nan?'f':'p',nan?nan+' ratios are not valid numbers':'All CMA ratios are valid numbers',nan?nan+' अनुपात सही संख्या नहीं हैं':'सभी CMA अनुपात सही संख्याएँ हैं'); }catch(e){}
+   try{ if(typeof MEK_CALC!=='undefined'&&bs&&f){ var cols2=getCMAYearColumns(), ty=cols2.filter(function(c){return c.label==='This Year';})[0]; if(ty){ var a=MEK_CALC.curRatio(ty.y), b=bs.currentAssets/mekCurLiab(bs,f); add(Math.abs(a-b)<0.01?'p':'f','Current ratio is the same on CMA and balance sheet ('+(a||0).toFixed(2)+')','करंट रेशियो CMA और बैलेंस शीट पर समान है ('+(a||0).toFixed(2)+')'); } var nm=computeNayakMethod({netSales:1e7}); add(Math.round(nm.wcRequired)===2500000&&Math.round(nm.eligibleBankFinance)===2000000?'p':'f','Nayak method: ₹100 lakh sales → WC need ₹25 lakh, bank finance ₹20 lakh','नायक: ₹100 लाख बिक्री → WC ज़रूरत ₹25 लाख, बैंक फाइनेंस ₹20 लाख'); } }catch(e){}
+   try{ var ex=(typeof mekCcLimit==='function')?mekCcLimit():0; add(ex>0?'p':'w',ex>0?'Existing CC/OD limit recorded':'No existing CC/OD limit recorded — recommended limit is PROVISIONAL',ex>0?'मौजूदा CC/OD सीमा दर्ज है':'मौजूदा CC/OD सीमा दर्ज नहीं — सुझाई गई सीमा अस्थायी (PROVISIONAL) है'); }catch(e){}
+  }
+  return o; }
+ function rec(kind){ D.verify=D.verify||{}; return D.verify[kind]||null; }
+ function summary(c){ var p=0,w=0,f=0; c.forEach(function(x){ if(x.st==='p')p++; else if(x.st==='w')w++; else f++; }); return {p:p,w:w,f:f}; }
+ function html(kind){ var c=checks(kind), s=summary(c), r=rec(kind), tk=TICKS[kind]||[], done=r&&r.ticks&&r.ticks.length===tk.length&&r.ticks.every(Boolean);
+  var col=s.f?'#C62828':(s.w?'#E65100':'#2E7D32');
+  var h='<div class="card mekverify" id="mekv_'+kind+'" style="border:2px solid '+col+'"><div class="ch" style="color:'+col+'">'+T('✔ Verify before ','✔ जाँच करें — ')+T(NAME[kind][0],NAME[kind][1])+'</div><div class="cb">'+
+   '<div style="font-size:13px;font-weight:700;margin-bottom:6px">'+T('Automatic checks: ','स्वचालित जाँच: ')+s.p+' '+T('passed','ठीक')+', '+s.w+' '+T('warnings','चेतावनी')+', '+s.f+' '+T('failed','फेल')+'</div>'+
+   '<details'+(s.f||s.w?' open':'')+'><summary style="cursor:pointer;font-size:12px;color:#1565C0">'+T('Show all checks','सभी जाँच देखें')+'</summary>'+c.map(function(x){ return '<div style="font-size:12px;padding:3px 0;border-bottom:1px solid #eee">'+(x.st==='p'?'✅':x.st==='w'?'⚠️':'❌')+' '+esc2(x.t)+(x.fix&&x.st!=='p'?' <span style="color:#546E7A">→ '+esc2(x.fix)+'</span>':'')+'</div>'; }).join('')+'</details>'+
+   '<div style="margin-top:10px;font-size:12px;font-weight:700">'+T('Owner sign-off','मालिक की पुष्टि')+'</div>'+
+   tk.map(function(t,i){ return '<label style="display:flex;gap:8px;font-size:12px;padding:3px 0;align-items:flex-start"><input type="checkbox" class="mekvt_'+kind+'" '+(r&&r.ticks&&r.ticks[i]?'checked':'')+' style="margin-top:2px"> <span>'+esc2(t)+'</span></label>'; }).join('')+
+   '<input id="mekvn_'+kind+'" placeholder="'+T('Your name','आपका नाम')+'" value="'+esc2(r?r.name:'')+'" style="width:100%;box-sizing:border-box;margin:6px 0;padding:8px;border:1px solid #BBDEFB;border-radius:8px;font-size:13px">'+
+   '<button onclick="mekVSave(\''+kind+'\')" style="padding:9px 14px;border:none;border-radius:8px;background:#1565C0;color:#fff;font-weight:700;font-size:13px;cursor:pointer">'+T('Save sign-off','पुष्टि सेव करें')+'</button>'+
+   (r?'<div style="font-size:11px;color:#546E7A;margin-top:6px">'+T('Last saved: ','पिछली बार सेव: ')+esc2(r.date)+' · '+esc2(r.name)+' · '+(done?T('all ticked','सब टिक'):T('INCOMPLETE','अधूरा'))+' · '+T('checks then: ','तब की जाँच: ')+r.pass+'/'+r.warn+'/'+r.fail+'</div>':'')+
+   (s.f?'<div class="al alw" style="margin-top:8px">'+T('Fix the failed checks before filing or submitting.','फाइल या जमा करने से पहले फेल जाँच ठीक करें।')+'</div>':'')+
+   '</div></div>';
+  var pr='<div class="mekvprint" style="display:none;margin-top:14px;padding:8px;border:1px solid #000;font-size:11px"><b>'+(done&&!s.f?'VERIFIED BY OWNER':'NOT VERIFIED')+'</b> — '+NAME[kind][0]+' · '+(r?esc2(r.name)+' · '+esc2(r.date):'no sign-off saved')+' · automatic checks now: '+s.p+' passed / '+s.w+' warnings / '+s.f+' failed. Working papers prepared by the app; not an audited statement.</div>';
+  return {card:h,print:pr}; }
+ window.mekVSave=function(kind){ var tk=TICKS[kind]||[], ticks=[]; var els=document.querySelectorAll('.mekvt_'+kind); for(var i=0;i<tk.length;i++) ticks.push(!!(els[i]&&els[i].checked)); var nm=(document.getElementById('mekvn_'+kind)||{}).value||''; if(!nm.trim()){ toast(T('Enter your name','अपना नाम लिखें'),'e'); return; }
+  var s=summary(checks(kind)); D.verify=D.verify||{}; D.verify[kind]={ticks:ticks,name:nm.trim(),date:td()+' '+new Date().toTimeString().slice(0,5),pass:s.p,warn:s.w,fail:s.f}; sv(); toast(ticks.every(Boolean)?T('Sign-off saved','पुष्टि सेव हुई'):T('Saved — some boxes are not ticked','सेव हुआ — कुछ बॉक्स टिक नहीं हैं'),ticks.every(Boolean)?undefined:'e'); renderPage(); };
+ window.mekVerifyChecks=checks;
+ var _r=window.renderPage; if(typeof _r!=='function') return;
+ window.renderPage=function(){ var r=_r.apply(this,arguments); try{ var k=KIND[curPg]; var host=document.getElementById('pg'); if(k&&host&&!host.querySelector('.mekverify')){ var x=html(k); host.insertAdjacentHTML('afterbegin',x.card); host.insertAdjacentHTML('beforeend',x.print); } }catch(e){} return r; };
+ try{ var st=document.createElement('style'); st.textContent='@media print{.mekvprint{display:block!important}.mekverify{display:none!important}}'; document.head.appendChild(st); }catch(e){}
+})();
 
 function paToDev(t){ try{ var out='',s=String(t),i,c,n; for(i=0;i<s.length;i++){ c=s.charCodeAt(i);
   if(c===0x0A71){ n=s.charCodeAt(i+1); if(n>=0x0A15&&n<=0x0A39){ out+=String.fromCharCode(n-0x100+0)+'्'; } continue; }
@@ -20267,7 +20343,7 @@ function pgLoanAssess() {
   var debtorDays  = +(la.debtorDays  || 30);
   var creditorDays= +(la.creditorDays|| 30);
   var expGrowth   = +(la.expGrowth   || 10);
-  var marginPctTurnover = la.marginPctTurnover !== undefined ? +la.marginPctTurnover : 25;
+  var marginPctTurnover = 20; /* Nayak fixed: bank finance 80% of WC need = 20% of sales */
   var marginPctTandon   = la.marginPctTandon   !== undefined ? +la.marginPctTandon   : 25;
   var useManual   = la.useManual   || false;
   var manualSales = +(la.manualSales || 0);
@@ -20435,7 +20511,7 @@ function pgLoanAssess() {
       '<div style="padding:8px;background:#F0F4FF;border-radius:8px;margin:6px 0">'+
         '<div style="font-size:11px;color:#546E7A;margin-bottom:4px">Borrower Margin % (enter 0 to leave blank)</div>'+
         '<div style="display:flex;align-items:center;gap:8px">'+
-          '<input type="number" id="wc_mpt" value="'+marginPctTurnover+'" placeholder="e.g. 25 or 10" inputmode="decimal" style="width:90px;padding:8px;border-radius:8px;border:1px solid #BBDEFB;font-size:13px">'+
+          '<input type="number" id="wc_mpt" readonly title="Nayak margin is fixed at 20% of WC need (5% of turnover)" value="'+marginPctTurnover+'" placeholder="e.g. 25 or 10" inputmode="decimal" style="width:90px;padding:8px;border-radius:8px;border:1px solid #BBDEFB;font-size:13px">'+
           '<span style="font-size:13px">% of WC Required</span>'+
           '<button onclick="updateWCLive()" style="padding:6px 12px;border-radius:7px;border:none;background:#1565C0;color:#fff;font-size:12px;font-weight:700;cursor:pointer">Recalc</button>'+
         '</div>'+
@@ -20598,7 +20674,7 @@ function pgLoanAssess() {
       fsr('TL Monthly EMI', la2.emi, 0, 1)+
       fsr('Term loan principal + interest (Yr 1)', debtSvc1, 1)+
             '<div class="fsr"><span>Average DSCR</span><span style="color:'+(dscrOk?'#2E7D32':'#C62828')+';font-weight:700">'+avgDscr.toFixed(2)+'</span></div>'+
-      '<div class="fsr"><span>Eligibility (Turnover)</span><span style="color:#1565C0;font-weight:700">'+fc(la2.s1*0.15)+'</span></div>'+
+      '<div class="fsr"><span>Eligibility (Turnover)</span><span style="color:#1565C0;font-weight:700">'+fc(la2.s1*0.20)+'</span></div>'+
       '<div class="fsr" style="background:rgba(0,0,0,.04)"><span style="font-weight:700">Overall Assessment</span><span style="font-weight:700;color:'+(dscrOk?'#2E7D32':'#E65100')+'">'+(dscrOk?'✅ VIABLE':'⚠️ REVIEW')+'</span></div>'
     );
 
@@ -21499,7 +21575,7 @@ function pgCMAFormIII(cols){
     {label:'Net Fixed Assets', get:function(y){return y.fixedAssets;}},
     {label:'TOTAL ASSETS', get:function(y){return y.totalAssets;}, bold:true},
     {label:'Net Working Capital (TCA − TCL)', get:function(y){return (y.currentAssets||0)-(y.currentLiabilities||0)-(y.bankFinanceUtilized||0);}, bold:true},
-    {label:'Current Ratio', get:function(y){return (y.currentLiabilities||0)+(y.bankFinanceUtilized||0)>0 ? (y.currentAssets||0)/((y.currentLiabilities||0)+(y.bankFinanceUtilized||0)) : null;}, raw:true}
+    {label:'Current Ratio (CA ÷ all current liabilities incl. CC/OD, GST payable, TL instalments due)', get:function(y){return MEK_CALC.curRatio(y);}, raw:true}
   ];
   var h = cmaTable('Form III — Analysis of Balance Sheet', rows, cols);
   if(isMfgBiz() && ((+D.cmaProfile.wipOpening||0)>0 || (+D.cmaProfile.wipClosing||0)>0)){
@@ -21539,14 +21615,13 @@ function pgCMAFormIV(cols, mode){
   if(estCol){
     var mpbfEst = computeMPBFFull(estCol.y).mpbf;
     var nayakEst = computeNayakMethod(estCol.y).eligibleBankFinance;
-    var nayakOK = ((proposedCC>0?proposedCC:Math.max(mpbfEst,nayakEst))<=50000000); var recommended = nayakOK?Math.max(mpbfEst, nayakEst):mpbfEst; if(computeMPBFFull(estCol.y).provisional) recommended = mpbfEst;
-    var final = Math.min(recommended, proposedCC>0?proposedCC:recommended);
+    var R=MEK_CALC.recommend({mpbf:mpbfEst, nayak:nayakEst, wcg:computeMPBFFull(estCol.y).wcg, requested:proposedCC, mode:mode, provisionalFlag:computeMPBFFull(estCol.y).provisional}); var nayakOK=R.nayakApplies, recommended=R.eligible; var final=R.recommended;
     h += card('Recommended '+(mode==='enhancement'?'Enhanced':'Sanction')+' Amount (This Year Estimate)',
       '<div class="fsr"><span>'+(computeMPBFFull(estCol.y).provisional?'MPBF (provisional)':'MPBF (Method II)')+'</span><span>'+fc(mpbfEst)+'</span></div>'+
       '<div class="fsr"><span>Turnover Method (Nayak) — indicative only, not a sanctioned limit</span><span>'+fc(nayakEst)+'</span></div>'+
-      '<div class="fsr"><span>'+(computeMPBFFull(estCol.y).provisional?'Provisional — capped at existing limit':(nayakOK?'Higher of the two (limit up to ₹5 Cr)':'MPBF only (limit above ₹5 Cr — Nayak not applicable)'))+'</span><span>'+fc(recommended)+'</span></div>'+
+      '<div class="fsr"><span>'+(R.provisional?'PROVISIONAL (projected NWC or existing limit not entered) — ':'')+(nayakOK?'Higher of MPBF and Nayak (aggregate WC limits up to ₹5 Cr)':'MPBF only (aggregate WC limits above ₹5 Cr)')+'</span><span>'+fc(recommended)+'</span></div>'+
       (proposedCC>0?'<div class="fsr"><span>Amount Requested</span><span>'+fc(proposedCC)+'</span></div>':'')+
-      fsr('➤ Recommended Amount (lower of eligible vs requested)', final, 1, 0, 1, '#1565C0')
+      fsr('➤ Recommended Amount (lowest of eligible, WC gap, Drawing Power, requested)'+(R.provisional?' — PROVISIONAL':''), final, 1, 0, 1, '#1565C0')+'<div class="fsr"><span style="font-size:11px;color:#546E7A">Binding limit: '+R.binding+' · WC gap '+fc(R.gapUsed)+' · DP '+fc(R.dpUsed)+'</span><span></span></div>'
     );
   }
   return h;
@@ -22367,9 +22442,9 @@ function computeBankRatios(y){
 
   return {
     // 1. Liquidity
-    currentRatio: div(y.currentAssets, (y.currentLiabilities||0)+(y.bankFinanceUtilized||0)),
-    currentRatioExclTL: div(y.currentAssets, (y.currentLiabilities||0) + (y.bankFinanceUtilized||0) - (y.tlInstalmentsDue||0)),
-    quickRatio: div((y.currentAssets||0)-(y.inventory||0), (y.currentLiabilities||0)+(y.bankFinanceUtilized||0)),
+    currentRatio: div(y.currentAssets, MEK_CALC.clAll(y)),
+    currentRatioExclTL: div(y.currentAssets, MEK_CALC.clAll(y) - (y.tlInstalmentsDue||0)),
+    quickRatio: div((y.currentAssets||0)-(y.inventory||0), MEK_CALC.clAll(y)),
     // 2. Leverage
     debtEquity: div(y.totalDebt, y.tnw),
     debtEquityQuasi: div(debtAdj, atnw),
@@ -22918,7 +22993,7 @@ function getCurrentYearRatioData(){
     exportSales: exportSalesCur, domesticSales: domesticSalesCur, importedPurchases: importedPurchasesCur, indigenousPurchases: indigenousPurchasesCur,
     ebitda: ebitda, depreciation: dep, interest: interest, pbt: pbt, pat: pat,
     currentAssets: bs.currentAssets, currentLiabilities: bs.currentLiab, totalAssets: bs.totalAssets,
-    totalOutsideLiabilities: tol, tlInstalmentsDue: tlInstDue,
+    totalOutsideLiabilities: tol, tlInstalmentsDue: tlInstDue, gstPayableCL: Math.max(0,(typeof gstPayableBalance==='function'?gstPayableBalance():0)), otherLiabCL:(+D.otherLiab||0),
     tnw: tnw, quasiCapital: quasiCapital, totalDebt: bs.loans, termLoanOutstanding: termLoanOutstanding,
     fixedAssets: fixedAssetsOnlyNet(), totalTangibleAssets: bs.totalAssets - intang,
     inventory: fbase.cs, receivables: debtors, creditors: creditors,
