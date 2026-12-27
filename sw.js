@@ -1,5 +1,5 @@
 /* MSME Khata offline shell. Pre-caches the app pages on install and keeps them fresh when online. */
-var V='msmekhata-v30';
+var V='msmekhata-v33';
 var PRE=['./','./ME%20Trading%20Khata.html','./ME%20Service%20Khata.html','./ME%20Mfg%20Khata.html','./manifest-trading.json','./manifest-service.json','./manifest-mfg.json'];
 self.addEventListener('install',function(e){ self.skipWaiting(); e.waitUntil(caches.open(V).then(function(c){ return Promise.all(PRE.map(function(u){ return c.add(u).then(function(){ return null; },function(err){ return u; }); })).then(function(f){ f=f.filter(Boolean); if(f.length){ console.error('MSME Khata SW: files NOT cached (missing on server?):',f.join(', ')); return self.clients.matchAll().then(function(cl){ cl.forEach(function(x){ x.postMessage({type:'precache-failed',files:f}); }); }); } }); })); });
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==V;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));});
