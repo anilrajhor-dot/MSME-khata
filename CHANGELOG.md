@@ -1,4 +1,7 @@
 # MSME Khata — Changelog
+## 1.5.1 — 27 Dec 2026
+- GST sheet: total cash line (net GST + RCM), excess-ITC carry-forward label, RCM-ITC wording, "2B not entered" note, no negative-zero.
+- WIP finish tracking made reliable (waits up to 3 minutes). Unused Punjabi table removed. Punjabi scope stated correctly: GST/CMA cards show Hindi converted to Gurmukhi (reads less naturally). sw cache v34.
 ## 1.5.0 — 27 Dec 2026
 - Punjabi (Gurmukhi) mode on everyday screens, menus, messages and Madad. Machine-assisted: Hindi labels converted to Punjabi; please have a Punjabi speaker review wording. GST/CMA cards remain Hindi/English.
 - In-app "What's new" list (Madad screen). sw cache v33.

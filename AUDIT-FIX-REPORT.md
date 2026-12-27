@@ -244,3 +244,5 @@ Version numbering starts being shown: on every page bottom, side menu, Madad scr
 Not done: Punjabi for new strings; real phone test.
 
 ## Round 35 — Version 1.5.0: Punjabi mode; audit 44/47/47 pass; regression pass.
+
+## Round 36 — Version 1.5.1: audit 7 fixes; audit 44/47/47 pass.
