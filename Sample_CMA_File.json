@@ -1,0 +1,1565 @@
+{
+ "schema": "MSMEPACK-2",
+ "appVersion": "1.35.0",
+ "app": {
+  "name": "MSME Books & Bank Pack",
+  "version": "1.35.0"
+ },
+ "generatedOn": "2026-12-27T13:54:21.215Z",
+ "unit": "INR",
+ "annexures": {
+  "trialBalance": [
+   {
+    "code": "1001",
+    "name": "Capital Account",
+    "group": "Capital & Reserves",
+    "opening": -2500000,
+    "debit": 0,
+    "credit": 0,
+    "closing": -2500000
+   },
+   {
+    "code": "1002",
+    "name": "Reserves & Surplus",
+    "group": "Capital & Reserves",
+    "opening": -1551000,
+    "debit": 0,
+    "credit": 0,
+    "closing": -1551000
+   },
+   {
+    "code": "1201",
+    "name": "Term Loan A/c",
+    "group": "Term Loans",
+    "opening": -1500000,
+    "debit": 0,
+    "credit": 0,
+    "closing": -1500000
+   },
+   {
+    "code": "1301",
+    "name": "Cash Credit (CC/OD) A/c",
+    "group": "Working Capital Loans (CC/OD)",
+    "opening": -1200000,
+    "debit": 300000,
+    "credit": 0,
+    "closing": -900000
+   },
+   {
+    "code": "1401",
+    "name": "Sundry Creditors - Trade",
+    "group": "Sundry Creditors",
+    "opening": -640000,
+    "debit": 0,
+    "credit": 0,
+    "closing": -640000
+   },
+   {
+    "code": "1402",
+    "name": "Steel Traders (supplier)",
+    "group": "Sundry Creditors",
+    "opening": 0,
+    "debit": 500000,
+    "credit": 1587100,
+    "closing": -1087100
+   },
+   {
+    "code": "1501",
+    "name": "Outstanding Expenses & Provisions",
+    "group": "Other Current Liabilities & Provisions",
+    "opening": 0,
+    "debit": 0,
+    "credit": 128592.19,
+    "closing": -128592.19
+   },
+   {
+    "code": "1601",
+    "name": "GST Output Payable",
+    "group": "Duties & Taxes (GST/TDS)",
+    "opening": 0,
+    "debit": 0,
+    "credit": 756000,
+    "closing": -756000
+   },
+   {
+    "code": "1602",
+    "name": "GST Input Credit",
+    "group": "Duties & Taxes (GST/TDS)",
+    "opening": 0,
+    "debit": 242100,
+    "credit": 0,
+    "closing": 242100
+   },
+   {
+    "code": "2001",
+    "name": "Land & Building",
+    "group": "Fixed Assets (net block)",
+    "opening": 3200000,
+    "debit": 0,
+    "credit": 320000,
+    "closing": 2880000
+   },
+   {
+    "code": "2002",
+    "name": "Plant & Machinery",
+    "group": "Fixed Assets (net block)",
+    "opening": 1850000,
+    "debit": 0,
+    "credit": 144324,
+    "closing": 1705676
+   },
+   {
+    "code": "2003",
+    "name": "Furniture, Computers & Vehicles",
+    "group": "Fixed Assets (net block)",
+    "opening": 220000,
+    "debit": 0,
+    "credit": 69674,
+    "closing": 150326
+   },
+   {
+    "code": "2302",
+    "name": "Northern Agro Equipments Ltd",
+    "group": "Sundry Debtors",
+    "opening": 900000,
+    "debit": 4956000,
+    "credit": 4100000,
+    "closing": 1756000
+   },
+   {
+    "code": "2401",
+    "name": "Cash in Hand",
+    "group": "Cash & Bank",
+    "opening": 20000,
+    "debit": 0,
+    "credit": 0,
+    "closing": 20000
+   },
+   {
+    "code": "2402",
+    "name": "Bank Current A/c",
+    "group": "Cash & Bank",
+    "opening": 295000,
+    "debit": 4100000,
+    "credit": 2400000,
+    "closing": 1995000
+   },
+   {
+    "code": "3001",
+    "name": "Sales",
+    "group": "Sales / Revenue",
+    "opening": 0,
+    "debit": 0,
+    "credit": 4200000,
+    "closing": -4200000
+   },
+   {
+    "code": "4001",
+    "name": "Purchases - Raw Material / Goods",
+    "group": "Purchases (RM / Goods)",
+    "opening": 0,
+    "debit": 1345000,
+    "credit": 0,
+    "closing": 1345000
+   },
+   {
+    "code": "4101",
+    "name": "Wages (factory)",
+    "group": "Direct / Manufacturing Expenses",
+    "opening": 0,
+    "debit": 540000,
+    "credit": 0,
+    "closing": 540000
+   },
+   {
+    "code": "4102",
+    "name": "Power & Fuel",
+    "group": "Direct / Manufacturing Expenses",
+    "opening": 0,
+    "debit": 240000,
+    "credit": 0,
+    "closing": 240000
+   },
+   {
+    "code": "4103",
+    "name": "Other Manufacturing Expenses",
+    "group": "Direct / Manufacturing Expenses",
+    "opening": 0,
+    "debit": 160000,
+    "credit": 0,
+    "closing": 160000
+   },
+   {
+    "code": "5001",
+    "name": "Salaries & Admin Expenses",
+    "group": "Admin, Salary & Selling Expenses",
+    "opening": 0,
+    "debit": 480000,
+    "credit": 0,
+    "closing": 480000
+   },
+   {
+    "code": "5101",
+    "name": "Interest on Term Loan",
+    "group": "Finance Cost (Interest)",
+    "opening": 0,
+    "debit": 70000,
+    "credit": 0,
+    "closing": 70000
+   },
+   {
+    "code": "5102",
+    "name": "Interest on CC / OD",
+    "group": "Finance Cost (Interest)",
+    "opening": 0,
+    "debit": 110000,
+    "credit": 0,
+    "closing": 110000
+   },
+   {
+    "code": "5201",
+    "name": "Depreciation",
+    "group": "Depreciation",
+    "opening": 0,
+    "debit": 533998,
+    "credit": 0,
+    "closing": 533998
+   },
+   {
+    "code": "5301",
+    "name": "Income Tax",
+    "group": "Income Tax",
+    "opening": 0,
+    "debit": 128592.19,
+    "credit": 0,
+    "closing": 128592.19
+   },
+   {
+    "code": "STK-RM",
+    "name": "Stock - Raw Material, Packing & Stores",
+    "group": "Stock (system)",
+    "opening": 516000,
+    "debit": 0,
+    "credit": 0,
+    "closing": 516000
+   },
+   {
+    "code": "STK-FG",
+    "name": "Stock - Finished / Traded Goods",
+    "group": "Stock (system)",
+    "opening": 390000,
+    "debit": 0,
+    "credit": 0,
+    "closing": 390000
+   }
+  ],
+  "sales": [
+   {
+    "name": "Sales",
+    "amount": 4200000
+   }
+  ],
+  "purchases": [
+   {
+    "name": "Purchases - Raw Material / Goods",
+    "amount": 1345000
+   }
+  ],
+  "expenses": [
+   {
+    "group": "Direct / Manufacturing Expenses",
+    "name": "Wages (factory)",
+    "amount": 540000
+   },
+   {
+    "group": "Direct / Manufacturing Expenses",
+    "name": "Power & Fuel",
+    "amount": 240000
+   },
+   {
+    "group": "Direct / Manufacturing Expenses",
+    "name": "Other Manufacturing Expenses",
+    "amount": 160000
+   },
+   {
+    "group": "Admin, Salary & Selling Expenses",
+    "name": "Salaries & Admin Expenses",
+    "amount": 480000
+   },
+   {
+    "group": "Finance Cost (Interest)",
+    "name": "Interest on Term Loan",
+    "amount": 70000
+   },
+   {
+    "group": "Finance Cost (Interest)",
+    "name": "Interest on CC / OD",
+    "amount": 110000
+   }
+  ],
+  "debtors": [
+   {
+    "party": "Northern Agro Equipments Ltd",
+    "invoice": "INV-0003",
+    "date": "2026-11-10",
+    "ageDays": 29,
+    "amount": 1756000
+   }
+  ],
+  "creditors": [
+   {
+    "name": "Sundry Creditors - Trade",
+    "amount": 640000
+   },
+   {
+    "name": "Steel Traders (supplier)",
+    "amount": 1087100
+   }
+  ],
+  "stock": [
+   {
+    "sku": "RM-101",
+    "name": "Cold Rolled Steel Sheet 2mm",
+    "category": "RM",
+    "unit": "KG",
+    "qty": 4900,
+    "value": 385165.35
+   },
+   {
+    "sku": "RM-102",
+    "name": "Powder Coating Resin",
+    "category": "RM",
+    "unit": "KG",
+    "qty": 55,
+    "value": 9900
+   },
+   {
+    "sku": "ST-401",
+    "name": "Welding Electrodes & Consumables",
+    "category": "SP",
+    "unit": "BOX",
+    "qty": 60,
+    "value": 27000
+   },
+   {
+    "sku": "FG-301",
+    "name": "Heavy Duty Storage Rack",
+    "category": "FG",
+    "unit": "NOS",
+    "qty": 100,
+    "value": 273827.32
+   }
+  ],
+  "fixedAssets": [
+   {
+    "desc": "Factory building",
+    "ratePct": 10,
+    "opening": 3200000,
+    "additions": 0,
+    "depreciation": 320000,
+    "bookDep": 320000,
+    "itDep": 320000,
+    "category": "Building",
+    "closing": 2880000
+   },
+   {
+    "desc": "CNC line",
+    "ratePct": 15,
+    "opening": 1850000,
+    "additions": 0,
+    "depreciation": 144324,
+    "bookDep": 144324,
+    "itDep": 277500,
+    "category": "Plant & Machinery",
+    "closing": 1705676
+   },
+   {
+    "desc": "Computers & furniture",
+    "ratePct": 40,
+    "opening": 220000,
+    "additions": 0,
+    "depreciation": 69674,
+    "bookDep": 69674,
+    "itDep": 88000,
+    "category": "Computers & furniture",
+    "closing": 150326
+   }
+  ],
+  "loans": [
+   {
+    "type": "Term Loans",
+    "name": "Term Loan A/c",
+    "amount": 1500000
+   },
+   {
+    "type": "Working Capital Loans (CC/OD)",
+    "name": "Cash Credit (CC/OD) A/c",
+    "amount": 900000
+   }
+  ],
+  "cashFlow": {
+   "rows": [
+    {
+     "t": "Net profit before tax",
+     "v": 510894.68,
+     "k": ""
+    },
+    {
+     "t": "Add: Depreciation",
+     "v": 533998,
+     "k": ""
+    },
+    {
+     "t": "Add: Finance cost (shown under financing)",
+     "v": 180000,
+     "k": ""
+    },
+    {
+     "t": "Operating profit before working-capital changes",
+     "v": 1224892.68,
+     "k": "s"
+    },
+    {
+     "t": "(Increase) / decrease in sundry debtors",
+     "v": -856000,
+     "k": ""
+    },
+    {
+     "t": "(Increase) / decrease in stock",
+     "v": 210107.32,
+     "k": ""
+    },
+    {
+     "t": "(Increase) / decrease in loans, advances & other current assets",
+     "v": 0,
+     "k": ""
+    },
+    {
+     "t": "Increase / (decrease) in sundry creditors",
+     "v": 1087100,
+     "k": ""
+    },
+    {
+     "t": "Increase / (decrease) in other current liabilities",
+     "v": 128592.19,
+     "k": ""
+    },
+    {
+     "t": "Increase / (decrease) in duties & taxes (net)",
+     "v": 513900,
+     "k": ""
+    },
+    {
+     "t": "Less: Income tax paid / provided",
+     "v": -128592.19,
+     "k": ""
+    },
+    {
+     "t": "A. NET CASH FROM OPERATING ACTIVITIES",
+     "v": 2180000,
+     "k": "t"
+    },
+    {
+     "t": "Purchase of fixed assets (net block movement + depreciation)",
+     "v": 0,
+     "k": ""
+    },
+    {
+     "t": "(Increase) / decrease in intangible / preliminary",
+     "v": 0,
+     "k": ""
+    },
+    {
+     "t": "(Increase) / decrease in investments & other non-current assets",
+     "v": 0,
+     "k": ""
+    },
+    {
+     "t": "B. NET CASH FROM INVESTING ACTIVITIES",
+     "v": 0,
+     "k": "t"
+    },
+    {
+     "t": "Increase / (decrease) in capital & reserves (net of drawings)",
+     "v": 0,
+     "k": ""
+    },
+    {
+     "t": "Increase / (decrease) in unsecured loans",
+     "v": 0,
+     "k": ""
+    },
+    {
+     "t": "Increase / (decrease) in term loans",
+     "v": 0,
+     "k": ""
+    },
+    {
+     "t": "Increase / (decrease) in cash credit / OD",
+     "v": -300000,
+     "k": ""
+    },
+    {
+     "t": "Less: Interest paid",
+     "v": -180000,
+     "k": ""
+    },
+    {
+     "t": "C. NET CASH FROM FINANCING ACTIVITIES",
+     "v": -480000,
+     "k": "t"
+    },
+    {
+     "t": "NET INCREASE / (DECREASE) IN CASH (A+B+C)",
+     "v": 1700000,
+     "k": "t"
+    },
+    {
+     "t": "Opening cash & bank balance",
+     "v": 315000,
+     "k": ""
+    },
+    {
+     "t": "Closing cash & bank balance (computed)",
+     "v": 2015000,
+     "k": "s"
+    }
+   ],
+   "net": 1700000,
+   "opening": 315000,
+   "closing": 2015000,
+   "diff": 0,
+   "cfo": 2180000,
+   "cfi": 0,
+   "cff": -480000
+  },
+  "fundsFlow": {
+   "src": [
+    {
+     "t": "Funds from operations (PAT + depreciation)",
+     "v": 916300.49
+    },
+    {
+     "t": "Increase in capital & reserves (net of drawings)",
+     "v": 0
+    },
+    {
+     "t": "Increase in unsecured loans",
+     "v": 0
+    },
+    {
+     "t": "Increase in term loans",
+     "v": 0
+    }
+   ],
+   "app": [
+    {
+     "t": "Purchase of fixed assets",
+     "v": 0
+    },
+    {
+     "t": "Increase in intangible / preliminary",
+     "v": 0
+    },
+    {
+     "t": "Increase in investments & other non-current assets",
+     "v": 0
+    }
+   ],
+   "sTot": 916300.49,
+   "aTot": 0,
+   "surplus": 916300.49,
+   "nwcOpen": 281000,
+   "nwcClose": 1197300.49,
+   "dNwc": 916300.49,
+   "diff": 0
+  },
+  "gstSummary": {
+   "output": 756000,
+   "inputCredit": 242100,
+   "net": 513900,
+   "split": {
+    "cgst": 378000,
+    "sgst": 378000,
+    "igst": 0
+   },
+   "months": [
+    {
+     "month": "2026-04",
+     "outT": 0,
+     "out": 0,
+     "itc": 140400,
+     "inT": 780000
+    },
+    {
+     "month": "2026-05",
+     "outT": 1200000,
+     "out": 216000,
+     "itc": 0,
+     "inT": 0
+    },
+    {
+     "month": "2026-08",
+     "outT": 0,
+     "out": 0,
+     "itc": 93600,
+     "inT": 520000
+    },
+    {
+     "month": "2026-09",
+     "outT": 900000,
+     "out": 162000,
+     "itc": 8100,
+     "inT": 45000
+    },
+    {
+     "month": "2026-11",
+     "outT": 2100000,
+     "out": 378000,
+     "itc": 0,
+     "inT": 0
+    }
+   ]
+  },
+  "tds": [
+   {
+    "section": "194C",
+    "rate": 1,
+    "base": 180000,
+    "shouldDeduct": 1800,
+    "deducted": 1800,
+    "deposited": 1800,
+    "payable": 0
+   },
+   {
+    "section": "194J",
+    "rate": 10,
+    "base": 96000,
+    "shouldDeduct": 9600,
+    "deducted": 0,
+    "deposited": 0,
+    "payable": 0
+   },
+   {
+    "section": "194I(a)",
+    "rate": 2,
+    "base": 0,
+    "shouldDeduct": 0,
+    "deducted": 0,
+    "deposited": 0,
+    "payable": 0
+   },
+   {
+    "section": "194I(b)",
+    "rate": 10,
+    "base": 0,
+    "shouldDeduct": 0,
+    "deducted": 0,
+    "deposited": 0,
+    "payable": 0
+   },
+   {
+    "section": "194H",
+    "rate": 2,
+    "base": 0,
+    "shouldDeduct": 0,
+    "deducted": 0,
+    "deposited": 0,
+    "payable": 0
+   },
+   {
+    "section": "194A",
+    "rate": 10,
+    "base": 0,
+    "shouldDeduct": 0,
+    "deducted": 0,
+    "deposited": 0,
+    "payable": 0
+   },
+   {
+    "section": "194Q",
+    "rate": 0.1,
+    "base": 0,
+    "shouldDeduct": 0,
+    "deducted": 0,
+    "deposited": 0,
+    "payable": 0
+   }
+  ],
+  "brs": {
+   "ledger": "2402",
+   "book": 1995000,
+   "I": 25000,
+   "D": 40000,
+   "C": 0,
+   "Ch": 0,
+   "recon": 1980000,
+   "pb": 1980000,
+   "diff": 0
+  },
+  "depSchedule": {
+   "rows": [
+    {
+     "cat": "Building",
+     "open": 3200000,
+     "add": 0,
+     "book": 320000,
+     "it": 320000,
+     "diff": 0,
+     "closeBook": 2880000,
+     "closeIT": 2880000
+    },
+    {
+     "cat": "Plant & Machinery",
+     "open": 1850000,
+     "add": 0,
+     "book": 144324,
+     "it": 277500,
+     "diff": 133176,
+     "closeBook": 1705676,
+     "closeIT": 1572500
+    },
+    {
+     "cat": "Computers & furniture",
+     "open": 220000,
+     "add": 0,
+     "book": 69674,
+     "it": 88000,
+     "diff": 18326,
+     "closeBook": 150326,
+     "closeIT": 132000
+    }
+   ],
+   "tot": {
+    "open": 5270000,
+    "add": 0,
+    "book": 533998,
+    "it": 685500,
+    "diff": 151502,
+    "closeBook": 4736002,
+    "closeIT": 4584500
+   },
+   "dt": 38133.05
+  },
+  "mis": [
+   {
+    "indicator": "Current ratio",
+    "value": 1.25,
+    "benchmark": "≥ 1.33",
+    "status": "Watch",
+    "remark": "Liquidity tight - improve working-capital funding"
+   },
+   {
+    "indicator": "Quick ratio",
+    "value": 1.06,
+    "benchmark": "≥ 1.00",
+    "status": "Good",
+    "remark": "Comfortable"
+   },
+   {
+    "indicator": "TOL / TNW",
+    "value": 1.08,
+    "benchmark": "≤ 3.00",
+    "status": "Good",
+    "remark": "Leverage within norm"
+   },
+   {
+    "indicator": "DSCR",
+    "value": 2.28,
+    "benchmark": "≥ 1.25",
+    "status": "Good",
+    "remark": "Repayment capacity adequate"
+   },
+   {
+    "indicator": "Interest cover",
+    "value": 6.8,
+    "benchmark": "≥ 2.00",
+    "status": "Good",
+    "remark": "Comfortable"
+   },
+   {
+    "indicator": "Gross profit %",
+    "value": 40.59,
+    "benchmark": "≥ 15%",
+    "status": "Good",
+    "remark": "Healthy margin"
+   },
+   {
+    "indicator": "Net profit %",
+    "value": 9.1,
+    "benchmark": "≥ 4%",
+    "status": "Good",
+    "remark": "Healthy"
+   },
+   {
+    "indicator": "Overheads % of sales",
+    "value": 28.43,
+    "benchmark": "≤ 15%",
+    "status": "Watch",
+    "remark": "Review overhead items"
+   },
+   {
+    "indicator": "Wages % of sales",
+    "value": 12.86,
+    "benchmark": "≤ 12%",
+    "status": "Watch",
+    "remark": "Labour cost heavy"
+   },
+   {
+    "indicator": "Debtor days",
+    "value": 152.6,
+    "benchmark": "≤ 90",
+    "status": "Watch",
+    "remark": "Slow collections - chase receivables"
+   },
+   {
+    "indicator": "Creditor days",
+    "value": 468.69,
+    "benchmark": "≤ 90",
+    "status": "Watch",
+    "remark": "Delayed supplier payments"
+   },
+   {
+    "indicator": "Stock days (on cost of sales)",
+    "value": 101.8,
+    "benchmark": "≤ 90",
+    "status": "Watch",
+    "remark": "Slow-moving stock"
+   },
+   {
+    "indicator": "Break-even % of sales",
+    "value": 78.76,
+    "benchmark": "≤ 70%",
+    "status": "Watch",
+    "remark": "Thin margin of safety"
+   }
+  ],
+  "mfgInventory": {
+   "rows": [
+    {
+     "cat": "Raw Material / Packing",
+     "open": 480000,
+     "close": 395065.35
+    },
+    {
+     "cat": "Stores & Spares",
+     "open": 36000,
+     "close": 27000
+    },
+    {
+     "cat": "Work-in-Progress",
+     "open": 0,
+     "close": 0
+    },
+    {
+     "cat": "Finished / Traded Goods",
+     "open": 390000,
+     "close": 273827.32
+    }
+   ],
+   "prod": [
+    {
+     "fg": "FG-301",
+     "qty": 600,
+     "cost": 1648934.65,
+     "batches": 3,
+     "avg": 2748.22,
+     "name": "Heavy Duty Storage Rack"
+    }
+   ]
+  },
+  "schedules": [
+   {
+    "title": "Schedule 1 - Revenue from operations",
+    "rows": [
+     {
+      "name": "Sales",
+      "v": 4200000
+     }
+    ],
+    "total": 4200000
+   },
+   {
+    "title": "Schedule 2 - Other income",
+    "rows": [],
+    "total": 0
+   },
+   {
+    "title": "Schedule 3 - Cost of materials consumed",
+    "rows": [
+     {
+      "name": "Opening stock of raw material, packing & stores",
+      "v": 516000
+     },
+     {
+      "name": "Purchases - Raw Material / Goods",
+      "v": 1345000
+     },
+     {
+      "name": "Less: closing stock of raw material, packing & stores",
+      "v": -422065.35
+     }
+    ],
+    "total": 1438934.65
+   },
+   {
+    "title": "Schedule 3A - Changes in stock of finished goods and work in progress",
+    "rows": [
+     {
+      "name": "Opening stock of finished goods and work in progress",
+      "v": 390000
+     },
+     {
+      "name": "Less: closing stock of finished goods and work in progress",
+      "v": -273827.32
+     }
+    ],
+    "total": 116172.68
+   },
+   {
+    "title": "Schedule 4 - Direct / manufacturing expenses",
+    "rows": [
+     {
+      "name": "Wages (factory)",
+      "v": 540000
+     },
+     {
+      "name": "Power & Fuel",
+      "v": 240000
+     },
+     {
+      "name": "Other Manufacturing Expenses",
+      "v": 160000
+     }
+    ],
+    "total": 940000
+   },
+   {
+    "title": "Schedule 5 - Employee, administrative & selling expenses",
+    "rows": [
+     {
+      "name": "Salaries & Admin Expenses",
+      "v": 480000
+     }
+    ],
+    "total": 480000
+   },
+   {
+    "title": "Schedule 6 - Finance cost, depreciation & tax",
+    "rows": [
+     {
+      "name": "Interest on Term Loan",
+      "v": 70000
+     },
+     {
+      "name": "Interest on CC / OD",
+      "v": 110000
+     },
+     {
+      "name": "Depreciation",
+      "v": 533998
+     },
+     {
+      "name": "Income Tax",
+      "v": 128592.19
+     }
+    ],
+    "total": 842590.19
+   },
+   {
+    "title": "Schedule A - Share Capital & Reserves & Surplus",
+    "rows": [
+     {
+      "name": "Capital Account",
+      "v": 2500000
+     },
+     {
+      "name": "Reserves & Surplus",
+      "v": 1551000
+     },
+     {
+      "name": "Add: profit for the year",
+      "v": 382302.49
+     }
+    ],
+    "total": 4433302.49
+   },
+   {
+    "title": "Schedule B - Unsecured loans",
+    "rows": [],
+    "total": 0
+   },
+   {
+    "title": "Schedule C - Secured loans (term loans, CC / OD)",
+    "rows": [
+     {
+      "name": "Term Loan A/c",
+      "v": 1500000
+     },
+     {
+      "name": "Cash Credit (CC/OD) A/c",
+      "v": 900000
+     }
+    ],
+    "total": 2400000
+   },
+   {
+    "title": "Schedule D - Current liabilities & provisions",
+    "rows": [
+     {
+      "name": "Sundry Creditors - Trade",
+      "v": 640000
+     },
+     {
+      "name": "Steel Traders (supplier)",
+      "v": 1087100
+     },
+     {
+      "name": "Outstanding Expenses & Provisions",
+      "v": 128592.19
+     },
+     {
+      "name": "Duties & taxes payable (GST / TDS, net)",
+      "v": 513900
+     }
+    ],
+    "total": 2369592.19
+   },
+   {
+    "title": "Schedule E - Fixed assets (net block)",
+    "rows": [
+     {
+      "name": "Land & Building",
+      "v": 2880000
+     },
+     {
+      "name": "Plant & Machinery",
+      "v": 1705676
+     },
+     {
+      "name": "Furniture, Computers & Vehicles",
+      "v": 150326
+     }
+    ],
+    "total": 4736002
+   },
+   {
+    "title": "Schedule F - Investments, intangibles & other non-current",
+    "rows": [],
+    "total": 0
+   },
+   {
+    "title": "Schedule G - Inventories",
+    "rows": [
+     {
+      "name": "Raw material, packing & stores",
+      "v": 422065.35
+     },
+     {
+      "name": "Work in progress",
+      "v": 0
+     },
+     {
+      "name": "Finished / traded goods",
+      "v": 273827.32
+     }
+    ],
+    "total": 695892.68
+   },
+   {
+    "title": "Schedule H - Debtors, cash & other current assets",
+    "rows": [
+     {
+      "name": "Northern Agro Equipments Ltd",
+      "v": 1756000
+     },
+     {
+      "name": "Cash in Hand",
+      "v": 20000
+     },
+     {
+      "name": "Bank Current A/c",
+      "v": 1995000
+     }
+    ],
+    "total": 3771000
+   }
+  ],
+  "otherCurrent": [
+   {
+    "group": "Cash & Bank",
+    "name": "Cash in Hand",
+    "balance": 20000
+   },
+   {
+    "group": "Cash & Bank",
+    "name": "Bank Current A/c",
+    "balance": 1995000
+   },
+   {
+    "group": "Other Current Liabilities & Provisions",
+    "name": "Outstanding Expenses & Provisions",
+    "balance": -128592.19
+   },
+   {
+    "group": "Duties & Taxes (GST/TDS)",
+    "name": "GST Output Payable",
+    "balance": -756000
+   },
+   {
+    "group": "Duties & Taxes (GST/TDS)",
+    "name": "GST Input Credit",
+    "balance": 242100
+   }
+  ]
+ },
+ "entity": {
+  "name": "Bharat Industrial & Agro Enterprises Pvt. Ltd. (DEMO)",
+  "constitution": "Private Limited",
+  "gstin": "06AABCB1234F1Z5",
+  "pan": "AABCB1234F",
+  "address": "Plot 14, Industrial Area, Ambala, Haryana - 134003",
+  "state": "Haryana",
+  "fyStart": "2026-04-01",
+  "fyEnd": "2027-03-31"
+ },
+ "period": {
+  "from": "2026-04-01",
+  "to": "2027-03-31",
+  "asOf": "2026-12-09"
+ },
+ "opStmt": {
+  "sales": 4200000,
+  "otherIncome": 0,
+  "rmConsumed": 1438934.65,
+  "wages": 540000,
+  "power": 240000,
+  "otherMfg": 160000,
+  "depreciation": 533998,
+  "sga": 480000,
+  "interest": 180000,
+  "tax": 128592.19,
+  "pat": 382302.49,
+  "stockAdj": 116172.68,
+  "grossProfit": 1704892.68
+ },
+ "balanceSheet": {
+  "networth": 4433302.49,
+  "usl": 0,
+  "tl": 1500000,
+  "tlCurrent": 300000,
+  "cc": 900000,
+  "creditors": 1727100,
+  "otherCL": 642492.19,
+  "netBlock": 4736002,
+  "intangible": 0,
+  "otherNCA": 0,
+  "rm": 422065.35,
+  "wip": 0,
+  "fg": 273827.32,
+  "receivables": 1756000,
+  "otherCA": 0,
+  "cash": 2015000,
+  "difference": 0
+ },
+ "drawingPower": {
+  "bank": "State Bank of India - SME Branch",
+  "sanctionedLimit": 1500000,
+  "components": [
+   {
+    "name": "Raw Material, Packing & Stores",
+    "gross": 422065.35,
+    "ineligible": 422065.35,
+    "eligible": 0,
+    "marginPct": 25,
+    "dp": 0
+   },
+   {
+    "name": "Work-in-Progress",
+    "gross": 0,
+    "ineligible": 0,
+    "eligible": 0,
+    "marginPct": 40,
+    "dp": 0
+   },
+   {
+    "name": "Finished / Traded Goods",
+    "gross": 273827.32,
+    "ineligible": 273827.32,
+    "eligible": 0,
+    "marginPct": 25,
+    "dp": 0
+   },
+   {
+    "name": "Book Debts (within 90 days)",
+    "gross": 1756000,
+    "ineligible": 0,
+    "eligible": 1756000,
+    "marginPct": 40,
+    "dp": 1053600
+   }
+  ],
+  "computedDP": 1053600,
+  "effectiveDP": 1053600,
+  "outstanding": 900000,
+  "available": 153600,
+  "debtorsAgeing": {
+   "0-30": 1756000,
+   "31-60": 0,
+   "61-90": 0,
+   "91-180": 0,
+   ">180": 0
+  }
+ },
+ "ratios": {
+  "currentRatio": 1.251373389059853,
+  "tolTnw": 1.075855348168243,
+  "tolAtnw": 1.075855348168243,
+  "gpMargin": 0.40592682770521027,
+  "npMargin": 0.09102440151473407,
+  "interestCover": 6.804959313121572
+ },
+ "basis": {
+  "depreciation": "Companies Act",
+  "stock": "Item-wise",
+  "stockCreditors": "Untagged suppliers deducted"
+ },
+ "ownerFunds": {
+  "termLoanApplied": 0,
+  "workingCapitalApplied": 1500000,
+  "loanApplied": 1500000,
+  "minimumPct": 25,
+  "ownersFunds": 4433302.49,
+  "unsecuredLoansListed": 0,
+  "unsecuredLoansCounted": 0,
+  "pctWithoutUSL": 295.55,
+  "pctWithUSL": 295.55,
+  "meetsMinimum": true,
+  "rule": "Unsecured loans count as owner's funds only if interest-free"
+ },
+ "cma": {
+  "version": "CMA-1",
+  "generatedOn": "2026-12-27T13:54:21.217Z",
+  "unit": "INR",
+  "scenario": "base",
+  "projectedYears": 3,
+  "basis": {
+   "actualFrom": "2026-04-01",
+   "actualTo": "2027-03-31",
+   "periodDays": 365,
+   "annualisedBy": 1,
+   "note": "Year 0 profit and loss figures are annualised when the books cover less than a year; balance sheet figures are as on the closing date."
+  },
+  "assumptions": {
+   "g": 10,
+   "gm": 40.59,
+   "oe": 5,
+   "dd": 152.6,
+   "id": 101.8,
+   "cd": 252.65,
+   "dr": 11.28,
+   "capex": 0,
+   "loan": 0,
+   "rn": 10,
+   "tenor": 5,
+   "mor": 0,
+   "rt": 7.5,
+   "rc": 10,
+   "rep": 300000,
+   "tax": 25.17,
+   "draw": 0,
+   "minc": 2015000
+  },
+  "years": [
+   {
+    "year": 0,
+    "label": "Actual (from books)",
+    "type": "Actual",
+    "op": {
+     "sales": 4200000,
+     "cogs": 2495107.32,
+     "grossProfit": 1704892.68,
+     "opex": 480000,
+     "depreciation": 533998,
+     "interest": 180000,
+     "otherIncome": 0,
+     "pbt": 510894.68,
+     "tax": 128592.19,
+     "pat": 382302.49
+    },
+    "bs": {
+     "networth": 4433302.49,
+     "unsecuredLoans": 0,
+     "termLoans": 1500000,
+     "cashCredit": 900000,
+     "creditors": 1727100,
+     "otherCL": 642492.19,
+     "netBlock": 4736002,
+     "otherNCA": 0,
+     "stock": 695892.68,
+     "receivables": 1756000,
+     "otherCA": 0,
+     "cash": 2015000,
+     "totalAssets": 9202894.68,
+     "totalLiabilities": 9202894.68,
+     "tlCurrentMaturity": 300000
+    },
+    "ratios": {
+     "currentRatio": 1.25,
+     "tolTnw": 1.08,
+     "netWorkingCapital": 897300.49,
+     "workingCapitalGap": 2097300.49,
+     "tandonMethodI_MPBF": 1572975.37,
+     "tandonMethodII_MPBF": 1572975.37,
+     "cashCreditRequired": 900000,
+     "sanctionedLimit": 1500000
+    }
+   },
+   {
+    "year": 1,
+    "label": "Projected year 1",
+    "type": "Projected",
+    "op": {
+     "sales": 4620000,
+     "cogs": 2744742,
+     "grossProfit": 1875258,
+     "opex": 504000,
+     "depreciation": 534221.03,
+     "interest": 202500,
+     "otherIncome": 0,
+     "pbt": 634536.97,
+     "tax": 159712.96,
+     "pat": 474824.02
+    },
+    "bs": {
+     "networth": 4908126.5,
+     "unsecuredLoans": 0,
+     "termLoans": 1200000,
+     "cashCredit": 263333.98,
+     "creditors": 1899887.85,
+     "otherCL": 642492.19,
+     "netBlock": 4201780.97,
+     "otherNCA": 0,
+     "stock": 765519.82,
+     "receivables": 1931539.73,
+     "otherCA": 0,
+     "cash": 2015000,
+     "totalAssets": 8913840.52,
+     "totalLiabilities": 8913840.52,
+     "tlCurrentMaturity": 300000
+    },
+    "cashFlow": {
+     "operations": 936666.02,
+     "investing": 0,
+     "financing": -936666.02,
+     "net": 0
+    },
+    "termLoan": {
+     "repaymentExisting": 300000,
+     "repaymentNew": 0,
+     "drawn": 0
+    },
+    "dscr": 2.41,
+    "ratios": {
+     "currentRatio": 1.52,
+     "tolTnw": 0.82,
+     "netWorkingCapital": 1606345.53,
+     "workingCapitalGap": 2169679.51,
+     "tandonMethodI_MPBF": 1627259.63,
+     "tandonMethodII_MPBF": 1627259.63,
+     "cashCreditRequired": 263333.98,
+     "sanctionedLimit": 1500000
+    }
+   },
+   {
+    "year": 2,
+    "label": "Projected year 2",
+    "type": "Projected",
+    "op": {
+     "sales": 5082000,
+     "cogs": 3019216.2,
+     "grossProfit": 2062783.8,
+     "opex": 529200,
+     "depreciation": 473960.89,
+     "interest": 116333.4,
+     "otherIncome": 0,
+     "pbt": 943289.51,
+     "tax": 237425.97,
+     "pat": 705863.54
+    },
+    "bs": {
+     "networth": 5613990.04,
+     "unsecuredLoans": 0,
+     "termLoans": 900000,
+     "cashCredit": 0,
+     "creditors": 2089876.64,
+     "otherCL": 642492.19,
+     "netBlock": 3727820.08,
+     "otherNCA": 0,
+     "stock": 842071.81,
+     "receivables": 2124693.7,
+     "otherCA": 0,
+     "cash": 2551773.29,
+     "totalAssets": 9246358.87,
+     "totalLiabilities": 9246358.87,
+     "tlCurrentMaturity": 300000
+    },
+    "cashFlow": {
+     "operations": 1100107.26,
+     "investing": 0,
+     "financing": -563333.98,
+     "net": 536773.29
+    },
+    "termLoan": {
+     "repaymentExisting": 300000,
+     "repaymentNew": 0,
+     "drawn": 0
+    },
+    "dscr": 3.11,
+    "ratios": {
+     "currentRatio": 1.82,
+     "tolTnw": 0.65,
+     "netWorkingCapital": 2486169.97,
+     "workingCapitalGap": 2786169.97,
+     "tandonMethodI_MPBF": 2089627.48,
+     "tandonMethodII_MPBF": 2089627.48,
+     "cashCreditRequired": 0,
+     "sanctionedLimit": 1500000
+    }
+   },
+   {
+    "year": 3,
+    "label": "Projected year 3",
+    "type": "Projected",
+    "op": {
+     "sales": 5590200,
+     "cogs": 3321137.82,
+     "grossProfit": 2269062.18,
+     "opex": 555660,
+     "depreciation": 420498.11,
+     "interest": 67500,
+     "otherIncome": 0,
+     "pbt": 1225404.07,
+     "tax": 308434.21,
+     "pat": 916969.87
+    },
+    "bs": {
+     "networth": 6530959.91,
+     "unsecuredLoans": 0,
+     "termLoans": 600000,
+     "cashCredit": 0,
+     "creditors": 2298864.3,
+     "otherCL": 642492.19,
+     "netBlock": 3307321.98,
+     "otherNCA": 0,
+     "stock": 926278.99,
+     "receivables": 2337163.07,
+     "otherCA": 0,
+     "cash": 3501552.37,
+     "totalAssets": 10072316.4,
+     "totalLiabilities": 10072316.4,
+     "tlCurrentMaturity": 300000
+    },
+    "cashFlow": {
+     "operations": 1249779.09,
+     "investing": 0,
+     "financing": -300000,
+     "net": 949779.09
+    },
+    "termLoan": {
+     "repaymentExisting": 300000,
+     "repaymentNew": 0,
+     "drawn": 0
+    },
+    "dscr": 3.82,
+    "ratios": {
+     "currentRatio": 2.09,
+     "tolTnw": 0.54,
+     "netWorkingCapital": 3523637.94,
+     "workingCapitalGap": 3823637.94,
+     "tandonMethodI_MPBF": 2867728.46,
+     "tandonMethodII_MPBF": 2867728.46,
+     "cashCreditRequired": 0,
+     "sanctionedLimit": 1500000
+    }
+   }
+  ],
+  "suggestedDrivers": {
+   "sales": [
+    10,
+    10,
+    10
+   ],
+   "rm": [
+    35.94,
+    35.94,
+    35.94
+   ],
+   "lab": [
+    13.49,
+    13.49,
+    13.49
+   ],
+   "pow": [
+    5.99,
+    5.99,
+    5.99
+   ],
+   "omf": [
+    4,
+    4,
+    4
+   ],
+   "sga": [
+    10.91,
+    10.41,
+    9.94
+   ],
+   "oi": [
+    0,
+    0,
+    0
+   ],
+   "debD": [
+    152.6,
+    152.6,
+    152.6
+   ],
+   "credD": [
+    252.65,
+    252.65,
+    252.65
+   ],
+   "oca": [
+    0,
+    0,
+    0
+   ],
+   "ocl": [
+    15.3,
+    15.3,
+    15.3
+   ],
+   "draw": [
+    0,
+    0,
+    0
+   ],
+   "rmD": [
+    101.8,
+    101.8,
+    101.8
+   ],
+   "fgD": [
+    101.8,
+    101.8,
+    101.8
+   ]
+  },
+  "driverNotes": [
+   "Drivers are SUGGESTIONS derived from the borrower’s own projection assumptions. The cost split uses the actual-year mix of materials, wages, power and other manufacturing cost; stock days are applied to each stock category that holds stock.",
+   "Banker Suite computes its own statements from these drivers, so results will differ from the borrower’s figures in this file. Review each driver before relying on it."
+  ],
+  "disclaimer": "Prepared by the borrower’s MSME Books & Bank Pack. A system-generated estimate from the borrower’s assumptions; not audited, not a bank appraisal and not a forecast or guarantee."
+ }
+}
