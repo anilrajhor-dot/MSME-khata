@@ -277,7 +277,7 @@ function defD(){
     customHSN:{},
     incomeTax:{ay:'2025-26',taxpayerType:'individual',gender:'male',section:'regular',useManual:false},
     gst:{enabled:false,gstin:'',type:'regular',defaultRate:18,supplyType:'intra',stateCode:''},
-    loanAssessment:{ccLimit:150000,tlAmount:200000,ccRate:9,tlRate:9,tlTenure:60,salesGrowth:25,stockDays:45,debtorDays:30,creditorDays:30,expGrowth:10,marginPctTurnover:25,marginPctTandon:25,useManual:true,manualSales:500000,manualCogsP:65,manualExp:60000,contingentLiabilities:0,collateralSecurityValue:0,tlMoratorium:0,tlMoratoriumTreatment:'paid'},
+    loanAssessment:{ccLimit:0,tlAmount:0,ccRate:9,tlRate:9,tlTenure:60,salesGrowth:25,stockDays:45,debtorDays:30,creditorDays:30,expGrowth:10,marginPctTurnover:25,marginPctTandon:25,useManual:false,manualSales:0,manualCogsP:65,manualExp:0,contingentLiabilities:0,collateralSecurityValue:0,tlMoratorium:0,tlMoratoriumTreatment:'paid'},
     cmaProfile:{
       phone:'', unitAddress:'', officeAddress:'', udyamNo:'',
       bankName:'', bankBranch:'', internalCreditRating:'', lastFYDate:'',
@@ -478,6 +478,7 @@ function migrateData(d){
   }
   if(!d.gst) d.gst={enabled:false,gstin:'',type:'regular',defaultRate:18,supplyType:'intra',stateCode:''};
   if(d.loanAssessment && d.loanAssessment.manualSales===undefined) d.loanAssessment.manualSales=0;
+  if(d.loanAssessment && d.loanAssessment.ccLimit===150000 && d.loanAssessment.tlAmount===200000 && d.loanAssessment.manualSales===500000 && !d.loanAssessment.confirmed && d.loanAssessment.salesGrowth===25 && d.loanAssessment.stockDays===45 && d.loanAssessment.tlTenure===60){ d.loanAssessment.ccLimit=0; d.loanAssessment.tlAmount=0; d.loanAssessment.manualSales=0; d.loanAssessment.manualExp=0; d.loanAssessment.useManual=false; d.loanAssessment.seedCleared=true; }
   if(d.loanAssessment && d.loanAssessment.manualCogsP===undefined) d.loanAssessment.manualCogsP=70;
   if(d.loanAssessment && d.loanAssessment.manualExp===undefined) d.loanAssessment.manualExp=0;
   return d;
@@ -1992,7 +1993,7 @@ function exPhotoDeleteOld(){ var m=+(document.getElementById('ph_age')||{}).valu
 // ===== EXTRAS 2: ask-your-books, schemes, GST alerts, trust score, tips, owner summary, text size, practice mode =====
 function exL(hi,pa,en){ var l=''; try{ l=localStorage.getItem('mek_mic_lang')||''; }catch(e){} return (l==='pa'?pa:hi)+' / '+en; }
 function exFY(){ var n=new Date(), y=n.getMonth()>=3?n.getFullYear():n.getFullYear()-1; return y+'-04-01'; }
-function exAnnualTurnover(){ var f=getF(), t=new Date(), s=new Date(exFY()); var months=Math.max(1,(t-s)/86400000/30.4); return {ts:+f.ts||0, months:months, annual:Math.round((+f.ts||0)/Math.min(12,months)*12)}; }
+function exAnnualTurnover(){ var f=getF(), az=annualizationFactor(); var months=Math.max(1,az.daysElapsed/30.4); return {ts:+f.ts||0, months:months, annual:Math.round((+f.ts||0)*az.factor), days:az.daysElapsed, factor:az.factor}; } /* v2.1.0: same annualisation basis as CMA / financial statements */
 function exRange(q){
   var t=td(), d=new Date(), p=function(n){return ('0'+n).slice(-2);}, ymd=function(x){return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate());};
   if(/today|aaj|आज|ਅੱਜ|ਅਜ/.test(q)) return {from:t,to:t,lab:exL('आज','ਅੱਜ','today')};
@@ -3461,10 +3462,10 @@ function mzMakeRender(){ var el=mzEl(), s=MZ_STEPS.make[Z.step], q='', b='', f='
   else if(s==='mr'){ q=mzL('कितने पीस ख़राब / बेकार हुए?','How many pieces spoiled / rejected?'); b='<div class="mzd">'+(Z.buf||'0')+'</div>'+mzChips(['0','1','2','5','10'].filter(function(x){ return x!=='0'; }))+mzKeypad(false); f='<div class="zf"><button class="mzn" onclick="mzNext()">'+mzL('आगे  ▶','Next')+'</button></div>'; }
   else if(s==='mo'){ q=mzL('मज़दूरी / बिजली / पैकिंग का खर्चा इस बैच का (₹)? नहीं तो 0','Labour / power / packing cost for this batch (₹)? 0 if none'); b='<div class="mzd">₹ '+(Z.buf||'0')+'</div>'+mzChips(['100','500','1000','2000'])+mzKeypad(false); f='<div class="zf"><button class="mzn" onclick="mzNext()">'+mzL('आगे  ▶','Next')+'</button></div>'; }
   else if(s==='mop'){ q=mzL('यह खर्चा कैसे दिया?','How was this cost paid?'); b='<button class="mzb" onclick="Z.d.mom=\'cash\';Z.step++;mzEnter()">💵 '+mzL('नकद','Cash')+'</button><button class="mzb" onclick="Z.d.mom=\''+escJs(mzBankMode())+'\';Z.step++;mzEnter()">📱 UPI / Bank</button>'; }
-  else { var c=mzMakeCalc(); q=mzL('सही है? माल बनाएँ','All correct? Make it'); b='<div class="mzd" style="color:#E65100;font-size:30px">₹'+c.per.toFixed(2)+' / '+esc(c.m.unit||'pc')+'<div style="font-size:13px;color:#546E7A">'+mzT('1 अच्छे पीस की लागत','Cost of 1 good piece')+'</div></div><div style="background:#fff;border-radius:14px;padding:8px 12px;margin-top:10px">'; [[mzT('अच्छे पीस','Good pieces'),c.good],[mzT('ख़राब पीस','Rejected'),c.rej],['Yield',c.yield.toFixed(1)+'%'],[mzT('मज़दूरी/बिजली आदि','Labour/power etc.'),exMoney(c.oc)],[mzT('कुल लागत','Batch cost'),exMoney(c.cost)]].forEach(function(r){ b+='<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ECEFF1;font-size:16px"><span style="color:#546E7A">'+esc(r[0])+'</span><b>'+esc(String(r[1]))+'</b></div>'; }); b+='</div><div style="margin-top:8px;font-size:14px"><b>'+mzT('लगने वाला माल','Material used')+'</b></div>'; c.need.forEach(function(n){ b+='<div style="font-size:14px;padding:2px 0">'+esc(n.itemName||'')+': '+fmtq(n.qty)+' '+esc(n.unit||'')+'</div>'; }); if(c.short.length) b+='<div style="color:#C62828;font-weight:800;margin-top:8px">⚠ '+mzT('स्टॉक कम है: ','Not enough stock: ')+esc(c.short.join(', '))+'</div>'; f='<div class="zf"><button class="mzn" '+(c.short.length?'disabled':'')+' onclick="mzMakeCommit()">✅ '+mzL('माल बनाएँ','Make it')+'</button></div>'; }
+  else { var c=mzMakeCalc(); q=mzL('सही है? माल बनाएँ','All correct? Make it'); b='<div class="mzd" style="color:#E65100;font-size:30px">₹'+c.per.toFixed(2)+' / '+esc(c.m.unit||'pc')+'<div style="font-size:13px;color:#546E7A">'+mzT('1 अच्छे पीस की लागत','Cost of 1 good piece')+'</div></div><div style="background:#fff;border-radius:14px;padding:8px 12px;margin-top:10px">'; [[mzT('अच्छे पीस','Good pieces'),c.good],[mzT('ख़राब पीस','Rejected'),c.rej],['Yield',c.yield.toFixed(2)+'%'],[mzT('मज़दूरी/बिजली आदि','Labour/power etc.'),exMoney(c.oc)],[mzT('कुल लागत','Batch cost'),exMoney(c.cost)]].forEach(function(r){ b+='<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #ECEFF1;font-size:16px"><span style="color:#546E7A">'+esc(r[0])+'</span><b>'+esc(String(r[1]))+'</b></div>'; }); b+='</div><div style="margin-top:8px;font-size:14px"><b>'+mzT('लगने वाला माल','Material used')+'</b></div>'; c.need.forEach(function(n){ b+='<div style="font-size:14px;padding:2px 0">'+esc(n.itemName||'')+': '+fmtq(n.qty)+' '+esc(n.unit||'')+'</div>'; }); if(c.short.length) b+='<div style="color:#C62828;font-weight:800;margin-top:8px">⚠ '+mzT('स्टॉक कम है: ','Not enough stock: ')+esc(c.short.join(', '))+'</div>'; f='<div class="zf"><button class="mzn" '+(c.short.length?'disabled':'')+' onclick="mzMakeCommit()">✅ '+mzL('माल बनाएँ','Make it')+'</button></div>'; }
   el.innerHTML='<div class="zh">'+back+'<div class="zt">'+mzL('माल बनाओ','Make goods')+'</div><button onclick="mzSpeak()">🔊</button><button onclick="mzClose()">✕</button></div><div class="zb">'+(q?'<div class="zq">'+q+'</div>':'')+b+'</div>'+f; }
-function mzMakeCommit(){ var c=mzMakeCalc(); if(!c) return; var snap=JSON.stringify(D), n0=(D.productions||[]).length; try{ window._prodCart=c.need.map(function(n){ return {itemId:n.itemId,itemName:n.itemName,qty:n.qty}; }); window._prodHasOutput=true; window._prodFG=c.m.fgId; go('production'); mzFill('prod_fg',c.m.fgId); mzFill('prod_qty',String(c.good)); mzFill('prod_d',td()); mzFill('prod_notes','BOM: '+c.m.name+' · yield '+c.yield.toFixed(1)+'% · rejected '+c.rej); if(c.oc>0){ mzFill('prod_oc',String(c.oc)); mzFill('prod_ocm',Z.d.mom||'cash'); } addProduction(); }catch(e){}
-  setTimeout(function(){ if(!Z) return; if((D.productions||[]).length>n0){ var p=D.productions[D.productions.length-1]; p.rejected=c.rej; p.yieldPct=Math.round(c.yield*10)/10; p.bomId=c.m.id; sv(); window._mzUndo={t:Date.now(),snap:snap,label:'make'}; Z.msg=c.good+' '+(c.m.unit||'pc')+' · ₹'+c.per.toFixed(2)+'/'+(c.m.unit||'pc')+' · yield '+c.yield.toFixed(1)+'%'; Z.sub='done'; mzShow(); } },500); }
+function mzMakeCommit(){ var c=mzMakeCalc(); if(!c) return; var snap=JSON.stringify(D), n0=(D.productions||[]).length; try{ window._prodCart=c.need.map(function(n){ return {itemId:n.itemId,itemName:n.itemName,qty:n.qty}; }); window._prodHasOutput=true; window._prodFG=c.m.fgId; go('production'); mzFill('prod_fg',c.m.fgId); mzFill('prod_qty',String(c.good)); mzFill('prod_d',td()); mzFill('prod_notes','BOM: '+c.m.name+' · yield '+c.yield.toFixed(2)+'% · rejected '+c.rej); if(c.oc>0){ mzFill('prod_oc',String(c.oc)); mzFill('prod_ocm',Z.d.mom||'cash'); } addProduction(); }catch(e){}
+  setTimeout(function(){ if(!Z) return; if((D.productions||[]).length>n0){ var p=D.productions[D.productions.length-1]; p.rejected=c.rej; p.yieldPct=Math.round(c.yield*100)/100; p.bomId=c.m.id; sv(); window._mzUndo={t:Date.now(),snap:snap,label:'make'}; Z.msg=c.good+' '+(c.m.unit||'pc')+' · ₹'+c.per.toFixed(2)+'/'+(c.m.unit||'pc')+' · yield '+c.yield.toFixed(2)+'%'; Z.sub='done'; mzShow(); } },500); }
 /* ---------- Backup All / Restore / Merge ---------- */
 MZV.backup=function(a){ var b=mzInp('mz_pw',mzT('पासवर्ड (खाली छोड़ें तो बिना पासवर्ड)','Password (leave blank for none)'),'t','','type="password" autocomplete="off"')+'<div style="font-size:12px;color:#546E7A;margin:4px 0 10px">'+esc(mzT('पासवर्ड भूले तो बैकअप नहीं खुलेगा। पासवर्ड https लिंक पर ही चलता है।','If you forget the password the backup cannot be opened. Passwords work only on an https link.'))+'</div>'+mzBtn('⬇️','पूरा बैकअप (डेटा + फोटो)','Backup All (data + photos)',"mzBackupAll()",'#2E7D32')+'<div style="font-weight:800;margin:12px 0 4px">'+mzT('बैकअप वापस लाएँ','Restore a backup')+'</div><input type="file" id="mz_rf" accept=".json,application/json" onchange="mzRestorePick(this)" style="width:100%;font-size:15px;padding:10px;border:2px dashed #90CAF9;border-radius:12px;background:#fff">';
   if(a.inc){ var inc=a.inc.D, cnt=mzMergePreview(inc); b+='<div style="background:#FFF8E1;border-radius:14px;padding:10px;margin-top:10px"><b>'+esc(mzT('बैकअप में मिला','Found in backup'))+':</b> '+esc((inc.profile&&inc.profile.businessName)||'')+'<br>'+esc(mzT('नई एंट्री जो जुड़ेंगी','New entries that would be added'))+': <b>'+cnt.total+'</b> '+esc(cnt.txt)+'</div>'+mzBtn('➕','नई एंट्री जोड़ें (मौजूदा डेटा सुरक्षित)','Add as new (keep current data)',"mzMergeGo()",'#2E7D32')+mzBtn('♻️','सब बदल दें (पूरा रिस्टोर)','Replace everything',"mzReplaceGo()",'#C62828'); }
@@ -3537,10 +3538,10 @@ function mekFirstOpen(){
 function recordGstChallan(){
   var amt=+((document.getElementById('gc_amt')||{}).value)||0, mode=(document.getElementById('gc_m')||{}).value||'cash', date=(document.getElementById('gc_d')||{}).value||td();
   if(!(amt>0)){ toast('रकम डालें / Enter amount','e'); return; }
-  var _rcmAllow=0; try{ Object.keys(D.gstAdj||{}).forEach(function(k){ var g=D.gstAdj[k]; _rcmAllow+=Math.round((+g.rcmVal||0)*(+g.rcmRate||0))/100; }); }catch(e){} if(amt>Math.max(0,gstPayableBalance())+_rcmAllow+0.5){ toast('More than GST payable ₹'+Math.round(Math.max(0,gstPayableBalance()))+(_rcmAllow>0?' + RCM tax ₹'+Math.round(_rcmAllow):''),'e'); return; }
+  var _mo=String(date).slice(0,7), _ga=(D.gstAdj||{})[_mo]||{}, _rcmTax=Math.round((+_ga.rcmVal||0)*(+_ga.rcmRate||0))/100, _rcmPaid=0; (D.gstLedger||[]).forEach(function(l){ if(l.type==='rcmchallan'&&l.period===_mo) _rcmPaid+=(+l.amount||0); }); var _rcmAllow=Math.max(0,_rcmTax-_rcmPaid); if(amt>Math.max(0,gstPayableBalance())+_rcmAllow+0.5){ toast('More than GST payable ₹'+Math.round(Math.max(0,gstPayableBalance()))+(_rcmAllow>0?' + RCM tax ₹'+Math.round(_rcmAllow):''),'e'); return; }
   if(typeof allowNewEntry==='function' && !allowNewEntry()) return;
   postCB(mode,'payment',amt,'GST Department','GST challan payment',date);
-  D.gstLedger=D.gstLedger||[]; D.gstLedger.push({id:'gc'+Date.now(),date:date,type:'challan',amount:amt,ref:'GST challan'});
+  D.gstLedger=D.gstLedger||[]; var _pay0=Math.max(0,gstPayableBalance()), _rp=Math.min(_rcmAllow,Math.max(0,amt-_pay0)); if(amt-_rp>0.005) D.gstLedger.push({id:'gc'+Date.now(),date:date,type:'challan',amount:amt-_rp,ref:'GST challan'}); if(_rp>0.005) D.gstLedger.push({id:'gr'+Date.now(),date:date,type:'rcmchallan',amount:_rp,period:_mo,ref:'RCM tax paid in cash (no ITC created)'});
   sv(); toast('✅ GST challan recorded'); renderPage();
 }
 (function(){
@@ -3784,10 +3785,10 @@ function mzKarList(){ var out=[]; try{ mzKar().forEach(function(k){ var p=mzKarP
   };
   var _back=mzBack; mzBack=function(){ if(Z) Z.dir='b'; return _back.apply(this,arguments); };
   mzMakeCommit=function(){ var c=mzMakeCalc(); if(!c) return; var snap=JSON.stringify(D), n0=(D.productions||[]).length, manual=mzNum(Z.d.mo), mom=Z.d.mom||'cash', kw=c.kw||0, creditPart=kw+(mom==='credit'?manual:0), paidNow=(mom==='credit')?0:manual, kar=Z.d.mk?mzKarList().filter(function(x){ return x.id===Z.d.mk; })[0]:null;
-    try{ window._prodCart=c.need.map(function(n){ return {itemId:n.itemId,itemName:n.itemName,qty:n.qty}; }); window._prodHasOutput=true; window._prodFG=c.m.fgId; go('production'); mzFill('prod_fg',c.m.fgId); mzFill('prod_qty',String(c.good)); mzFill('prod_d',td()); mzFill('prod_notes','BOM: '+c.m.name+' · yield '+c.yield.toFixed(1)+'% · rejected '+c.rej); if(paidNow>0){ mzFill('prod_oc',String(paidNow)); mzFill('prod_ocm',mom); } addProduction(); }catch(e){}
-    var _zd=Z.d, _mf=function(){ if(!Z||Z.d!==_zd) return true; if((D.productions||[]).length>n0){ var p=D.productions[D.productions.length-1]; p.rejected=c.rej; p.yieldPct=Math.round(c.yield*10)/10; p.bomId=c.m.id;
+    try{ window._prodCart=c.need.map(function(n){ return {itemId:n.itemId,itemName:n.itemName,qty:n.qty}; }); window._prodHasOutput=true; window._prodFG=c.m.fgId; go('production'); mzFill('prod_fg',c.m.fgId); mzFill('prod_qty',String(c.good)); mzFill('prod_d',td()); mzFill('prod_notes','BOM: '+c.m.name+' · yield '+c.yield.toFixed(2)+'% · rejected '+c.rej); if(paidNow>0){ mzFill('prod_oc',String(paidNow)); mzFill('prod_ocm',mom); } addProduction(); }catch(e){}
+    var _zd=Z.d, _mf=function(){ if(!Z||Z.d!==_zd) return true; if((D.productions||[]).length>n0){ var p=D.productions[D.productions.length-1]; p.rejected=c.rej; p.yieldPct=Math.round(c.yield*100)/100; p.bomId=c.m.id;
         if(creditPart>0){ var fg=(D.inventory||[]).filter(function(i){ return i.id===p.fgItemId; })[0], eid=uid(); D.expenses.push({id:eid,date:td(),category:(typeof PROD_COST_CAT!=='undefined'?PROD_COST_CAT:'Production Cost'),amount:creditPart,remarks:'Production cost (unpaid)'+(kar?' — '+kar.name+' wages':''),paymentMode:'credit',prodCost:true,prodId:p.id}); D.creditors.push({id:uid(),name:kar&&kw>0&&creditPart===kw?'Karigar: '+kar.name:'Production cost payable',amount:creditPart,date:td(),ref:'Production '+p.id,type:'expense',prodId:p.id}); p.totalCost=(+p.totalCost||0)+creditPart; p.creditCost=creditPart; if(fg&&fg.currentStock>0) fg.avgCost=(fg.currentStock*fg.avgCost+creditPart)/fg.currentStock; if(kar){ (D.kwork||[]).forEach(function(w){ if(w.kid===kar.id&&!w.paid){ w.paid=true; w.batch=p.id; } }); } }
-        sv(); window._mzUndo={t:Date.now(),snap:snap,label:'make'}; Z.msg=c.good+' '+(c.m.unit||'pc')+' · ₹'+c.per.toFixed(2)+'/'+(c.m.unit||'pc')+' · yield '+c.yield.toFixed(1)+'%'; Z.sub='done'; mzShow(); return true; } return false; }; if(!_mf()){ var _t=0,_iv=setInterval(function(){ _t++; if(_mf()||_t>80||!Z) clearInterval(_iv); },500); } };
+        sv(); window._mzUndo={t:Date.now(),snap:snap,label:'make'}; Z.msg=c.good+' '+(c.m.unit||'pc')+' · ₹'+c.per.toFixed(2)+'/'+(c.m.unit||'pc')+' · yield '+c.yield.toFixed(2)+'%'; Z.sub='done'; mzShow(); return true; } return false; }; if(!_mf()){ var _t=0,_iv=setInterval(function(){ _t++; if(_mf()||_t>80||!Z) clearInterval(_iv); },500); } };
   var _dp=window.deleteProduction; if(typeof _dp==='function') window.deleteProduction=function(id){ var p=(D.productions||[]).filter(function(x){ return x.id===id; })[0]; var r=_dp.apply(this,arguments); if(p&&p.creditCost){ var _pt=0,_pi=setInterval(function(){ _pt++; if(!(D.productions||[]).some(function(x){ return x.id===id; })){ clearInterval(_pi); D.creditors=(D.creditors||[]).filter(function(c){ return c.prodId!==id; }); D.expenses=(D.expenses||[]).filter(function(e){ return e.prodId!==id; }); (D.kwork||[]).forEach(function(w){ if(w.batch===id){ w.paid=false; w.batch=''; } }); sv(); renderPage(); } else if(_pt>240) clearInterval(_pi); },500); } return r; };
 })();
 (function(){ ['addSal','addPur'].forEach(function(n){ var o=window[n]; if(typeof o==='function') window[n]=function(){ var r=o.apply(this,arguments); window._posInter=null; return r; }; }); })();
@@ -4042,13 +4043,13 @@ function mekGstMonthly(){ var M={}; function g(k){ return M[k]||(M[k]={out:[0,0,
   function add(a,b){ for(var i=0;i<3;i++) a[i]+=b[i]; }
   (D.sales||[]).forEach(function(s){ if(!s.date) return; var m=g(s.date.slice(0,7)); if(s.gstAmount>0){ add(m.out,mekGstHeads(s,1)); m.taxable+=(s.taxableValue!==undefined?+s.taxableValue:+s.totalAmount)||0; } else if(!s.isExport) m.exempt+=(+s.totalAmount||0); });
   (D.salesReturns||[]).forEach(function(r){ if(!r.date) return; var m=g(r.date.slice(0,7)); if(r.gstAmount>0){ add(m.out,mekGstHeads(r,-1)); m.taxable-=(+r.amount||0); } });
-  (D.purchases||[]).forEach(function(p){ if(!p.date) return; if(p.gstAmount>0) add(g(p.date.slice(0,7)).itc,mekGstHeads(p,1)); });
-  (D.purchaseReturns||[]).forEach(function(r){ if(!r.date) return; if(r.gstAmount>0) add(g(r.date.slice(0,7)).itc,mekGstHeads(r,-1)); });
-  (D.gstLedger||[]).forEach(function(l){ if(l.type==='input'&&l.expenseId&&l.date){ var a=+l.amount||0; add(g(l.date.slice(0,7)).itc,[a/2,a/2,0]); } });
+  (D.purchases||[]).forEach(function(p){ if(!p.date) return; if(p.gstAmount>0){ add(g(p.date.slice(0,7)).itc,mekGstHeads(p,1)); g(p.date.slice(0,7)).purch=(g(p.date.slice(0,7)).purch||0)+(+p.gstAmount||0); } });
+  (D.purchaseReturns||[]).forEach(function(r){ if(!r.date) return; if(r.gstAmount>0){ add(g(r.date.slice(0,7)).itc,mekGstHeads(r,-1)); g(r.date.slice(0,7)).pret=(g(r.date.slice(0,7)).pret||0)+(+r.gstAmount||0); } });
+  (D.gstLedger||[]).forEach(function(l){ if(l.type==='input'&&l.expenseId&&l.date){ var a=+l.amount||0; add(g(l.date.slice(0,7)).itc,l.gstType==='inter'?[0,0,a]:[a/2,a/2,0]); g(l.date.slice(0,7)).expH=(g(l.date.slice(0,7)).expH||[0,0,0]); add(g(l.date.slice(0,7)).expH,l.gstType==='inter'?[0,0,a]:[a/2,a/2,0]); g(l.date.slice(0,7)).exp=(g(l.date.slice(0,7)).exp||0)+a; } });
   var keys=Object.keys(M).sort(); var o=(D.gst&&D.gst.openITC)||null, op=o?[+o.c||0,+o.s||0,+o.i||0]:null, assumed=false;
   if(!op){ var one=+((D.gst&&D.gst.openingITC)||0); op=[one/2,one/2,0]; assumed=one>0; }
   var carry=op.slice(), rows=[];
-  keys.forEach(function(k){ var m=M[k], open=carry.slice(), av=[carry[0]+m.itc[0],carry[1]+m.itc[1],carry[2]+m.itc[2]], L=m.out.slice(), cash=[0,0,0], used=[0,0,0];
+  keys.forEach(function(k){ var m=M[k], open=carry.slice(), ad=((D.gstAdj||{})[k])||{}, books=m.itc[0]+m.itc[1]+m.itc[2], blk=Math.min(Math.max(0,+ad.blocked||0),Math.max(0,books)), elig=books-blk, b2=+ad.itc2b||0, clm=(b2>0&&books>0)?Math.min(elig,b2):elig, sf=books>0?clm/books:1, ie=[m.itc[0]*sf,m.itc[1]*sf,m.itc[2]*sf], av=[Math.max(0,carry[0]+ie[0]),Math.max(0,carry[1]+ie[1]),Math.max(0,carry[2]+ie[2])], L=m.out.slice(), cash=[0,0,0], used=[0,0,0]; for(var q=0;q<3;q++){ if(L[q]<0){ av[q]+=-L[q]; L[q]=0; } }
     var ci=av[2], cc=av[0], cs=av[1], tI=Math.max(0,L[2]), tC=Math.max(0,L[0]), tS=Math.max(0,L[1]);
     var u=Math.min(ci,tI); ci-=u; tI-=u; used[2]+=u;                       // IGST credit -> IGST first
     var u2=Math.min(ci,tC); ci-=u2; tC-=u2; used[2]+=u2;                   // balance IGST credit -> CGST
@@ -4058,7 +4059,7 @@ function mekGstMonthly(){ var M={}; function g(k){ return M[k]||(M[k]={out:[0,0,
     var s1=Math.min(cs,tS); cs-=s1; tS-=s1; used[1]+=s1;                   // SGST credit -> SGST
     var s2=Math.min(cs,tI); cs-=s2; tI-=s2; used[1]+=s2;                   // then IGST
     cash=[tC,tS,tI]; carry=[cc,cs,ci];
-    rows.push({m:k,open:open,itc:m.itc,out:m.out,used:used,cash:cash,close:carry.slice(),exempt:m.exempt,taxable:m.taxable}); });
+    rows.push({m:k,open:open,itc:ie,out:m.out,used:used,cash:cash,close:carry.slice(),exempt:m.exempt,taxable:m.taxable,books:books,blocked:blk,eligible:elig,b2:b2,purch:m.purch||0,pret:m.pret||0,exp:m.exp||0,expH:m.expH||[0,0,0],rcm:Math.round((+ad.rcmVal||0)*(+ad.rcmRate||0))/100}); });
   return {rows:rows,assumed:assumed,open:op}; }
 function mekSaveOpenItc(){ var c=parseFloat((document.getElementById('oi_c')||{}).value)||0, s=parseFloat((document.getElementById('oi_s')||{}).value)||0, i=parseFloat((document.getElementById('oi_i')||{}).value)||0; D.gst=D.gst||{}; D.gst.openITC={c:c,s:s,i:i}; sv(); toast('Opening ITC saved head-wise'); renderPage(); }
 function mekGstr3bCard(){ var R=mekGstMonthly(), r2=function(v){ return Math.round(v*100)/100; }, F=function(a){ return a.map(function(v){ return fc(r2(v)); }).join(' / '); };
@@ -4071,7 +4072,7 @@ function mekGstr3bCard(){ var R=mekGstMonthly(), r2=function(v){ return Math.rou
   if(cur){ var due=new Date(cur.m+'-01T00:00:00'); due.setMonth(due.getMonth()+1); due.setDate(20);
     h+='<div style="font-size:11px;color:#546E7A">Columns: CGST / SGST / IGST</div>'+mekRow('Opening ITC brought forward',F(cur.open))+mekRow('+ ITC this month (purchases less returns)',F(cur.itc))+mekRow('Output tax this month (sales less returns)',F(cur.out))+mekRow('ITC utilised',F(cur.used))+mekRow('Tax payable in cash (PMT-06 challan)',F(cur.cash),1,'#C62828')+mekRow('Closing ITC carried forward',F(cur.close),1,'#2E7D32')+
      mekRow('Exempt / nil-rated outward supplies (Table 3.1(c))',fc(cur.exempt))+'<div style="font-size:11px;margin-top:4px">Pay by '+due.getFullYear()+'-'+String(due.getMonth()+1).padStart(2,'0')+'-20 (20th of next month; QRMP due dates differ).</div>'; }
-  return h+'</div></div>'; }
+  return h+mekItcBreakup(MEK_ITC.view(sel))+'</div></div>'; }
 /* composition: CMP-08 quarterly */
 function mekQuarterRange(q){ var m=/^(\d{4})-Q([1-4])$/.exec(q); if(!m) return null; var y=+m[1], n=+m[2], sm=[1,4,7,10][n-1]; var f=y+'-'+String(sm).padStart(2,'0')+'-01', em=sm+2, ld=new Date(y,em,0).getDate(); return {from:f,to:y+'-'+String(em).padStart(2,'0')+'-'+ld,dueM:em+1}; }
 function mekCmpQuarters(){ var set={}; (D.sales||[]).forEach(function(s){ if(s.date){ var y=+s.date.slice(0,4), mo=+s.date.slice(5,7); set[y+'-Q'+(Math.floor((mo-1)/3)+1)]=1; } }); var n=new Date(), q0=n.getFullYear()+'-Q'+(Math.floor(n.getMonth()/3)+1); set[q0]=1; return Object.keys(set).sort(); }
@@ -4396,8 +4397,8 @@ function mekJobNet(j){ return (j&&j.status==='delivered'&&+j.net>0)?+j.net:(+j.f
 }catch(e){ console.error('sector30',e); } })();
 
 /* sector31: visible version; Mfg WIP (open batches); GST RCM / blocked ITC / GSTR-2B calculator; first-time setup checklist; auto read-aloud toggle */
-var MEK_VERSION='1.8.0', MEK_VERSION_DATE='27 Dec 2026';
-var MEK_CHANGELOG=['1.8.0 — Verify before filing/submitting: automatic checks plus owner sign-off on GST, CMA, Loan Assessment and Stock Statement pages; sign-off prints with the page (VERIFIED BY OWNER / NOT VERIFIED).','1.7.0 — One shared calculation source (MEK_CALC): single Nayak answer (WC need 25%, bank finance 20% of sales); recommended limit = lowest of MPBF/Nayak eligibility, WC gap, DP and requested; aggregate-limit Nayak test; Provisional label; one current-ratio definition; DP margin 1–99% check inside calculation; advances applied in ageing and DP-eligible debtors.','1.6.1 — CMA recommended amount: higher of MPBF and Nayak only up to ₹5 Cr limit; above ₹5 Cr MPBF only.','1.6.0 — Deep-audit fixes: CSV formula guard, practice-data print watermark, RCM challan allowed, B2B credit notes not netted into B2C, bank-recon first-day fix, DP margin check, restore warnings, memo ITC includes expense ITC','1.5.1 — GST sheet: total cash line, excess-ITC carry-forward label, RCM wording, 2B-not-entered note; WIP finish tracking made reliable','1.5.0 — Punjabi mode (machine-assisted, needs Punjabi-speaker review). GST/CMA cards show Hindi converted to Gurmukhi, which reads less naturally; changelog shown in Madad','1.4.0 — Version number shown; Mfg open batches (WIP); GST RCM / blocked ITC / GSTR-2B sheet; start checklist; auto read-aloud','1.3.0 — Hindi for help text and admin screens','1.2.0 — Hindi on daily screens (menu, headings, hints)','1.1.0 — Mfg batch-delete stock guard; Service bill lock and open-job profit; Madad WhatsApp stays hidden'];
+var MEK_VERSION='2.10.0', MEK_VERSION_DATE='27 Dec 2026';
+var MEK_CHANGELOG=['2.10.0 — Karigar advance (cash/UPI) recorded as an asset and adjustable against karigar wages in one tap'+('Mfg'==='Mfg'?'; work-in-progress value is now included in Drawing Power stock (open-batch materials already in raw material, not double counted)':'')+'.','2.9.0 — CMA/Loan assessment show an EXAMPLE-assumptions banner until confirmed. Balance sheet now shows karigar work that is logged but not yet in a batch or paid (owed, but not in liabilities/stock/DP) so nothing is hidden.','2.8.0 — Importing/restoring data with an invalid Drawing Power margin (blank, 0, negative or 100+) now shows a clear warning; Drawing Power stays 0 until fixed.','2.7.0 — Fund Flow (Form V) corrected: capital movement = change in TNW less PAT (was wrongly adding last year\'s PAT, so net surplus always equalled prior-year profit); drawings, sale of assets and decrease in NWC shown; difference line must be nil.','2.6.0 — Projected balance sheet now opens from the real balance sheet: GST payable (or GST credit) and unsettled provisions are included in Year 0, so projected FY1/FY2 tally.','2.5.0 — One NWC definition: term-loan instalments due within 12 months now sit in current liabilities on the balance sheet, so Financial Statements, Ask-my-books and CMA/Loan assessment show the same NWC; definition printed below.','2.3.0 — Mfg: yield shown to 2 decimals (96.15%); Drawing Power card shows raw material, consumables, WIP, finished goods and eligible debtors separately with one DP total.','2.2.0 — Mfg: one gross-profit basis (production cost and karigar wages counted once, in COGS) on Home, Reports, Financials, CMA and Loan Pack; GP basis printed.','2.1.0 — One annualisation basis (current FY-to-date, annualised) for CMA, Loan Pack, Application, Letter and Financial Statements; one profit/depreciation/interest/PAT basis (depreciation and interest no longer deducted twice); basis and definitions printed on CMA and Loan Assessment pages.','2.0.0 — GST batch: one reconciled ITC figure (MEK_ITC) on Summary, ITC Register, GSTR-3B and memo sheet with purchases/expenses/returns/blocked/2B difference/carry-forward; return-only month credit now carries forward; expense ITC keeps IGST for other-state suppliers (new field on expense form); RCM challan is period-wise, less RCM already paid, and creates no phantom credit. GST stays OFF until you tap Enable GST.','1.9.0 — Service brought to the shared calculation source (Nayak, recommended limit, current ratio, DP check, advances in ageing); seeded loan figures (CC, TL, manual sales) blanked on new data and cleared from untouched old data.','1.8.0 — Verify before filing/submitting: automatic checks plus owner sign-off on GST, CMA, Loan Assessment and Stock Statement pages; sign-off prints with the page (VERIFIED BY OWNER / NOT VERIFIED).','1.7.0 — One shared calculation source (MEK_CALC): single Nayak answer (WC need 25%, bank finance 20% of sales); recommended limit = lowest of MPBF/Nayak eligibility, WC gap, DP and requested; aggregate-limit Nayak test; Provisional label; one current-ratio definition; DP margin 1–99% check inside calculation; advances applied in ageing and DP-eligible debtors.','1.6.1 — CMA recommended amount: higher of MPBF and Nayak only up to ₹5 Cr limit; above ₹5 Cr MPBF only.','1.6.0 — Deep-audit fixes: CSV formula guard, practice-data print watermark, RCM challan allowed, B2B credit notes not netted into B2C, bank-recon first-day fix, DP margin check, restore warnings, memo ITC includes expense ITC','1.5.1 — GST sheet: total cash line, excess-ITC carry-forward label, RCM wording, 2B-not-entered note; WIP finish tracking made reliable','1.5.0 — Punjabi mode (machine-assisted, needs Punjabi-speaker review). GST/CMA cards show Hindi converted to Gurmukhi, which reads less naturally; changelog shown in Madad','1.4.0 — Version number shown; Mfg open batches (WIP); GST RCM / blocked ITC / GSTR-2B sheet; start checklist; auto read-aloud','1.3.0 — Hindi for help text and admin screens','1.2.0 — Hindi on daily screens (menu, headings, hints)','1.1.0 — Mfg batch-delete stock guard; Service bill lock and open-job profit; Madad WhatsApp stays hidden'];
 (function(){ try{
   function verLine(){ return 'MSME Khata · '+((typeof MEK_SEC!=='undefined'&&MEK_SEC.name)?MEK_SEC.name+' · ':'')+'Version '+MEK_VERSION+' · '+MEK_VERSION_DATE; }
   window.mekVersionLine=verLine;
@@ -4424,11 +4425,11 @@ var MEK_CHANGELOG=['1.8.0 — Verify before filing/submitting: automatic checks 
       var k=gstPerVal(), a=(D.gstAdj&&D.gstAdj[k])||{}, books=0, out=0;
       gstF(D.purchases).forEach(function(p){ books+=(+p.gstAmount||0); }); (D.purchaseReturns||[]).forEach(function(r){ if(gstInPer(r.date)) books-=(+r.gstAmount||0); }); gstF(D.gstLedger).forEach(function(g){ if(g.type==='input'&&g.expenseId) books+=(+g.amount||0); });
       gstF(D.sales).forEach(function(s){ out+=(+s.gstAmount||0); }); (D.salesReturns||[]).forEach(function(r){ if(gstInPer(r.date)) out-=(+r.gstAmount||0); });
-      var rcm=Math.round((+a.rcmVal||0)*(+a.rcmRate||0))/100, blk=Math.min(+a.blocked||0,Math.max(0,books)), b2=+a.itc2b||0, elig=Math.max(0,books-blk), claim=b2>0?Math.min(elig,b2):elig, risk=b2>0?Math.max(0,elig-b2):0, extra=b2>0?Math.max(0,b2-elig):0, net=out-claim, payable=Math.max(0,net), carry=Math.max(0,-net), f=function(x){ return fc(Math.round(x*100)/100); };
+      var rcm=Math.round((+a.rcmVal||0)*(+a.rcmRate||0))/100, blk=Math.min(+a.blocked||0,Math.max(0,books)), b2=+a.itc2b||0, elig=Math.max(0,books-blk), claim=b2>0?Math.min(elig,b2):elig, risk=b2>0?Math.max(0,elig-b2):0, extra=b2>0?Math.max(0,b2-elig):0, net=out-claim, payable=MEK_ITC.view(k).cashTotal, carry=MEK_ITC.view(k).carryOut, f=function(x){ return fc(Math.round(x*100)/100); };
       var inp=function(id,l,v){ return '<label style="display:block;font-weight:700;margin:6px 0 2px;font-size:13px">'+l+'</label><input id="'+id+'" inputmode="decimal" value="'+(v||'')+'" style="width:100%;padding:8px;border:1px solid #90A4AE;border-radius:8px;font-size:15px">'; };
       var rows=[[mekT('ITC as per your books','किताबों के अनुसार ITC'),books],[mekT('Less: blocked credit (Sec 17(5))','घटाएँ: ब्लॉक्ड क्रेडिट (धारा 17(5))'),blk>0?-blk:0],[mekT('Eligible ITC','पात्र ITC'),elig]];
       if(b2>0){ rows.push([mekT('ITC as per GSTR-2B','GSTR-2B के अनुसार ITC'),b2]); rows.push([mekT('ITC you can claim (lower of the two)','जो ITC ले सकते हैं (दोनों में कम)'),claim]); }
-      rows.push([mekT('Output GST on sales','बिक्री पर आउटपुट GST'),out]); rows.push([mekT('Net GST payable (Output − claimable ITC)','शुद्ध देय GST (आउटपुट − ली जा सकने वाली ITC)'),payable]); if(carry>0) rows.push([mekT('Excess ITC — carry forward to next period','अधिक ITC — अगली अवधि में आगे ले जाएँ'),carry]); if(rcm>0){ rows.push([mekT('RCM tax — pay in cash (ITC can be claimed after payment, as per the return rules)','RCM कर — नकद चुकाएँ (भुगतान के बाद रिटर्न के नियम से ITC लें)'),rcm]); } rows.push([mekT('Total cash to pay (net GST + RCM)','कुल नकद देना (शुद्ध GST + RCM)'),payable+rcm]);
+      if(MEK_ITC.view(k).carryIn>0) rows.push([mekT('Opening credit brought forward','पिछला क्रेडिट आगे आया'),MEK_ITC.view(k).carryIn]); rows.push([mekT('Output GST on sales','बिक्री पर आउटपुट GST'),out]); rows.push([mekT('Net GST payable (Output − claimable ITC)','शुद्ध देय GST (आउटपुट − ली जा सकने वाली ITC)'),payable]); if(carry>0) rows.push([mekT('Excess ITC — carry forward to next period','अधिक ITC — अगली अवधि में आगे ले जाएँ'),carry]); if(rcm>0){ rows.push([mekT('RCM tax — pay in cash (ITC can be claimed after payment, as per the return rules)','RCM कर — नकद चुकाएँ (भुगतान के बाद रिटर्न के नियम से ITC लें)'),rcm]); } rows.push([mekT('Total cash to pay (net GST + RCM)','कुल नकद देना (शुद्ध GST + RCM)'),payable+rcm]);
       var t='<table><tbody>'+rows.map(function(r){ return '<tr><td>'+r[0]+'</td><td style="text-align:right;font-weight:700">'+f(r[1])+'</td></tr>'; }).join('')+'</tbody></table>';
       var warn=''; if(!(b2>0)) warn+='<div class="al alw" style="margin-top:6px">ℹ️ '+mekT('GSTR-2B total not entered — the claim above assumes ALL eligible ITC. Verify with GSTR-2B before filing.','GSTR-2B का कुल नहीं भरा — ऊपर का दावा सारी पात्र ITC मानकर है। फ़ाइल करने से पहले GSTR-2B से मिलाएँ।')+'</div>'; if(risk>0) warn+='<div class="al alw" style="margin-top:6px">⚠️ '+mekT('ITC at risk (in books, not in 2B): ','ख़तरे में ITC (किताबों में है, 2B में नहीं): ')+f(risk)+' — '+mekT('claim only after the supplier files.','सप्लायर के फ़ाइल करने के बाद ही लें।')+'</div>'; if(extra>0) warn+='<div class="al alw" style="margin-top:6px">ℹ️ '+mekT('In 2B but not in your books: ','2B में है, आपकी किताबों में नहीं: ')+f(extra)+' — '+mekT('check for missing purchase entries.','छूटी खरीद एंट्री जाँचें।')+'</div>';
       h+=card(mekT('RCM · Blocked ITC · GSTR-2B check','RCM · ब्लॉक्ड ITC · GSTR-2B जाँच')+' ('+gstPerLabel()+')','<div style="font-size:12px;color:#546E7A;margin-bottom:4px">'+mekT('Enter figures from your bills / GST portal. This is a working sheet; it does not change your books.','अपने बिल / GST पोर्टल के आँकड़े भरें। यह सिर्फ़ हिसाब की शीट है; आपकी किताबें नहीं बदलती।')+'</div>'+inp('gx_rv',mekT('RCM purchases — taxable value ₹','RCM खरीद — टैक्स योग्य मूल्य ₹'),a.rcmVal)+inp('gx_rr',mekT('RCM GST rate %','RCM GST दर %'),a.rcmRate)+inp('gx_bl',mekT('Blocked credit ₹ (car, food, personal use)','ब्लॉक्ड क्रेडिट ₹ (कार, खाना, निजी उपयोग)'),a.blocked)+inp('gx_2b',mekT('Total ITC shown in GSTR-2B ₹','GSTR-2B में दिखी कुल ITC ₹'),a.itc2b)+'<button class="btn bp" style="margin:8px 0" onclick="gxSave()">'+mekT('Save & calculate','सेव करें और गिनें')+'</button>'+t+warn);
@@ -4517,12 +4518,13 @@ var MEK_CALC=(function(){ var warned=0;
   nayak:function(sales){ sales=num(sales); return {wcNeed:sales*0.25, bank:sales*0.20, margin:sales*0.05}; },
   clAll:function(y){ return num(y.currentLiabilities)+num(y.bankFinanceUtilized)+num(y.tlInstalmentsDue)+num(y.gstPayableCL)+num(y.otherLiabCL); },
   curRatio:function(y){ var d=MEK_CALC.clAll(y); return d>0?num(y.currentAssets)/d:null; },
+  dpToday:function(){ try{ var bal=computeBalancesAsOfDate(td()); bal.asOf=td(); return Math.max(0,+computeDrawingPower(bal)||0); }catch(e){ return 0; } },
   marginsOk:function(a,b){ return isFinite(a)&&isFinite(b)&&a>=1&&a<=99&&b>=1&&b<=99; },
   dpWarn:function(){ var t=Date.now(); if(t-warned<4000) return; warned=t; try{ toast('मार्जिन 1% से 99% के बीच होना चाहिए — Drawing Power की गणना रोकी गई (DP = 0)। Stock Statement सेटिंग ठीक करें।','e'); }catch(e){} },
   aggLimit:function(requested,mode){ var ex=(typeof mekCcLimit==='function')?mekCcLimit():0; requested=num(requested); return mode==='enhancement'?Math.max(ex,requested):ex+requested; },
   recommend:function(o){ var ex=(typeof mekCcLimit==='function')?mekCcLimit():0, agg=MEK_CALC.aggLimit(o.requested,o.mode)||Math.max(num(o.mpbf),num(o.nayak));
    var nayakApplies=agg<=50000000, eligible=nayakApplies?Math.max(num(o.mpbf),num(o.nayak)):num(o.mpbf);
-   var dp=0; try{ var st=(D.stockStatements||[]).slice(-1)[0]; dp=st?num(st.drawingPower):0; }catch(e){}
+   var dp=MEK_CALC.dpToday();
    var cands=[['MPBF/Nayak eligibility',eligible]]; var gap=num(o.wcg); if(gap>0) cands.push(['WC gap',gap]); if(dp>0) cands.push(['Drawing Power',dp]); if(num(o.requested)>0) cands.push(['Amount requested',num(o.requested)]);
    var best=cands[0]; cands.forEach(function(c){ if(c[1]<best[1]) best=c; });
    return {nayakApplies:nayakApplies, eligible:eligible, recommended:Math.max(0,best[1]), binding:best[0], gapUsed:gap>0?gap:0, dpUsed:dp, provisional:!!o.provisionalFlag||ex<=0}; }
@@ -4583,6 +4585,105 @@ var MEK_CALC=(function(){ var warned=0;
  window.renderPage=function(){ var r=_r.apply(this,arguments); try{ var k=KIND[curPg]; var host=document.getElementById('pg'); if(k&&host&&!host.querySelector('.mekverify')){ var x=html(k); host.insertAdjacentHTML('afterbegin',x.card); host.insertAdjacentHTML('beforeend',x.print); } }catch(e){} return r; };
  try{ var st=document.createElement('style'); st.textContent='@media print{.mekvprint{display:block!important}.mekverify{display:none!important}}'; document.head.appendChild(st); }catch(e){}
 })();
+
+/* sector36 (v2.0.0): ONE reconciled ITC figure (MEK_ITC.view) used by GST Summary, ITC Register, GSTR-3B and memo sheet */
+var MEK_ITC=(function(){ function r2(v){ return Math.round(v*100)/100; } function S(a){ return a[0]+a[1]+a[2]; }
+ function rows(){ try{ return mekGstMonthly().rows; }catch(e){ return []; } }
+ function inPer(m,per){ if(per==='all') return true; if(/^FY\d{4}$/.test(per)){ var y=+per.slice(2); return m>=y+'-04' && m<=(y+1)+'-03'; } return m===per; }
+ function view(per){ per=per||((typeof gstPerVal==='function')?gstPerVal():'all'); var R=rows().filter(function(x){ return inPer(x.m,per); });
+  var v={per:per,months:R.length,purchases:0,purchaseReturns:0,expenses:0,books:0,blocked:0,eligible:0,b2:0,b2diff:0,claim:0,carryIn:0,carryOut:0,out:0,used:0,cashHeads:[0,0,0],cashTotal:0,rcmTax:0,expenseHeads:[0,0,0]};
+  if(!R.length) return v;
+  R.forEach(function(x){ v.books+=x.books; v.blocked+=x.blocked; v.eligible+=x.eligible; v.b2+=x.b2; v.claim+=S(x.itc); v.out+=S(x.out); v.used+=S(x.used); v.purchases+=x.purch; v.purchaseReturns+=x.pret; v.expenses+=x.exp; for(var i=0;i<3;i++){ v.cashHeads[i]+=x.cash[i]; v.expenseHeads[i]+=x.expH[i]; } v.rcmTax+=x.rcm; });
+  v.carryIn=S(R[0].open); v.carryOut=S(R[R.length-1].close); v.cashTotal=S(v.cashHeads); v.b2diff=v.b2>0?v.eligible-v.b2:0;
+  Object.keys(v).forEach(function(k){ if(typeof v[k]==='number') v[k]=r2(v[k]); }); v.cashHeads=v.cashHeads.map(r2); return v; }
+ return {view:view,rows:rows}; })();
+function mekItcBreakup(v){ var f=function(x){ return fc(Math.round(x*100)/100); }, t=function(a,b){ return (typeof mekT==='function')?mekT(a,b):a; };
+ return '<div style="font-size:12px;margin-top:8px;padding:8px;background:#F5F9FF;border-radius:8px"><b>'+t('ITC reconciliation — same figure on Summary, Register, GSTR-3B and memo sheet','ITC मिलान — सारांश, रजिस्टर, GSTR-3B और मेमो शीट पर एक ही आँकड़ा')+'</b>'+
+  [[t('Purchases ITC','खरीद पर ITC'),v.purchases],[t('Less: purchase returns','घटाएँ: खरीद वापसी'),v.purchaseReturns?-v.purchaseReturns:0],[t('Expenses ITC','खर्चों पर ITC'),v.expenses],[t('ITC as per books','किताबों के अनुसार ITC'),v.books],[t('Less: blocked credit','घटाएँ: ब्लॉक्ड क्रेडिट'),v.blocked?-v.blocked:0],[t('Eligible ITC','पात्र ITC'),v.eligible],[t('GSTR-2B total entered','दर्ज GSTR-2B कुल'),v.b2],[t('Difference books vs 2B (eligible − 2B)','अंतर किताब बनाम 2B (पात्र − 2B)'),v.b2diff],[t('ITC claimed this period','इस अवधि में ली गई ITC'),v.claim],[t('Opening credit brought forward','पिछला क्रेडिट आगे आया'),v.carryIn],[t('Output tax (sales less returns)','आउटपुट कर (बिक्री − वापसी)'),v.out],[t('Cash payable','नकद देय'),v.cashTotal],[t('Closing credit carried forward','क्रेडिट आगे ले जाएँ'),v.carryOut],[t('RCM tax (cash, no ITC counted until paid)','RCM कर (नकद; भुगतान तक ITC नहीं गिना)'),v.rcmTax]].map(function(r){ return '<div style="display:flex;justify-content:space-between;padding:2px 0"><span>'+r[0]+'</span><span>'+f(r[1])+'</span></div>'; }).join('')+'</div>'; }
+
+/* sector37 (v2.1.0): one profit/depreciation/interest basis + printed basis & definitions */
+(function(){
+ MEK_CALC.pl=function(){ try{ var y0=getYear0Base(); if(!y0||!(y0.sales>0)) return null; var gp=(typeof PROD_COST_CAT!=='undefined')?getF().gp:(y0.sales-y0.cogs), ebitda=gp-(+y0.expenses||0), dep=+y0.depreciation||0, intr=+y0.interest||0, pbt=ebitda-dep-intr; return {sales:y0.sales,cogs:y0.cogs,gp:gp,opex:+y0.expenses||0,ebitda:ebitda,dep:dep,interest:intr,pbt:pbt,pat:pbt,days:y0.daysElapsed}; }catch(e){ return null; } };
+ MEK_CALC.nwc=function(y){ return (+y.currentAssets||0)-MEK_CALC.clAll(y); };
+ function T(a,b){ return (typeof mekT==='function')?mekT(a,b):a; }
+ function html(){ var az=annualizationFactor(), la=D.loanAssessment||{}, pp=D.priorPeriod||{}, manual=la.useManual&&(+la.manualSales||0)>0;
+  var basis=manual?T('Current-year figures = projected sales/cost entered manually (no annualisation).','चालू वर्ष के आँकड़े = हाथ से भरी अनुमानित बिक्री/लागत (कोई वार्षिकीकरण नहीं)।'):
+   T('Current-year figures = actual FY-to-date from '+az.basisDate+' ('+az.daysElapsed+' days), annualised ×'+az.factor.toFixed(2)+' (365 ÷ days). Same basis on CMA, Loan Pack, Application, Letter and Financial Statements.','चालू वर्ष के आँकड़े = '+az.basisDate+' से अब तक के असली ('+az.daysElapsed+' दिन), वार्षिक ×'+az.factor.toFixed(2)+' (365 ÷ दिन)। CMA, लोन पैक, आवेदन, पत्र और वित्तीय विवरण में एक ही आधार।')+(pp.enabled?' '+T('Prior-period figures entered by you are added before annualising.','आपके भरे पिछले अवधि के आँकड़े वार्षिकीकरण से पहले जोड़े गए हैं।'):'');
+  var defs=[['Current ratio','Current Assets ÷ (creditors + expense payable + GST payable + other current liabilities + CC/OD + term-loan instalments due within 1 year)','करंट रेशियो','चालू संपत्ति ÷ (लेनदार + खर्च देय + GST देय + अन्य चालू देनदारी + CC/OD + 1 वर्ष में देय TL किस्त)'],
+   ['Net working capital (NWC)','Current Assets − the same current liabilities as above','नेट वर्किंग कैपिटल','चालू संपत्ति − ऊपर वाली ही चालू देनदारी'],
+   ['Total outside liabilities (TOL)','All liabilities to outsiders (current + term + other), excluding owner capital and reserves; ratio = TOL ÷ Tangible Net Worth','कुल बाहरी देनदारी (TOL)','मालिक की पूँजी/रिज़र्व छोड़कर सभी बाहरी देनदारी; अनुपात = TOL ÷ टैंजिबल नेट वर्थ'],
+   ['FACR','(Net fixed assets + collateral value) ÷ term-loan outstanding','FACR','(शुद्ध स्थायी संपत्ति + कोलैटरल मूल्य) ÷ बकाया टर्म लोन'],
+   ['Depreciation','Depreciation booked in the year (annualised), or the rate-based estimate if higher','मूल्यह्रास','वर्ष में बुक किया गया (वार्षिकीकृत) या दर-आधारित अनुमान, जो अधिक हो'],
+   ['PAT','Sales − cost of goods − operating expenses − depreciation − interest (no tax layer for proprietor/partnership)','PAT','बिक्री − माल की लागत − संचालन खर्च − मूल्यह्रास − ब्याज (प्रोप्राइटर/पार्टनरशिप में कर नहीं)'],
+   ['Gross profit (Manufacturing)','Sales − cost of goods sold. Cost of goods sold = raw material consumed + production cost (other production cost and karigar wages) of the goods sold. Production cost is counted once, in cost of goods sold, and is not repeated in operating expenses.','सकल लाभ (निर्माण)','बिक्री − बिके माल की लागत। लागत = खपी कच्ची सामग्री + बिके माल की उत्पादन लागत (अन्य उत्पादन खर्च और कारीगर मज़दूरी)। उत्पादन लागत केवल एक बार गिनी जाती है, संचालन खर्च में दोबारा नहीं।'],
+   ['Break-even','Fixed costs ÷ contribution ratio (contribution = sales − variable costs)','ब्रेक-ईवन','स्थिर लागत ÷ योगदान अनुपात (योगदान = बिक्री − परिवर्तनीय लागत)']];
+  return '<div class="card mekdefs"><div class="ch">'+T('Basis & definitions used on this page','इस पेज पर प्रयुक्त आधार और परिभाषाएँ')+'</div><div class="cb" style="font-size:11.5px"><div style="margin-bottom:6px"><b>'+T('Period basis: ','अवधि का आधार: ')+'</b>'+basis+'</div>'+defs.map(function(d){ return '<div style="padding:2px 0"><b>'+T(d[0],d[2])+':</b> '+T(d[1],d[3])+'</div>'; }).join('')+'</div></div>'; }
+ var _r=window.renderPage; if(typeof _r!=='function') return;
+ window.renderPage=function(){ var r=_r.apply(this,arguments); try{ if(curPg==='cma'||curPg==='loanassess'){ var h=document.getElementById('pg'); if(h&&!h.querySelector('.mekdefs')){ var pv=h.querySelector('.mekvprint'); var x=html(); if(pv) pv.insertAdjacentHTML('beforebegin',x); else h.insertAdjacentHTML('beforeend',x); } } }catch(e){} return r; };
+})();
+
+/* sector38 (v2.3.0, Mfg): Drawing Power card shows raw material / WIP / finished goods / eligible debtors separately; one total */
+(function(){ if(typeof MEK_SEC==='undefined'||MEK_SEC.k!=='mfg'||typeof mekDpCard!=='function') return;
+ window.mekDpSplit=function(){ var bal=computeBalancesAsOfDate(td()); bal.asOf=td(); var b=mekDpBreakdown(bal), by={rm:0,fg:0,cons:0,other:0}; (D.inventory||[]).forEach(function(i){ var v=(+i.currentStock||0)*(+i.avgCost||0)+(+i.importedStock||0)*(+i.importedAvgCost||0), c=i.category||'FG'; if(c==='FG') by.fg+=v; else if(c==='Raw Material') by.rm+=v; else if(c==='Consumable') by.cons+=v; else by.other+=v; });
+  var wip=0, n=0; (D.wip||[]).forEach(function(w){ if(w.status==='open'){ wip+=(+w.est||0); n++; } });
+  return {b:b,rm:by.rm,cons:by.cons,fg:by.fg,other:by.other,wip:wip,openBatches:n,stockSum:by.rm+by.cons+by.fg+by.other}; };
+ var _c=window.mekDpCard; window.mekDpCard=function(){ var h=_c.apply(this,arguments); try{ var x=mekDpSplit(), t=(typeof mekT==='function')?mekT:function(a){return a;};
+  var blk='<div style="margin-top:8px;padding:8px;background:#F5F9FF;border-radius:8px;font-size:12px"><b>'+t('Stock statement — component-wise','स्टॉक स्टेटमेंट — घटक-वार')+'</b>'+
+   fsr(t('Raw material','कच्चा माल'),x.rm)+fsr(t('Consumables','उपभोग्य सामग्री'),x.cons)+fsr(t('Work in progress (open batches: '+x.openBatches+') — materials already inside raw material above, shown for information','अधूरा काम (खुले बैच: '+x.openBatches+') — सामग्री ऊपर कच्चे माल में पहले से शामिल, केवल जानकारी'),x.wip,0,1)+fsr(t('Finished goods','तैयार माल'),x.fg)+
+   fsr(t('Total stock (raw material + consumables + finished goods)','कुल स्टॉक (कच्चा माल + उपभोग्य + तैयार माल)'),x.stockSum,1)+fsr(t('Eligible debtors (up to 90 days, after advances)','पात्र देनदार (90 दिन तक, एडवांस घटाकर)'),x.b.eligible,1)+
+   fsr(t('Drawing Power (same figure as on Home, CMA and Loan Pack)','ड्रॉइंग पावर (होम, CMA और लोन पैक पर वही आँकड़ा)'),x.b.dp,1,0,1)+'</div>'; return h+blk; }catch(e){ return h; } };
+})();
+
+/* sector41 (v2.5.0): ONE NWC definition on every screen — Current Assets − (creditors + expenses payable + customer advances + CC/OD + GST payable + other liabilities + term-loan instalments due within 12 months). Same as CMA/Loan assessment. */
+(function(){ if(typeof getFGrouped!=='function'||typeof MEK_CALC==='undefined') return;
+ MEK_CALC.tlDue=function(){ var t=0; try{ (D.loans||[]).forEach(function(l){ if(isCcOdLoan(l)||!(l.outstandingBalance>0)||!(l.emi>0)) return; var ai=(+l.outstandingBalance||0)*(+l.rate||0)/100; t+=Math.max(0,Math.min(l.emi*12-ai,l.outstandingBalance)); }); }catch(e){} return Math.round(t*100)/100; };
+ var _g=window.getFGrouped; window.getFGrouped=function(){ var r=_g.apply(this,arguments); try{ if(r&&!r._tlSplit){ var due=Math.min(MEK_CALC.tlDue(),r.termLoans||0); r.termLoans=Math.round((r.termLoans-due)*100)/100; r.currentLiab=Math.round((r.currentLiab+due)*100)/100; r.tlCurrent=due; r.nwc=Math.round((r.currentAssets-r.currentLiab)*100)/100; r.totalLiab=r.ownedFunds+r.termLoans+r.currentLiab; r.diff=r.totalLiab-r.totalAssets; r._tlSplit=1; } }catch(e){} return r; };
+ MEK_CALC.nwcDef=function(){ return (typeof mekT==='function')?mekT('NWC = Current assets − current liabilities (creditors, expenses payable, customer advances, CC/OD, GST payable, other liabilities and term-loan instalments due within 12 months). Same on every screen.','NWC = चालू संपत्ति − चालू देनदारियाँ (लेनदार, देय खर्च, ग्राहक एडवांस, CC/OD, देय GST, अन्य देनदारियाँ और 12 महीनों में देय TL किस्तें)। हर स्क्रीन पर एक ही।'):''; };
+})();
+/* sector42 (v2.8.0): margin check on import / restore / load — invalid stock or debtor margin (blank, 0, negative, 100+) is flagged, not silently used */
+(function(){ if(typeof migrateData!=='function') return; var _m=window.migrateData; var warned='';
+ window.migrateData=function(d){ var r=_m.apply(this,arguments); try{ var s=(r&&r.stockStatementSettings)||{}, sm=+s.stockMarginPct, dm=+s.debtorMarginPct, ok=(typeof MEK_CALC!=='undefined')?MEK_CALC.marginsOk(sm,dm):(sm>=1&&sm<=99&&dm>=1&&dm<=99);
+   if(!ok){ var key=sm+'|'+dm; if(warned!==key){ warned=key; setTimeout(function(){ try{ toast((typeof mekT==='function'?mekT('Imported data has an invalid Drawing Power margin (stock '+s.stockMarginPct+'%, debtors '+s.debtorMarginPct+'%). Drawing Power shows 0 until you set both between 1% and 99% in Stock Statement.','इम्पोर्ट किए डेटा में Drawing Power का मार्जिन गलत है (स्टॉक '+s.stockMarginPct+'%, देनदार '+s.debtorMarginPct+'%)। Stock Statement में दोनों 1% से 99% के बीच भरें, तब तक DP 0 दिखेगा।'):'Invalid Drawing Power margin'),'e'); }catch(e){} },1500); } } }catch(e){} return r; };
+})();
+/* sector43 (v2.9.0): karigar work logged but not yet in any batch / payment is a real obligation that is NOT in the books yet — show it, never hide it */
+(function(){ if(typeof MEK_CALC==='undefined') return;
+ MEK_CALC.karUnbooked=function(){ var t=0; try{ (D.kwork||[]).forEach(function(w){ if(!w.paid) t+=Math.max(0,(+w.amt||0)-(+w.paidAmt||0)); }); }catch(e){} return Math.round(t*100)/100; };
+ MEK_CALC.karNote=function(){ var v=MEK_CALC.karUnbooked(); if(!(v>0)) return ''; return '<div style="font-size:11px;padding:6px 8px;margin:4px 0;background:#FFF8E1;border-radius:6px;color:#8D6E00">'+mekT('Karigar work logged but not yet billed into a batch or paid: '+fc(v)+'. This is owed to karigars but is NOT in liabilities, stock or Drawing Power until it is included in a batch or paid.','कारीगर का काम दर्ज है पर अभी बैच में नहीं जुड़ा / भुगतान नहीं हुआ: '+fc(v)+'। यह कारीगरों का देय है पर बैच में जुड़ने या भुगतान होने तक देनदारी, स्टॉक या DP में नहीं गिना जाता।')+'</div>'; };
+})();
+/* sector44 (v2.9.0): projection assumptions (growth %, stock/debtor/creditor days, rates, tenure) are EXAMPLE values until the owner confirms them */
+(function(){ var _r=window.renderPage; if(typeof _r!=='function') return;
+ window.mekConfirmAssump=function(){ D.loanAssessment=D.loanAssessment||{}; D.loanAssessment.confirmed=true; sv(); try{ toast(mekT('Assumptions confirmed','मान्यताएँ पक्की कीं')); }catch(e){} renderPage(); };
+ window.renderPage=function(){ var r=_r.apply(this,arguments); try{ if(curPg==='cma'||curPg==='loanassess'){ var h=document.getElementById('pg'); if(h&&!h.querySelector('.mekassump')){ var la=D.loanAssessment||{}; var d=document.createElement('div'); d.className='card mekassump'; d.style.cssText='border:2px solid '+(la.confirmed?'#2E7D32':'#EF6C00')+';font-size:12px;padding:8px';
+   d.innerHTML=la.confirmed?('✅ '+mekT('Projection assumptions (growth, stock/debtor/creditor days, interest rates, tenure) confirmed by owner.','प्रोजेक्शन की मान्यताएँ (वृद्धि, स्टॉक/देनदार/लेनदार दिन, ब्याज दर, अवधि) मालिक द्वारा पक्की की गईं।')):('⚠ <b>EXAMPLE assumptions</b> — '+mekT('growth %, stock/debtor/creditor days, interest rates and tenure shown here are starting examples, not your figures. Check and edit them, then confirm before using any projection with a bank.','वृद्धि %, स्टॉक/देनदार/लेनदार दिन, ब्याज दर और अवधि यहाँ केवल उदाहरण हैं, आपके आँकड़े नहीं। इन्हें जाँचें, बदलें और बैंक को दिखाने से पहले पक्का करें।')+' <button class="btn" style="margin-top:6px" onclick="mekConfirmAssump()">'+mekT('I have checked — confirm','मैंने जाँच लिया — पक्का करें')+'</button>');
+   var first=h.querySelector('.card'); if(first) h.insertBefore(d,first); else h.appendChild(d); } } }catch(e){} return r; };
+})();
+/* sector45 (v2.10.0, Mfg + Service): advance to karigar — recorded as an ASSET (advance to suppliers/karigars), adjusted against karigar wages with one tap */
+(function(){ if(typeof MZV==='undefined'||typeof MZV.karw!=='function') return;
+ function kar(id){ return (typeof mzKar==='function'?mzKar():[]).filter(function(k){ return k.id===id; })[0]; }
+ window.mzKarAdvBal=function(id){ var t=0; (D.advances||[]).forEach(function(a){ if(a.type==='paid'&&a.kid===id) t+=(+a.amount||0); }); return Math.round(t*100)/100; };
+ window.mzKarAdvGive=function(id,mode){ var k=kar(id); if(!k) return; var amt=Math.round((parseFloat(mzV('mz_ka'))||0)*100)/100; if(!(amt>0)){ toast(mzT('एडवांस की रकम लिखें','Enter the advance amount'),'e'); return; }
+  var m=mode==='bank'?(typeof mzBankMode==='function'?mzBankMode():'bank'):'cash'; var party='Karigar: '+k.name, date=td();
+  try{ if(typeof validateCCOD==='function'&&!validateCCOD(m)) return; }catch(e){}
+  postCB(m,'payment',amt,party,'Advance Paid to '+party,date); D.advances=D.advances||[];
+  D.advances.push({id:uid(),date:date,type:'paid',category:'supplier',party:party,kid:id,amount:amt,mode:m,notes:'Karigar advance',refCode:'ADV-'+Date.now().toString(36).toUpperCase().slice(-5)}); sv(); toast(mzT('एडवांस दर्ज — संपत्ति में दिखेगा','Advance recorded — shown as an asset')); mzRe(); };
+ window.mzKarAdvAdjust=function(id){ var k=kar(id); if(!k) return; var pend=mzKarPend(id), bal=mzKarAdvBal(id), X=Math.round(Math.min(pend,bal)*100)/100; if(!(X>0)){ toast(mzT('एडवांस या बाक़ी मज़दूरी नहीं है','No advance or no wages pending'),'e'); return; }
+  var cat=(D.expenseCategories||[]).filter(function(c){ return /wage|salary|labour|labor|karigar/i.test(c); })[0]||(D.expenseCategories||[])[0]||'Wages', rem=X, date=td();
+  (D.advances||[]).filter(function(a){ return a.type==='paid'&&a.kid===id; }).forEach(function(a){ if(rem<=0.004) return; var use=Math.round(Math.min(rem,+a.amount||0)*100)/100; if(!(use>0)) return;
+    D.expenses.push({id:uid(),date:date,category:cat,amount:use,remarks:'Karigar wages adjusted against advance: '+k.name,paymentMode:'advance',advanceId:a.id,taxableValue:use,gstRate:0,gstAmount:0}); a.amount=Math.round(((+a.amount||0)-use)*100)/100; rem=Math.round((rem-use)*100)/100; });
+  D.advances=(D.advances||[]).filter(function(a){ return !(a.type==='paid'&&a.kid===id&&(+a.amount||0)<=0.005); });
+  var r2=X; (D.kwork||[]).filter(function(w){ return w.kid===id&&!w.paid; }).sort(function(a,b){ return (a.date||'')<(b.date||'')?-1:1; }).forEach(function(w){ if(r2<=0.004) return; var due=(+w.amt||0)-(+w.paidAmt||0), pay=Math.min(r2,due); w.paidAmt=Math.round(((+w.paidAmt||0)+pay)*100)/100; r2=Math.round((r2-pay)*100)/100; if(w.paidAmt>=(+w.amt||0)-0.005) w.paid=true; });
+  sv(); toast(mzT('एडवांस से मज़दूरी समायोजित: ','Adjusted from advance: ')+exMoney(X)); mzRe(); };
+ var _k=MZV.karw; MZV.karw=function(a){ var r=_k(a); try{ if(r&&r.b){ var bal=mzKarAdvBal(a.id), pend=mzKarPend(a.id);
+   r.b+='<div style="background:#E3F2FD;border-radius:14px;padding:10px;margin-top:10px"><b>'+mzT('कारीगर को एडवांस','Advance to karigar')+'</b><div style="font-size:14px;margin:4px 0">'+mzT('एडवांस बाक़ी (संपत्ति)','Advance outstanding (asset)')+': <b>'+exMoney(bal)+'</b></div>'+mzInp('mz_ka',mzT('एडवांस ₹','Advance ₹'),'n','')+
+    '<div style="display:flex;gap:6px;margin-top:6px"><button class="mzn" style="flex:1" onclick="mzKarAdvGive(\''+escJs(a.id)+'\',\'cash\')">💵 '+mzL('नकद दिया','Paid cash')+'</button><button class="mzn" style="flex:1" onclick="mzKarAdvGive(\''+escJs(a.id)+'\',\'bank\')">📱 '+mzL('UPI/बैंक','UPI / Bank')+'</button></div>'+
+    (bal>0&&pend>0?'<button class="mzn" style="margin-top:8px;background:#2E7D32" onclick="mzKarAdvAdjust(\''+escJs(a.id)+'\')">↔ '+mzL('एडवांस से मज़दूरी काटें '+exMoney(Math.min(bal,pend)),'Adjust '+exMoney(Math.min(bal,pend))+' wages from advance')+'</button>':'')+'</div>'; } }catch(e){} return r; };
+})();
+/* sector46 (v2.10.0, Mfg): Work-in-progress value counts in Drawing Power stock — same WIP figure the balance sheet already carries (closing WIP − opening WIP entered on CMA profile). Open-batch materials are already in raw-material stock, so they are not added twice. */
+(function(){ if(typeof MEK_SEC==='undefined'||MEK_SEC.k!=='mfg'||typeof mekDpBreakdown!=='function') return;
+ window.mekWipAdd=function(){ var cp=D.cmaProfile||{}; return Math.max(0,Math.round(((+cp.wipClosing||0)-(+cp.wipOpening||0))*100)/100); };
+ var _b=window.mekDpBreakdown; window.mekDpBreakdown=function(bal){ var w=mekWipAdd(); if(w>0&&bal&&!bal._wipAdded){ var b2={}; for(var k in bal) b2[k]=bal[k]; b2.stock=(+bal.stock||0)+w; b2._wipAdded=1; var r=_b.call(this,b2); r.wipAdded=w; return r; } return _b.apply(this,arguments); };
+ var _s=window.mekDpSplit; if(typeof _s==='function') window.mekDpSplit=function(){ var x=_s.apply(this,arguments); x.wipValue=mekWipAdd(); x.stockSum=Math.round((x.stockSum+x.wipValue)*100)/100; return x; };
+ var _c=window.mekDpCard; if(typeof _c==='function') window.mekDpCard=function(){ var h=_c.apply(this,arguments); try{ var w=mekWipAdd(); if(typeof h==='string'&&w>0){ h+='<div style="font-size:11px;color:#2E7D32;padding:4px 8px">'+mekT('Includes work-in-progress value of '+fc(w)+' (closing WIP − opening WIP from CMA profile) in Drawing Power stock.','डीपी स्टॉक में अधूरे काम (WIP) का मूल्य '+fc(w)+' शामिल है (CMA प्रोफ़ाइल का क्लोज़िंग WIP − ओपनिंग WIP)।')+'</div>'; } }catch(e){} return h; }; })();
 
 function paToDev(t){ try{ var out='',s=String(t),i,c,n; for(i=0;i<s.length;i++){ c=s.charCodeAt(i);
   if(c===0x0A71){ n=s.charCodeAt(i+1); if(n>=0x0A15&&n<=0x0A39){ out+=String.fromCharCode(n-0x100+0)+'्'; } continue; }
@@ -4848,6 +4949,8 @@ function getF(){
     if(Math.abs(mfg.cogs - expectedMfgCogs) > tolerance) mfgReconciled = false;
   }
   var cogs = (mfg && mfgReconciled) ? mfg.cogs : legacyCogs;
+  /* v2.2.0: ONE gross-profit basis — production cost (other cost + karigar wages) is capitalised into finished goods and charged as COGS when sold; it is removed from operating expenses so it is counted once */
+  var _pcAdd=0; if(!(mfg && mfgReconciled)){ (D.expenses||[]).forEach(function(x){ if((x.prodCost||(typeof PROD_COST_CAT!=='undefined'&&x.category===PROD_COST_CAT)) && !isDirectExpenseCategory(x.category)) _pcAdd+=(+x.amount||0); }); cogs+=_pcAdd; indirectExpenses-=_pcAdd; }
   if(mfg && mfgReconciled){
     var mfgExpCats = (D.mfgCosting.directLabourCategories||[]).concat(D.mfgCosting.factoryOverheadCategories||[]);
     mfgExpCats.forEach(function(cat){ (D.expenses||[]).forEach(function(e){ if(e.category===cat) indirectExpenses -= (+e.amount||0); }); });
@@ -4870,7 +4973,7 @@ function getF(){
     if(c.category==='RM'||c.category==='Raw Material') rmConsumed+=c.amount;
     else if(c.category==='Consumable') consumableConsumed+=c.amount;
   });
-  return{ts:ts,tc:tc,os:os,tp:tp,cs:cs,csIndig:csIndig,csImp:csImp,csByCat:csByCat,csByCatIndig:csByCatIndig,csByCatImp:csByCatImp,gp:gp,te:te,np:gp-indirectExpenses,directExpenses:directExpenses,indirectExpenses:indirectExpenses,cap:cap,ltl:ltl,stl:stl,cb:cb,bb:bb,dr:dr,cr:cr,expPayable:expPayable,oa:oa,ol:ol,rmConsumed:rmConsumed,consumableConsumed:consumableConsumed,salesByType:salesByType,purchasesByType:purchasesByType,advToSuppliers:advToSuppliers,advPrepaidExp:advPrepaidExp,advFromCustomers:advFromCustomers,salesReturnsTotal:salesReturnsTotal,salesReturnsCogs:salesReturnsCogs,purchaseReturnsTotal:purchaseReturnsTotal,mfg:mfg,cogs:cogs,legacyCogs:legacyCogs,mfgReconciled:mfgReconciled};
+  return{ts:ts,tc:tc,os:os,tp:tp,cs:cs,csIndig:csIndig,csImp:csImp,csByCat:csByCat,csByCatIndig:csByCatIndig,csByCatImp:csByCatImp,gp:gp,te:te,np:gp-indirectExpenses,directExpenses:directExpenses,indirectExpenses:indirectExpenses,cap:cap,ltl:ltl,stl:stl,cb:cb,bb:bb,dr:dr,cr:cr,expPayable:expPayable,oa:oa,ol:ol,rmConsumed:rmConsumed,consumableConsumed:consumableConsumed,salesByType:salesByType,purchasesByType:purchasesByType,advToSuppliers:advToSuppliers,advPrepaidExp:advPrepaidExp,advFromCustomers:advFromCustomers,salesReturnsTotal:salesReturnsTotal,salesReturnsCogs:salesReturnsCogs,purchaseReturnsTotal:purchaseReturnsTotal,mfg:mfg,cogs:cogs,legacyCogs:legacyCogs+_pcAdd,prodCostInCogs:_pcAdd,mfgReconciled:mfgReconciled};
 }
 
 function getBS(){
@@ -6313,7 +6416,7 @@ function analyseGSTLiability(){
 // ── Q11: Working Capital Assessment ────────────────────────────────
 function analyseWorkingCapital(){
   var _bs={}; try{_bs=getBS();}catch(e){}
-  var ca=_bs.currentAssets||0, cl=_bs.currentLiab||0;
+  var _g0=getFGrouped(), ca=_g0.currentAssets||0, cl=_g0.currentLiab||0;
   var nwc=ca-cl;
   var _f={}; try{_f=getF();}catch(e){}
   var monthlyPurch=0, monthlySales=0;
@@ -11762,7 +11865,7 @@ function pgExp(){
   );
 
   h+=card('Add Expense',g2(inp('Date','ex_d','date',td()),sl('Category','ex_c',D.expenseCategories,D.expenseCategories[0]))+g2(inp('Amount (₹, excl. GST)','ex_a','number',0),payModeSel('ex_m','cash'))+
-    (gstEnabled() ? inp('GST Rate % on this expense (0 = no GST / not applicable)','ex_gst','number',(window._expGstRate!=null?window._expGstRate:0)) : '')+
+    (gstEnabled() ? inp('GST Rate % on this expense (0 = no GST / not applicable)','ex_gst','number',(window._expGstRate!=null?window._expGstRate:0))+sl('Supplier location for this expense','ex_gsttype',[{v:'intra',l:'Same state (CGST + SGST)'},{v:'inter',l:'Other state (IGST)'}],'intra') : '')+
     advanceSettleSel('ex_adv','paid_expense')+inp('Remarks','ex_r','text','')+btn('+ Add Expense','addExp()','#C62828'));
   h+=card('Expense Register',tbl([{l:'✎🗑',fn:function(r){return actBtns('expense',r.id);}},{l:'Date',k:'date'},{l:'Category',k:'category'},{l:'₹',r:1,fn:function(r){return fc(r.amount);}},{l:'Mode',fn:function(r){return pmChip(r.paymentMode||'cash');}},{l:'Remarks',k:'remarks'},{l:'Beneficiary',fn:function(r){return r.beneficiaryName?esc(r.beneficiaryName):'--';}}],[].concat(D.expenses).reverse()));
   return h;
@@ -11805,13 +11908,13 @@ function addExp(){
   // entered is always the taxable value; GST paid on an eligible expense is an Input Tax Credit
   // (asset), not part of the expense itself, exactly like Purchase.
   var gstRate = gstEnabled() ? (gvn('ex_gst')||0) : 0;
-  var gstAmt = gstRate>0 ? Math.round(a*gstRate/100*100)/100 : 0;
+  var gstAmt = gstRate>0 ? Math.round(a*gstRate/100*100)/100 : 0; var gstTypeEx = (gv('ex_gsttype')==='inter')?'inter':'intra';
   var amtForPosting = a + gstAmt;
   var checkMode = adv ? null : mode;
   confirmIfNegative(checkMode, amtForPosting, function(){
     var effMode = adv ? 'advance' : mode;
     var expenseId = uid();
-    D.expenses.push({id:expenseId,date:date,category:cat,amount:a,remarks:rem,paymentMode:effMode,advanceId:adv?adv.id:undefined,gstRate:gstRate,gstAmount:gstAmt,taxableValue:a,gstPaymentMode:adv?mode:undefined});
+    D.expenses.push({id:expenseId,date:date,category:cat,amount:a,remarks:rem,paymentMode:effMode,advanceId:adv?adv.id:undefined,gstRate:gstRate,gstAmount:gstAmt,taxableValue:a,gstType:gstTypeEx,gstPaymentMode:adv?mode:undefined});
     if(adv){
       adv.amount = (+adv.amount||0) - a;
       if(adv.amount<=0.005){
@@ -11824,7 +11927,7 @@ function addExp(){
       postCB(mode,'payment',amtForPosting,rem||cat,'Expense: '+cat,date);
     }
     if(gstAmt>0.005){
-      D.gstLedger.push({id:uid(), date:date, type:'input', amount:gstAmt, ref:'Expense: '+cat, expenseId:expenseId});
+      D.gstLedger.push({id:uid(), date:date, type:'input', amount:gstAmt, ref:'Expense: '+cat, expenseId:expenseId, gstType:gstTypeEx});
     }
     sv();announceEntry('Expense recorded for rupees '+Math.round(amtForPosting)+' for '+cat+', paid by '+effMode+'.', 'रुपये '+Math.round(amtForPosting)+' का खर्च '+cat+' के लिए दर्ज हुआ, '+effMode+' से।');window._expGstRate=null;go('expenses');toast('Added!');
   });
@@ -13159,9 +13262,10 @@ function pgFin(){
         (g.expensesPayable>0?fsr('Expenses Payable',g.expensesPayable,0,1):'')+
         (g.advFromCustomers>0?fsr('Advances from Customers',g.advFromCustomers,0,1):'')+
         (g.stBorrowings>0?fsr('Short-Term Borrowings (CC/OD)',g.stBorrowings,0,1):'')+
+        (g.tlCurrent>0?fsr('Term-Loan Instalments due in 12 months',g.tlCurrent,0,1):'')+
         (g.gstPayable>0?fsr('GST Payable',g.gstPayable,0,1):'')+
         (g.otherCurrentLiab>0?fsr('Other Liabilities',g.otherCurrentLiab,0,1)+liabExtra:'')+
-        fsr('C. Current Liabilities',g.currentLiab,1,0,1)+
+        fsr('C. Current Liabilities',g.currentLiab,1,0,1)+MEK_CALC.karNote()+
         fsr('TOTAL (A+B+C)',g.totalLiab,1,0,1)+
       '</div>'+
       '<div><div style="font-weight:700;font-size:11px;padding:5px 7px;background:rgba(91,91,214,.1);border-radius:6px;color:#5B5BD6;margin-bottom:5px">ASSETS</div>'+
@@ -13170,7 +13274,7 @@ function pgFin(){
         (g.closingStockImp>0?'<div style="font-size:10px;color:#546E7A;padding:2px 8px 2px 16px">(Indigenous: '+fc(g.closingStockIndig)+', Imported: '+fc(g.closingStockImp)+')</div>':'')+
         stockExtra+
         fsr('Sundry Debtors',g.debtors,0,1,0,g.debtors>0?'#C62828':null)+
-        (g.advToSuppliers>0?fsr('Advances to Suppliers',g.advToSuppliers,0,1):'')+
+        (g.advToSuppliers>0?fsr('Advances to Suppliers / Karigars',g.advToSuppliers,0,1):'')+
         (g.advPrepaidExp>0?fsr('Prepaid Expenses',g.advPrepaidExp,0,1):'')+
         (g.gstReceivable>0?fsr('GST Receivable (Input Tax Credit)',g.gstReceivable,0,1):'')+
         fsr('Cash &amp; Bank',g.cashBank,0,1)+
@@ -13178,7 +13282,7 @@ function pgFin(){
         (g.otherNonCurrentAssets>0?fsr('F. Other Non-Current Assets',g.otherNonCurrentAssets,1,0,1)+assetExtra:'')+
         fsr('TOTAL (D+E'+(g.otherNonCurrentAssets>0?'+F':'')+')',g.totalAssets,1,0,1)+
       '</div></div>'+
-      '<div class="al ali" style="margin-top:11px"><div class="alt">Net Working Capital (E − C)</div><div style="font-size:18px;font-weight:800;color:'+(g.nwc>=0?'#2E7D32':'#C62828')+'">'+fc(g.nwc)+'</div><p style="margin-top:4px">Current Assets minus Current Liabilities. '+(g.nwc>=0?'A positive NWC means current assets comfortably cover short-term obligations.':'A negative NWC may indicate short-term liquidity pressure.')+'</p></div>'+
+      '<div class="al ali" style="margin-top:11px"><div class="alt">Net Working Capital (E − C)</div><div style="font-size:18px;font-weight:800;color:'+(g.nwc>=0?'#2E7D32':'#C62828')+'">'+fc(g.nwc)+'</div><p style="margin-top:4px">'+MEK_CALC.nwcDef()+' '+(g.nwc>=0?'A positive NWC means current assets comfortably cover short-term obligations.':'A negative NWC may indicate short-term liquidity pressure.')+'</p></div>'+
       '<div class="al '+(Math.abs(diff)<1?'als':'ald')+'" style="margin-top:11px"><div class="alt">'+(Math.abs(diff)<1?'✓ Balance Sheet Tallies!':'⚠ Balance Sheet Does NOT Tally')+'</div>'+
       (Math.abs(diff)<1?'':'<p>Difference: '+fc(Math.abs(diff))+' — '+(diff>0?'Liabilities are higher. Check if Opening Balances are entered correctly, or if Additional Capital / Loan disbursement was posted to Cash/Bank.':'Assets are higher. Check Opening Balances entry.')+'</p>')+
       '</div>'
@@ -16067,7 +16171,7 @@ function saveEditExpense(id){
       if(old.gstAmount>0.005) postCB(old.gstPaymentMode||old.paymentMode,'payment',old.gstAmount,old.remarks||old.category,'GST on Expense (advance-settled): '+old.category,old.date);
     }
     else postCB(old.paymentMode,'payment',oldPosted,old.remarks||old.category,'Expense: '+old.category,old.date);
-    if(old.gstAmount>0.005){ D.gstLedger.push({id:uid(), date:old.date, type:'input', amount:old.gstAmount, ref:'Expense: '+old.category, expenseId:old.id}); }
+    if(old.gstAmount>0.005){ D.gstLedger.push({id:uid(), date:old.date, type:'input', amount:old.gstAmount, ref:'Expense: '+old.category, expenseId:old.id, gstType:old.gstType}); }
     toast('Enter amount','e');return;
   }
   // GST rate isn't editable on this form, so carry the original rate/type forward unchanged -
@@ -16075,10 +16179,10 @@ function saveEditExpense(id){
   var gstRate = old.gstRate || 0;
   var gstAmt = (gstEnabled() && gstRate>0) ? Math.round(a*gstRate/100*100)/100 : 0;
   var amtForPosting = a + gstAmt;
-  D.expenses[idx]={id:id,date:date,category:cat,amount:a,remarks:rem,paymentMode:mode,gstRate:gstRate,gstAmount:gstAmt,taxableValue:a,gstPaymentMode:old.gstPaymentMode};
+  D.expenses[idx]={id:id,date:date,category:cat,amount:a,remarks:rem,paymentMode:mode,gstRate:gstRate,gstAmount:gstAmt,taxableValue:a,gstType:old.gstType,gstPaymentMode:old.gstPaymentMode};
   if(mode==='credit')addCreditor(rem||cat,amtForPosting,date,'Expense: '+cat,'expense');
   else postCB(mode,'payment',amtForPosting,rem||cat,'Expense: '+cat,date);
-  if(gstAmt>0.005){ D.gstLedger.push({id:uid(), date:date, type:'input', amount:gstAmt, ref:'Expense: '+cat, expenseId:id}); }
+  if(gstAmt>0.005){ D.gstLedger.push({id:uid(), date:date, type:'input', amount:gstAmt, ref:'Expense: '+cat, expenseId:id, gstType:old.gstType}); }
   sv();cancelEdit();toast('Expense updated!');
 }
 
@@ -16244,6 +16348,7 @@ function getYear0Base(){
   var purchasesActual = sumInRange(D.purchases,'date','amount',fyStart,today);
   var expensesActual = 0;
   D.expenses.forEach(function(e){ if(e.date && e.date>=fyStart && e.date<=today && e.category!=='Depreciation' && e.category!=='Interest Payment') expensesActual += (+e.amount||0); });
+  D.expenses.forEach(function(e){ if(e.date && e.date>=fyStart && e.date<=today && e.category!=='Depreciation' && e.category!=='Interest Payment' && (e.prodCost||(typeof PROD_COST_CAT!=='undefined'&&e.category===PROD_COST_CAT)) && !isDirectExpenseCategory(e.category)) expensesActual -= (+e.amount||0); }); /* production cost is in COGS (capitalised), not in operating expenses */
   var interestActual = 0;
   D.expenses.forEach(function(e){ if(e.date && e.date>=fyStart && e.date<=today && e.category==='Interest Payment') interestActual += (+e.amount||0); });
   var depActual = 0;
@@ -16277,7 +16382,7 @@ function getYear0Base(){
     debtors: totalDebtors(),
     creditors: totalCreditors()+totalExpensesPayable(),
     advToSuppliers: (function(){var t=0;(D.advances||[]).forEach(function(a){if(a.type==='paid'&&a.category==='supplier')t+=(+a.amount||0);});return t;})(),
-    advPrepaidExp: (function(){var t=0;(D.advances||[]).forEach(function(a){if(a.type==='paid'&&a.category==='expense')t+=(+a.amount||0);});return t;})(),
+    advPrepaidExp: (function(){var t=0;(D.advances||[]).forEach(function(a){if(a.type==='paid'&&a.category==='expense')t+=(+a.amount||0);});try{t+=Math.max(0,-gstPayableBalance());}catch(e){} return t;})(),
     advFromCustomers: (function(){var t=0;(D.advances||[]).forEach(function(a){if(a.type==='received')t+=(+a.amount||0);});return t;})(),
     stock: (function(){var t=0;for(var i=0;i<D.inventory.length;i++)t+=D.inventory[i].currentStock*D.inventory[i].avgCost+(D.inventory[i].importedStock||0)*(D.inventory[i].importedAvgCost||0);return t;})(),
     loanOutstanding: (function(){var t=0;for(var i=0;i<D.loans.length;i++)t+=(+D.loans[i].outstandingBalance||0);return t;})(),
@@ -16289,7 +16394,7 @@ function getYear0Base(){
       var iaCost=0; (D.intangibleAssets||[]).forEach(function(a){ iaCost+=(+a.cost||0); });
       return Math.max(0, (+D.otherAssets||0) - faCost - iaCost);
     })(),
-    otherLiab: (+D.otherLiab||0),
+    otherLiab: (+D.otherLiab||0)+(function(){var u=0;try{u=unsettledProvisionsTotal()||0;}catch(e){} var g=0;try{g=Math.max(0,gstPayableBalance());}catch(e){} return u+g;})(), /* v2.6.0: includes provisions + GST payable so the projection opens from the balance sheet */
     fixedAssetsNet: (function(){
       var net=0;
       (D.fixedAssets||[]).forEach(function(a){ if(!a.disposed) net += (+a.cost||0) - (+a.accumDep||0); });
@@ -16432,8 +16537,8 @@ function computeProjections(){
 
 // Verify tally: Assets = Liabilities for a projected year
 function projTally(year){
-  var assets = year.cash + (year.bank||0) + year.stock + year.debtors + year.fixedAssetsNet + year.otherAssets;
-  var liab = year.capital + year.loanOutstanding + year.creditors + year.otherLiab;
+  var assets = year.cash + (year.bank||0) + year.stock + year.debtors + year.fixedAssetsNet + year.otherAssets + (year.advToSuppliers||0) + (year.advPrepaidExp||0);
+  var liab = year.capital + year.loanOutstanding + year.creditors + year.otherLiab + (year.advFromCustomers||0);
   return {assets:assets, liab:liab, diff:liab-assets};
 }
 
@@ -21392,19 +21497,25 @@ function computeNayakMethod(y){
 }
 // Fund Flow Statement — Sources & Uses of Funds between two consecutive years
 function computeFundFlow(prevY, curY){
+  /* v2.7.0: signed, drawings-aware fund flow. Capital movement = change in TNW less this year's PAT (negative = drawings/withdrawal, shown as a use). Decreases are shown as sources. Any remainder is shown, never hidden. */
   var netProfit = curY.pat||0;
   var depreciation = curY.depreciation||0;
-  var increaseInCapital = Math.max(0, (curY.tnw - (curY.pat||0)) - (prevY.tnw - (prevY.pat||0)));
-  var increaseInTermLoan = Math.max(0, curY.termLoanOutstanding - prevY.termLoanOutstanding);
-  var sources = netProfit + depreciation + increaseInCapital + increaseInTermLoan;
-
-  var increaseInFixedAssets = Math.max(0, (curY.fixedAssets + (curY.depreciation||0)) - prevY.fixedAssets);
-  var decreaseInTermLoan = Math.max(0, prevY.termLoanOutstanding - curY.termLoanOutstanding);
-  var increaseInNWC = Math.max(0, (curY.currentAssets - curY.currentLiabilities - (curY.bankFinanceUtilized||0)) - (prevY.currentAssets - prevY.currentLiabilities - (prevY.bankFinanceUtilized||0)));
-  var uses = increaseInFixedAssets + decreaseInTermLoan + increaseInNWC;
-
-  return {netProfit:netProfit, depreciation:depreciation, increaseInCapital:increaseInCapital, increaseInTermLoan:increaseInTermLoan, sources:sources,
-          increaseInFixedAssets:increaseInFixedAssets, decreaseInTermLoan:decreaseInTermLoan, increaseInNWC:increaseInNWC, uses:uses,
+  var capMove = (curY.tnw - prevY.tnw) - netProfit;
+  var increaseInCapital = Math.max(0, capMove);
+  var drawings = Math.max(0, -capMove);
+  var dTL = curY.termLoanOutstanding - prevY.termLoanOutstanding;
+  var increaseInTermLoan = Math.max(0, dTL);
+  var decreaseInTermLoan = Math.max(0, -dTL);
+  var faMove = (curY.fixedAssets + depreciation) - prevY.fixedAssets;
+  var increaseInFixedAssets = Math.max(0, faMove);
+  var saleOfFixedAssets = Math.max(0, -faMove);
+  var dNWC = (curY.currentAssets - curY.currentLiabilities - (curY.bankFinanceUtilized||0)) - (prevY.currentAssets - prevY.currentLiabilities - (prevY.bankFinanceUtilized||0));
+  var increaseInNWC = Math.max(0, dNWC);
+  var decreaseInNWC = Math.max(0, -dNWC);
+  var sources = netProfit + depreciation + increaseInCapital + increaseInTermLoan + saleOfFixedAssets + decreaseInNWC;
+  var uses = increaseInFixedAssets + decreaseInTermLoan + increaseInNWC + drawings;
+  return {netProfit:netProfit, depreciation:depreciation, increaseInCapital:increaseInCapital, increaseInTermLoan:increaseInTermLoan, saleOfFixedAssets:saleOfFixedAssets, decreaseInNWC:decreaseInNWC, sources:sources,
+          increaseInFixedAssets:increaseInFixedAssets, decreaseInTermLoan:decreaseInTermLoan, increaseInNWC:increaseInNWC, drawings:drawings, uses:uses,
           netSurplusDeficit:sources-uses};
 }
 function getCMAYearColumns(){
@@ -22043,7 +22154,7 @@ function pgCMAFormIV(cols, mode){
     {label:'9. Method II MPBF (Row 8; lower of Row 7 and 8 only if Projected NWC is entered)', get:function(y){return computeMPBFFull(y).method2;}},
     {label:'10. Method I MPBF (75% of Row 4)', get:function(y){return computeMPBFFull(y).method1;}},
     {label:'11. ASSESSED MPBF — headline (as per bank policy selected; else lower of Method I / II / gap)', get:function(y){return computeMPBFFull(y).mpbf;}, bold:true},
-    {label:'12. Maximum working-capital borrowing (cannot exceed Row 4 or Drawing Power)', get:function(y){var r=computeMPBFFull(y), dp=0; try{ var st=(D.stockStatements||[]).slice(-1)[0]; dp=st?+st.drawingPower||0:0; }catch(e){} var v=Math.min(r.mpbf,Math.max(0,r.wcg)); return dp>0?Math.min(v,dp):v;}, bold:true}
+    {label:'12. Maximum working-capital borrowing (cannot exceed Row 4 or Drawing Power)', get:function(y){var r=computeMPBFFull(y), dp=0; try{ dp=MEK_CALC.dpToday(); }catch(e){} var v=Math.min(r.mpbf,Math.max(0,r.wcg)); return dp>0?Math.min(v,dp):v;}, bold:true}
   ];
   var h = mekMpbfPolicyBar()+cmaTable('Form IV — MPBF (Tandon Committee: Method I and Method II)', mpbfRows, cols,
     'Method II is the stricter, more commonly used Tandon approach — it requires 25% of Total Current Assets (not just the gap) as the borrower\'s own long-term margin. Note: Row 6 here is derived from the bank finance utilised entered in the ratio inputs; for a new or enhanced limit enter the projected figures, and Row 11 is the single headline MPBF.');
@@ -22082,13 +22193,16 @@ function pgCMAFormV(cols){
     {label:'Add: Depreciation', get:function(_,c){return c.ff.depreciation;}},
     {label:'Increase in Capital/Reserves', get:function(_,c){return c.ff.increaseInCapital;}},
     {label:'Increase in Term Loan', get:function(_,c){return c.ff.increaseInTermLoan;}},
+    {label:'Sale of Fixed Assets / net block decrease', get:function(_,c){return c.ff.saleOfFixedAssets;}},
+    {label:'Decrease in Net Working Capital', get:function(_,c){return c.ff.decreaseInNWC;}},
     {label:'Total Sources', get:function(_,c){return c.ff.sources;}, bold:true},
     {label:'USES OF FUNDS', section:true},
     {label:'Increase in Fixed Assets (Capex)', get:function(_,c){return c.ff.increaseInFixedAssets;}},
     {label:'Decrease in Term Loan (Repayment)', get:function(_,c){return c.ff.decreaseInTermLoan;}},
     {label:'Increase in Net Working Capital', get:function(_,c){return c.ff.increaseInNWC;}},
+    {label:'Drawings / capital withdrawn', get:function(_,c){return c.ff.drawings;}},
     {label:'Total Uses', get:function(_,c){return c.ff.uses;}, bold:true},
-    {label:'Net Surplus / (Deficit)', get:function(_,c){return c.ff.netSurplusDeficit;}, bold:true}
+    {label:'Difference: Sources − Uses (should be nil; any amount = other items not traced)', get:function(_,c){return c.ff.netSurplusDeficit;}, bold:true}
   ];
   return cmaTable('Form V — Fund Flow Statement (Sources & Application of Funds)', rows, ffCols,
     'Shows year-over-year movement of long-term funds. Sources should broadly match Uses; banks check that capex is funded from long-term sources, not short-term CC.');
@@ -22693,7 +22807,7 @@ function getLABase() {
   var f = getF();
   var pp = D.priorPeriod || {};
   // Current period actuals
-  var curSales = f.ts, curCogs = f.os + f.tp - f.cs, curExp = f.te;
+  var curSales = f.ts, curCogs = f.os + f.tp - f.cs + (f.prodCostInCogs||0), curExp = f.te - (f.prodCostInCogs||0);
   // Prior period
   var priorSales = (pp.enabled && pp.sales) ? pp.sales : 0;
   var priorCogs  = (pp.enabled && pp.cogs)  ? pp.cogs  : 0;
@@ -22707,7 +22821,7 @@ function getLABase() {
   D.purchases.forEach(function(p){if(p.date)dates.push(p.date);});
   D.expenses.forEach(function(e){if(e.date)dates.push(e.date);});
   var earliest = dates.length ? dates.reduce(function(a,b){return a<b?a:b;}) : td();
-  var curDays = Math.max(1, daysBetween(earliest, td()));
+  var curDays = Math.max(1, annualizationFactor().daysElapsed); /* v2.1.0: one annualisation basis = current FY-to-date (same as financial statements) */
   // Prior period days
   var priorDays = 0;
   if(pp.enabled && pp.fromDate && pp.toDate) {
@@ -23409,6 +23523,7 @@ function getCurrentYearRatioData(){
   var interest = ccOutstanding*ccRate/100 + termLoanOutstanding*tlRate/100;
   var dep = annualDepreciationEstimate();
   var ebitda = base.gp - base.exp;
+  if(!base.isManual && !(D.priorPeriod&&D.priorPeriod.enabled) && typeof MEK_CALC!=='undefined' && MEK_CALC.pl){ var _pl=MEK_CALC.pl(); if(_pl){ interest=_pl.interest; dep=_pl.dep; ebitda=_pl.ebitda; } }
   var pbt = ebitda - dep - interest;
   var pat = pbt; // MSME proprietorship/partnership: no separate corporate tax layer assumed unless Income Tax module says otherwise
   var tol = bs.totalLiab - bs.netCap;
@@ -23995,7 +24110,7 @@ function gstEnabled(){ return !!(D.gst&&D.gst.enabled&&D.gst.type!=='composition
 // be reconstructed as-of any date and reversed cleanly on edit/delete/return.
 function gstPayableBalance(){
   var bal = 0;
-  (D.gstLedger||[]).forEach(function(g){ bal += (g.type==='output' ? (+g.amount||0) : -(+g.amount||0)); });
+  (D.gstLedger||[]).forEach(function(g){ if(g.type==='rcmchallan') return; bal += (g.type==='output' ? (+g.amount||0) : -(+g.amount||0)); });
   return bal;
 }
 
@@ -24083,8 +24198,9 @@ function pgGST(){
         fsr('SGST', summary.sgst, 0, 1)+
         fsr('IGST', summary.igst, 0, 1)+
       '</div>'+
-      fsr('Input Tax Credit (ITC) on Purchases', summary.itc, 0, 1)+
-      fsr((summary.outputGST-summary.itc>0?'Net GST Payable':'ITC Credit Carried Forward (Asset)')+' (Output - ITC)', Math.abs(summary.outputGST-summary.itc), 1, 0, 1, summary.outputGST-summary.itc>0?'#C62828':'#2E7D32')
+      fsr('ITC claimed this period (after blocked / 2B, see reconciliation)', MEK_ITC.view().claim, 0, 1)+
+      fsr('Opening credit brought forward', MEK_ITC.view().carryIn, 0, 1)+
+      fsr((MEK_ITC.view().cashTotal>0?'Net GST Payable (cash)':'ITC Credit Carried Forward (Asset)'), MEK_ITC.view().cashTotal>0?MEK_ITC.view().cashTotal:MEK_ITC.view().carryOut, 1, 0, 1, MEK_ITC.view().cashTotal>0?'#C62828':'#2E7D32')+mekItcBreakup(MEK_ITC.view())
     );
     return h;
   }
@@ -24240,11 +24356,11 @@ function pgGST(){
 
   if(tab==='gstr3b'){
     var summary3b = computeGSTSummary();
-    var _openITC=+((D.gst&&D.gst.openingITC)||0); var _itcAvail=summary3b.itc+_openITC;
+    var _V=MEK_ITC.view(); var _openITC=_V.carryIn; var _itcAvail=_V.claim+_V.carryIn;
     var _exempt=0; gstF(D.sales).forEach(function(s){ if(!s.isExport&&!(s.gstAmount>0)) _exempt+=(+s.totalAmount||0); });
-    var netPayable = Math.max(0, summary3b.outputGST - _itcAvail);
-    var itcBalance = Math.max(0, _itcAvail - summary3b.outputGST);
-    var _itcUsed = Math.min(summary3b.outputGST, _itcAvail);
+    var netPayable = _V.cashTotal;
+    var itcBalance = _V.carryOut;
+    var _itcUsed = _V.used;
 
     h += mekOld3B(card('GSTR-3B: Monthly Summary Return',
       '<div class="al ali" style="margin-bottom:8px">GSTR-3B is a monthly self-declaration summary. Pay net tax by <b>20th of following month</b>. File return by 20th (regular) or 22nd/24th (quarterly QRMP).</div>'+
@@ -24261,8 +24377,8 @@ function pgGST(){
       '</div>'+
 
       '<div style="font-weight:700;font-size:12px;padding:6px 8px;background:#2E7D32;color:#fff;border-radius:6px;margin:8px 0 4px">4. Eligible ITC (Input Tax Credit)</div>'+
-      fsr('(A) ITC on Purchases (Goods & Services)', summary3b.itc, 1)+
-      fsr('(B) ITC Reversed / Ineligible', 0, 0, 1)+
+      fsr('(A) ITC as per books (purchases + expenses − returns)', _V.books, 1)+
+      fsr('(B) ITC Reversed / Ineligible (blocked) and difference vs GSTR-2B', _V.blocked+Math.max(0,_V.b2diff), 0, 1)+
       fsr('(C) Opening ITC brought forward (from earlier months)', _openITC, 1)+
       '<div style="display:flex;gap:6px;margin:4px 0 8px"><input id="gst_openitc" type="number" title="One-time: ITC you already had BEFORE you started this app. Do not re-enter every month." placeholder="Opening ITC ₹" value="'+(_openITC||'')+'" style="flex:1;padding:8px;border:1px solid #BBDEFB;border-radius:8px"><button class="btn" onclick="D.gst.openingITC=Math.max(0,+document.getElementById(\'gst_openitc\').value||0);sv();renderPage()">Save</button></div>'+
       fsr('Net ITC Available', _itcAvail, 1)+
@@ -24293,7 +24409,8 @@ function pgGST(){
       var isInter=p.gstType==='inter';
       itcItems.push({date:p.date,supplier:p.supplierName,item:p.itemName,taxable:(p.taxableValue!==undefined?p.taxableValue:p.amount),rate:p.gstRate,tax:tax,cgst:isInter?0:Math.round(tax/2),sgst:isInter?0:tax-Math.round(tax/2),igst:isInter?tax:0});
     });
-    (D.purchaseReturns||[]).forEach(function(rt){
+    gstF(D.gstLedger).forEach(function(l){ if(l.type==='input'&&l.expenseId){ var a=+l.amount||0, ig=l.gstType==='inter'; itcItems.push({date:l.date,supplier:'Expense',item:String(l.ref||'Expense'),taxable:0,rate:0,tax:a,cgst:ig?0:a/2,sgst:ig?0:a/2,igst:ig?a:0}); } });
+    gstF(D.purchaseReturns).forEach(function(rt){
       if(!rt.gstAmount||rt.gstAmount<=0) return;
       var tax=-rt.gstAmount;
       var isInter=rt.gstType==='inter';
@@ -24328,7 +24445,7 @@ function pgGST(){
       '</tbody></table></div>')+
       '<div class="al ali" style="margin-top:8px;font-size:11px">'+
       '<b>ITC Conditions:</b> Supplier must be GST registered • Goods/services received • Tax invoice available • Supplier has filed GSTR-1 • Used for business purposes.</div>'+
-      '<div style="text-align:right;margin-top:8px">'+btn('🖨 Print ITC Register','window.print()','#546E7A')+'</div>'
+      '<div style="text-align:right;margin-top:8px">'+btn('🖨 Print ITC Register','window.print()','#546E7A')+'</div>'+mekItcBreakup(MEK_ITC.view())
     );
     return h;
   }
